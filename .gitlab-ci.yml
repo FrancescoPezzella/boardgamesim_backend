@@ -1,5 +1,5 @@
 variables:
-  GRADLE_OPTS: "-Dorg.gradle.daemon=false"
+  MAVEN_OPTS: "-B -V" 
 
 stages:
   - build
@@ -9,12 +9,12 @@ stages:
 build:
   stage: build
   script:
-  - ./gradlew assemble
+  - mvn clean install -DskipTests
 
 test:
   stage: test
   script:
-  - ./gradlew test
+  - mvn test
 
 sonarqube-check:
   stage: sonarqube-check

@@ -9,11 +9,13 @@ stages:
 build:
   stage: build
   script:
+  - cd backend/board-game-api
   - .\mvnw.cmd clean install -DskipTests
 
 test:
   stage: test
   script:
+  - cd backend/board-game-api
   - .\mvnw.cmd test
 
 sonarqube-check:

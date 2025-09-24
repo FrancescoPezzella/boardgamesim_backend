@@ -1,5 +1,5 @@
-variables:
-  MAVEN_OPTS: "-B -V" 
+# variables:
+#   MAVEN_OPTS: "-B -V" 
 
 stages:
   - build
@@ -9,14 +9,14 @@ stages:
 build:
   stage: build
   script:
-  - cd backend/board-game-api
-  - .\mvnw.cmd clean install -DskipTests
+    - cd backend/board-game-api
+    - .\mvnw.cmd clean install -DskipTests -B -V
 
 test:
   stage: test
   script:
   - cd backend/board-game-api
-  - .\mvnw.cmd test
+    - .\mvnw.cmd test -B -V
 
 sonarqube-check:
   stage: sonarqube-check

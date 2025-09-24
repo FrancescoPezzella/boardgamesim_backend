@@ -5,17 +5,20 @@ stages:
 
 build:
   stage: build
+  image: maven:3.9.9-openjdk-21
   script:
     - cd backend/board-game-api
     - .\mvnw.cmd clean install -DskipTests -B -V
 
 test:
   stage: test
+  image: maven:3.9.9-openjdk-21
   script:
     - cd backend/board-game-api
     - .\mvnw.cmd test -B -V
 
 sonarqube-check:
   stage: sonarqube-check
+  image: maven:3.9.9-openjdk-21
   script:
     - echo "This is a demo stage replacing SonarQube analysis."

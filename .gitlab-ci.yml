@@ -5,18 +5,25 @@ stages:
   - test
   - sonarqube-check
 
+
 build:
   stage: build
   script:
+    - set JAVA_HOME=C:\Program Files\Java\jdk-25
+    - set PATH=%JAVA_HOME%\bin;%PATH%
+    - echo %JAVA_HOME%
+    - java -version
     - cd backend/board-game-api
     - .\mvnw.cmd clean install -DskipTests -B -V
 
 test:
   stage: test
   script:
-  - cd backend/board-game-api
-  - .\mvnw.cmd test -B -V
-
+    - set JAVA_HOME=C:\Program Files\Java\jdk-25
+    - set PATH=%JAVA_HOME%\bin;%PATH%
+    - cd backend/board-game-api
+    - .\mvnw.cmd test -B -V
+  
 sonarqube-check:
   stage: sonarqube-check
   script:

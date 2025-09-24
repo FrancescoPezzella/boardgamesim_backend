@@ -1,0 +1,21 @@
+stages:
+  - build
+  - test
+  - sonarqube-check
+
+build:
+  stage: build
+  script:
+    - cd backend/board-game-api
+    - .\mvnw.cmd clean install -DskipTests -B -V
+
+test:
+  stage: test
+  script:
+    - cd backend/board-game-api
+    - .\mvnw.cmd test -B -V
+
+sonarqube-check:
+  stage: sonarqube-check
+  script:
+    - echo "This is a demo stage replacing SonarQube analysis."

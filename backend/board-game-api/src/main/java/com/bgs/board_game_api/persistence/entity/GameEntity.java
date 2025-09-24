@@ -17,7 +17,7 @@ public class GameEntity {
 //    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
     
-//    @Column(name = "game_name", nullable = false)
+//    @Column(name = "gameName", nullable = false)
     private String gameName;
     
 //    @Column(name = "description")

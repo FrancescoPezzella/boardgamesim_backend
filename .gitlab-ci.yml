@@ -9,12 +9,12 @@ stages:
 build:
   stage: build
   script:
-  - mvn clean install -DskipTests
+  - .\mvnw.cmd clean install -DskipTests
 
 test:
   stage: test
   script:
-  - mvn test
+  - .\mvnw.cmd test
 
 sonarqube-check:
   stage: sonarqube-check

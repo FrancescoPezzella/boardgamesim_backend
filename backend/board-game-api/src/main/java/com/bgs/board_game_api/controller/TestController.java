@@ -10,4 +10,9 @@ public class TestController {
     public String hello() {
         return "Hello - Board Game API test!";
     }
+
+    @GetMapping("/api/pipeline_test")
+    public String pipeline_test() {
+        return "Hello - this is a pipeline test!";
+    }
 }

@@ -7,3 +7,4 @@ public interface GetAllGamesUseCase {
     GetAllGamesResponse getGames(GetAllGamesRequest request);
 }
 
+

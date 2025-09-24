@@ -22,12 +22,14 @@ public class FakeGameDataRepositoryImpl implements GameDataRepository {
                 .description("A test board game")
                 .creator("John Doe")
                 .build());
+                NEXT_ID++;
         this.savedGames.add(GameEntity.builder()
                 .id(2L)
                 .gameName("Test Game 2")
                 .description("Another test game")
                 .creator("Jane Smith")
                 .build());
+                NEXT_ID++;
     }
 
     @Override
@@ -47,6 +49,10 @@ public class FakeGameDataRepositoryImpl implements GameDataRepository {
         if (game.getId() == null) {
             game.setId(NEXT_ID);
             NEXT_ID++;
+            this.savedGames.add(game);
+        } else {
+            // Update existing game
+            this.savedGames.removeIf(g -> g.getId().equals(game.getId()));
             this.savedGames.add(game);
         }
         return game;
@@ -68,4 +74,3 @@ public class FakeGameDataRepositoryImpl implements GameDataRepository {
                 .anyMatch(gameEntity -> gameEntity.getId().equals(id));
     }
 }
-

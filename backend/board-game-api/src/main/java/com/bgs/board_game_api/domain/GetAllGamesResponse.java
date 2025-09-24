@@ -16,3 +16,4 @@ public class GetAllGamesResponse {
     private long totalCount;
 }
 
+

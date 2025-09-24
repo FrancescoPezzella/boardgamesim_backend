@@ -19,14 +19,14 @@ public class FakeGameDataRepositoryImpl implements GameDataRepository {
         this.savedGames.add(GameEntity.builder()
                 .id(1L)
                 .gameName("Test Game 1")
-                .description("A test board game")
+                .description("This game tests your mind")
                 .creator("John Doe")
                 .build());
                 NEXT_ID++;
         this.savedGames.add(GameEntity.builder()
                 .id(2L)
                 .gameName("Test Game 2")
-                .description("Another test game")
+                .description("This game is unbelievable")
                 .creator("Jane Smith")
                 .build());
                 NEXT_ID++;

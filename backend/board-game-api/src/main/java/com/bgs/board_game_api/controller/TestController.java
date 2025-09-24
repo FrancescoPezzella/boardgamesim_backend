@@ -8,11 +8,6 @@ public class TestController {
 
     @GetMapping("/api/hello")
     public String hello() {
-        return "Hello from Board Game API!";
-    }
-
-    @GetMapping("/api/status")
-    public String status() {
-        return "Backend is running successfully!";
+        return "Hello - Board Game API test!";
     }
 }

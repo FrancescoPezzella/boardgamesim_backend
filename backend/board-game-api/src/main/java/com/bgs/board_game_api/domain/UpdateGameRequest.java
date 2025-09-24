@@ -25,3 +25,4 @@ public class UpdateGameRequest {
     // Should be the current LoggedIn user
     private String creator = "TestUser123";
 }
+

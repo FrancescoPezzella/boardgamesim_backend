@@ -1,9 +1,6 @@
 package com.bgs.board_game_api.controller;
 
-import com.bgs.board_game_api.business.GetGameUseCase;
-import com.bgs.board_game_api.business.GetAllGamesUseCase;
-import com.bgs.board_game_api.business.CreateGameUseCase;
-import com.bgs.board_game_api.business.UpdateGameUseCase;
+import com.bgs.board_game_api.business.*;
 import com.bgs.board_game_api.domain.GameData;
 import com.bgs.board_game_api.domain.GetAllGamesRequest;
 import com.bgs.board_game_api.domain.GetAllGamesResponse;
@@ -24,7 +21,7 @@ public class GameController {
     private final GetAllGamesUseCase getAllGamesUseCase;
     private final CreateGameUseCase createGameUseCase;
     private final UpdateGameUseCase updateGameUseCase;
-    // private final DeleteGameUseCase deleteGameUseCase;
+    private final DeleteGameUseCase deleteGameUseCase;
 
     @GetMapping("{id}")
     public ResponseEntity<GameData> getGame(@PathVariable long id) {
@@ -54,9 +51,9 @@ public class GameController {
         return ResponseEntity.noContent().build();
     }
 
-    // @DeleteMapping("{gameId}")
-    // public ResponseEntity<Void> deleteGame(@PathVariable int gameId) {
-    // deleteGameUseCase.deleteGame(gameId);
-    // return ResponseEntity.noContent().build();
-    // }
+     @DeleteMapping("{gameId}")
+     public ResponseEntity<Void> deleteGame(@PathVariable int gameId) {
+     deleteGameUseCase.deleteGame(gameId);
+     return ResponseEntity.noContent().build();
+     }
 }

@@ -15,10 +15,7 @@ public class SecurityConfig {
         http
                 .csrf(csrf -> csrf.disable())
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/api/games/**").permitAll()
-                        .requestMatchers("/api/hello").permitAll()
-                        .requestMatchers("/api/status").permitAll()
-                        .anyRequest().authenticated()
+                        .anyRequest().permitAll()  // Allow all requests
                 );
         return http.build();
     }

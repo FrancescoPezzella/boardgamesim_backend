@@ -24,3 +24,4 @@ public class CreateGameRequest {
     private String creator = "TestUser123";
 }
 
+

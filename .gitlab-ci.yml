@@ -9,9 +9,9 @@ stages:
 build:
   stage: build
   script:
-    - set JAVA_HOME=C:\Program Files\Java\jdk-25
-    - set PATH=%JAVA_HOME%\bin;%PATH%
-    - echo %JAVA_HOME%
+    - $env:JAVA_HOME = 'C:\Program Files\Java\jdk-25'
+    - $env:PATH = "$env:JAVA_HOME\bin;$env:PATH"
+    - echo $env:JAVA_HOME
     - java -version
     - cd backend/board-game-api
     - .\mvnw.cmd clean install -DskipTests -B -V
@@ -19,8 +19,8 @@ build:
 test:
   stage: test
   script:
-    - set JAVA_HOME=C:\Program Files\Java\jdk-25
-    - set PATH=%JAVA_HOME%\bin;%PATH%
+    - $env:JAVA_HOME = 'C:\Program Files\Java\jdk-25'
+    - $env:PATH = "$env:JAVA_HOME\bin;$env:PATH"
     - cd backend/board-game-api
     - .\mvnw.cmd test -B -V
   

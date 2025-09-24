@@ -1,29 +1,17 @@
-image: eclipse-temurin:25-jdk
-
+variables:
+  GRADLE_OPTS: "-Dorg.gradle.daemon=false"
 stages:
   - build
   - test
   - sonarqube-check
-
-
 build:
   stage: build
   script:
-    - $env:JAVA_HOME = 'C:\Program Files\Java\jdk-25'
-    - $env:PATH = "$env:JAVA_HOME\bin;$env:PATH"
-    - echo $env:JAVA_HOME
-    - java -version
-    - cd backend/board-game-api
-    - .\mvnw.cmd clean install -DskipTests -B -V
-
+  - ./gradlew assemble
 test:
   stage: test
   script:
-    - $env:JAVA_HOME = 'C:\Program Files\Java\jdk-25'
-    - $env:PATH = "$env:JAVA_HOME\bin;$env:PATH"
-    - cd backend/board-game-api
-    - .\mvnw.cmd test -B -V
-  
+  - ./gradlew test
 sonarqube-check:
   stage: sonarqube-check
   script:

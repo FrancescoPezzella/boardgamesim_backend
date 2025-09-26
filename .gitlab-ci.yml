@@ -2,6 +2,7 @@ stages:
   - build
   - test
   - sonarqube-check
+  - deploy
 
 build:
   stage: build
@@ -12,6 +13,9 @@ build:
   script:
     - cd backend/board-game-api
     - .\mvnw.cmd clean install -DskipTests -B -V
+  artifacts:
+    paths:
+      - backend/board-game-api/target/*.jar
 
 test:
   stage: test
@@ -26,3 +30,16 @@ sonarqube-check:
   stage: sonarqube-check
   script:
     - echo "This is a demo stage replacing SonarQube analysis."
+
+deploy:
+  stage: deploy
+  dependencies:
+    - build
+  script:
+    - docker build -t bgs:latest .
+    - if (docker ps -a -q -f name=bgs) { docker stop bgs }
+    - if (docker ps -a -q -f name=bgs) { docker rm bgs }
+    - docker run -d --name bgs -p 8080:8080 bgs:latest
+  when: manual
+  only:
+    - main

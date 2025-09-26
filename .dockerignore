@@ -1,0 +1,6 @@
+.git
+.gitlab-ci.yml
+Dockerfile
+.dockerignore
+target/
+*.tmp

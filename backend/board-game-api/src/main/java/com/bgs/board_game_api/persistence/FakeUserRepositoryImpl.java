@@ -13,27 +13,10 @@ import java.util.Optional;
 public class FakeUserRepositoryImpl implements UserRepository {
     private static long NEXT_ID = 1;
     private final List<UserEntity> users;
-    LocalDateTime currentTime =  LocalDateTime.now();
+    LocalDateTime currentTime = LocalDateTime.now();
 
     public FakeUserRepositoryImpl() {
         this.users = new ArrayList<>();
-        // Test Data (temporary)
-        this.users.add(UserEntity.builder()
-                .id(1L)
-                .username("John Doe")
-                .email("johndoe@gmail.com")
-                .password("password1")
-                .lastLogin(currentTime)
-                .build());
-        NEXT_ID++;
-        this.users.add(UserEntity.builder()
-                .id(2L)
-                .username("Jane Smith")
-                .email("janesmith@gmail.com")
-                .password("password2")
-                .lastLogin(currentTime)
-                .build());
-        NEXT_ID++;
     }
 
     @Override
@@ -81,7 +64,9 @@ public class FakeUserRepositoryImpl implements UserRepository {
     }
 
     @Override
-    public long count() { return this.users.size(); }
+    public long count() {
+        return this.users.size();
+    }
 
     @Override
     public boolean existsById(Long id) {

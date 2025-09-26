@@ -1,9 +1,9 @@
-package com.bgs.board_game_api.business.implementation;
+package com.bgs.board_game_api.business.implementation.game;
 
 import com.bgs.board_game_api.business.GetAllGamesUseCase;
-import com.bgs.board_game_api.domain.GetAllGamesRequest;
-import com.bgs.board_game_api.domain.GetAllGamesResponse;
-import com.bgs.board_game_api.domain.GameData;
+import com.bgs.board_game_api.domain.game.GameData;
+import com.bgs.board_game_api.domain.game.GetAllGamesRequest;
+import com.bgs.board_game_api.domain.game.GetAllGamesResponse;
 import com.bgs.board_game_api.persistence.GameDataRepository;
 import lombok.AllArgsConstructor;
 import org.springframework.stereotype.Service;

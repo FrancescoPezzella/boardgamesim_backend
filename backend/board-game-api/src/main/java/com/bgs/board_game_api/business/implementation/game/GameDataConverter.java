@@ -1,6 +1,6 @@
-package com.bgs.board_game_api.business.implementation;
+package com.bgs.board_game_api.business.implementation.game;
 
-import com.bgs.board_game_api.domain.GameData;
+import com.bgs.board_game_api.domain.game.GameData;
 import com.bgs.board_game_api.persistence.entity.GameEntity;
 
 final class GameDataConverter {

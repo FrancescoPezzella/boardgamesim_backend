@@ -1,4 +1,4 @@
-package com.bgs.board_game_api.business.implementation;
+package com.bgs.board_game_api.business.implementation.game;
 
 import com.bgs.board_game_api.business.DeleteGameUseCase;
 import com.bgs.board_game_api.persistence.GameDataRepository;

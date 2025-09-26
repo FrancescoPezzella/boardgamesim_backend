@@ -1,8 +1,8 @@
-package com.bgs.board_game_api.business.implementation;
+package com.bgs.board_game_api.business.implementation.game;
 
 import com.bgs.board_game_api.business.CreateGameUseCase;
-import com.bgs.board_game_api.domain.CreateGameRequest;
-import com.bgs.board_game_api.domain.CreateGameResponse;
+import com.bgs.board_game_api.domain.game.CreateGameRequest;
+import com.bgs.board_game_api.domain.game.CreateGameResponse;
 import com.bgs.board_game_api.persistence.GameDataRepository;
 import com.bgs.board_game_api.persistence.entity.GameEntity;
 import lombok.AllArgsConstructor;

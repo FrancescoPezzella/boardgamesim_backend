@@ -1,5 +1,8 @@
 package com.bgs.board_game_api.exception;
 
+import lombok.Getter;
+
+@Getter
 public class GameNotFoundException extends RuntimeException {
     private final Long gameId;
 
@@ -8,7 +11,4 @@ public class GameNotFoundException extends RuntimeException {
         this.gameId = gameId;
     }
 
-    public Long getGameId() {
-        return gameId;
-    }
 }

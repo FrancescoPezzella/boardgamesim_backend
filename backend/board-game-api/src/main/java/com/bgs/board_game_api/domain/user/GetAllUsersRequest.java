@@ -1,4 +1,4 @@
-package com.bgs.board_game_api.domain;
+package com.bgs.board_game_api.domain.user;
 
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -9,8 +9,6 @@ import lombok.NoArgsConstructor;
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-public class GetAllGamesRequest {
-    private String gameId;
+public class GetAllUsersRequest {
+    private String userId;
 }
-
-

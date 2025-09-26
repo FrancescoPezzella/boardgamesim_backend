@@ -1,4 +1,4 @@
-package com.bgs.board_game_api.domain;
+package com.bgs.board_game_api.domain.game;
 
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
@@ -25,4 +25,5 @@ public class UpdateGameRequest {
     // Should be the current LoggedIn user
     private String creator = "TestUser123";
 }
+
 

@@ -1,9 +1,12 @@
 package com.bgs.board_game_api.controller;
 
 import com.bgs.board_game_api.business.LoginUseCase;
+import com.bgs.board_game_api.business.LogoutUseCase;
 import com.bgs.board_game_api.business.RegisterUseCase;
 import com.bgs.board_game_api.domain.user.LogInRequest;
 import com.bgs.board_game_api.domain.user.LogInResponse;
+import com.bgs.board_game_api.domain.user.LogOutRequest;
+import com.bgs.board_game_api.domain.user.LogOutResponse;
 import com.bgs.board_game_api.domain.user.RegisterRequest;
 import com.bgs.board_game_api.domain.user.RegisterResponse;
 import jakarta.validation.Valid;
@@ -27,7 +30,7 @@ public class AuthController {
     private final RegisterUseCase registerUseCase;
     private final LoginUseCase loginUseCase;
     // private final RefreshTokenUseCase refreshTokenUseCase;
-    // private final LogoutUseCase logoutUseCase;
+    private final LogoutUseCase logoutUseCase;
 
     @PostMapping("/register")
     public ResponseEntity<RegisterResponse> register(@RequestBody @Valid RegisterRequest request) {
@@ -41,23 +44,9 @@ public class AuthController {
         return ResponseEntity.ok(response);
     }
 
-    @GetMapping("/status")
-    public ResponseEntity<Map<String, Object>> checkAuthStatus() {
-        Map<String, Object> status = new HashMap<>();
-        status.put("authenticated", true);
-        status.put("timestamp", LocalDateTime.now());
-        status.put("message", "You are logged in and authenticated");
-        return ResponseEntity.ok(status);
+    @PostMapping("/logout")
+    public ResponseEntity<LogOutResponse> logout(@RequestBody @Valid LogOutRequest request) {
+        LogOutResponse response = logoutUseCase.logoutUser(request);
+        return ResponseEntity.ok(response);
     }
-
-    @GetMapping("/validate")
-    public ResponseEntity<Map<String, Object>> validateToken() {
-        Map<String, Object> validation = new HashMap<>();
-        validation.put("valid", true);
-        validation.put("timestamp", LocalDateTime.now());
-        validation.put("message", "Token is valid and not expired");
-        return ResponseEntity.ok(validation);
-    }
-
-    // Pipeline test
 }

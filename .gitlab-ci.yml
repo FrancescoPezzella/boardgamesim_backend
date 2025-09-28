@@ -24,17 +24,41 @@ sonarqube-check:
   script:
     - echo "This is a demo stage replacing SonarQube analysis."
 
+variables:
+  PREVIOUS_IMAGE: ""
+
 deploy:
   stage: deploy
   dependencies:
     - build
   script:
+    - if (docker images -q bgs-previous) { docker rmi bgs-previous }
+    - if (docker images -q bgs:current) { docker tag bgs:current bgs-previous }
     - docker build -t bgs:$CI_COMMIT_SHA .
+    - docker tag bgs:$CI_COMMIT_SHA bgs:current
     - if (docker ps -a -q -f name=bgs) { docker stop bgs }
     - if (docker ps -a -q -f name=bgs) { docker rm bgs }
     - docker run -d --name bgs -p 8080:8080 bgs:$CI_COMMIT_SHA
     - sleep 10
     - curl -f http://localhost:8080/actuator/health
+    - echo "🚀 Deployment successful! App is running on http://localhost:8080"
+    - echo "📋 Deployed commit - $CI_COMMIT_SHA"
+    - echo "👤 Deployed by $GITLAB_USER_NAME"
+  after_script:
+    - if [ $CI_JOB_STATUS == "failed" ]; then echo "❌ Deployment failed - check logs above"; fi
+  when: manual
+  only:
+    - main
+
+rollback:
+  stage: deploy
+  script:
+    - if (docker ps -a -q -f name=bgs) { docker stop bgs }
+    - if (docker ps -a -q -f name=bgs) { docker rm bgs }
+    - docker run -d --name bgs -p 8080:8080 bgs-previous
+    - sleep 10
+    - curl -f http://localhost:8080/actuator/health
+    - echo "🔄 Rollback successful! Reverted to previous version"
   when: manual
   only:
     - main

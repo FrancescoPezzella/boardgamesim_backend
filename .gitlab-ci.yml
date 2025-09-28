@@ -35,7 +35,10 @@ test:
 sonarqube-check:
   stage: sonarqube-check
   script:
-    - echo "This is a demo stage replacing SonarQube analysis."
+    - cd backend/board-game-api
+    - .\mvnw.cmd compile spotbugs:check
+    - echo "✅ Static analysis completed"
+  allow_failure: true
 
 deploy:
   stage: deploy

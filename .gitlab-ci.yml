@@ -33,6 +33,8 @@ deploy:
     - if (docker ps -a -q -f name=bgs) { docker stop bgs }
     - if (docker ps -a -q -f name=bgs) { docker rm bgs }
     - docker run -d --name bgs -p 8080:8080 bgs:$CI_COMMIT_SHA
+    - sleep 10
+    - curl -f http://localhost:8080/actuator/health
   when: manual
   only:
     - main

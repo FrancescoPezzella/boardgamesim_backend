@@ -6,10 +6,6 @@ stages:
 
 build:
   stage: build
-  before_script:
-    - $env:JAVA_HOME = "C:\Users\franc\.jdks\ms-21.0.8"
-    - $env:PATH = "$env:JAVA_HOME\bin;" + $env:PATH
-    - java -version
   script:
     - cd backend/board-game-api
     - .\mvnw.cmd clean install -DskipTests -B -V
@@ -19,9 +15,6 @@ build:
 
 test:
   stage: test
-  before_script:
-    - $env:JAVA_HOME = "C:\Users\franc\.jdks\ms-21.0.8"
-    - $env:PATH = "$env:JAVA_HOME\bin;" + $env:PATH
   script:
     - cd backend/board-game-api
     - .\mvnw.cmd test -B -V

@@ -56,7 +56,7 @@ rollback:
     - if (docker ps -a -q -f name=bgs) { docker stop bgs }
     - if (docker ps -a -q -f name=bgs) { docker rm bgs }
     - docker run -d --name bgs -p 8080:8080 bgs-previous
-    - sleep 10
+    - sleep 15
     - curl -f http://localhost:8080/actuator/health
     - echo "🔄 Rollback successful! Reverted to previous version"
   when: manual

@@ -36,14 +36,14 @@ sonarqube-check:
   stage: sonarqube-check
   script:
     - cd backend/board-game-api
-    - .\mvnw.cmd compile spotbugs:spotbugs -Dspotbugs.xmlOutput=true -Dspotbugs.htmlOutput=true
+    - .\mvnw.cmd compile spotbugs:spotbugs
+    - dir target /s /b | findstr spotbugs
     - .\mvnw.cmd spotbugs:check
     - echo "✅ Static analysis passed - no serious bugs found"
   artifacts:
     when: always
     paths:
-      - backend/board-game-api/target/site/spotbugs.html
-      - backend/board-game-api/target/spotbugsXml.xml
+      - backend/board-game-api/target/**/*spotbugs*
     expire_in: 1 week
 
 deploy:

@@ -4,17 +4,30 @@ stages:
   - sonarqube-check
   - deploy
 
+variables:
+  MAVEN_OPTS: "-Dmaven.repo.local=$CI_PROJECT_DIR/.m2/repository"
+
 build:
   stage: build
+  cache:
+    key: maven-$CI_COMMIT_REF_SLUG
+    paths:
+      - .m2/repository/
   script:
     - cd backend/board-game-api
     - .\mvnw.cmd clean install -DskipTests -B -V
   artifacts:
     paths:
       - backend/board-game-api/target/*.jar
+    expire_in: 1 hour
 
 test:
   stage: test
+  cache:
+    key: maven-$CI_COMMIT_REF_SLUG
+    paths:
+      - .m2/repository/
+    policy: pull
   script:
     - cd backend/board-game-api
     - .\mvnw.cmd test -B -V
@@ -34,7 +47,14 @@ deploy:
     - if (docker ps -a -q -f name=bgs) { docker rm bgs }
     - docker run -d --name bgs -p 8080:8080 bgs:$CI_COMMIT_SHA
     - sleep 10
-    - curl -f http://localhost:8080
+    - curl -f http://localhost:8080/actuator/health
+    - echo "🚀 Deployment successful! App is running on http://localhost:8080"
+    - echo "📋 Deployed commit - $CI_COMMIT_SHA"
+    - echo "👤 Deployed by $GITLAB_USER_NAME"
+    - docker image prune -f
+    - echo "🧹 Cleaned up unused Docker images"
+  after_script:
+    - if ($env:CI_JOB_STATUS -eq "failed") { echo "❌ Deployment failed - check logs above" }
   when: manual
   only:
     - main

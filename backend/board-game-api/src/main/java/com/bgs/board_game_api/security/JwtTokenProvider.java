@@ -25,7 +25,7 @@ public class JwtTokenProvider {
     private long refreshTokenExpirationInSeconds;
 
     private SecretKey getSigningKey() {
-        return Keys.hmacShaKeyFor(secretKey.getBytes(StandardCharsets.UTF_8));
+        return Keys.hmacShaKeyFor(jwtSecret.getBytes(StandardCharsets.UTF_8));
     }
 
     public String generateAccessToken(UserEntity user) {

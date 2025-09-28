@@ -32,8 +32,6 @@ public class AuthController {
     // private final RefreshTokenUseCase refreshTokenUseCase;
     private final LogoutUseCase logoutUseCase;
 
-//    Pipeline speed test
-
     @PostMapping("/register")
     public ResponseEntity<RegisterResponse> register(@RequestBody @Valid RegisterRequest request) {
         RegisterResponse response = registerUseCase.registerUser(request);

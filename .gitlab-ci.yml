@@ -36,9 +36,13 @@ sonarqube-check:
   stage: sonarqube-check
   script:
     - cd backend/board-game-api
-    - .\mvnw.cmd compile spotbugs:check
-    - echo "✅ Static analysis completed"
-  allow_failure: true
+    - .\mvnw.cmd compile spotbugs:spotbugs spotbugs:check
+    - echo "✅ Static analysis passed - no serious bugs found"
+  artifacts:
+    when: always
+    paths:
+      - backend/board-game-api/target/spotbugs.html
+    expire_in: 1 week
 
 deploy:
   stage: deploy

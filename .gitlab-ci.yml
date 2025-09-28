@@ -29,10 +29,10 @@ deploy:
   dependencies:
     - build
   script:
-    - docker build -t bgs:latest .
+    - docker build -t bgs:$CI_COMMIT_SHA .
     - if (docker ps -a -q -f name=bgs) { docker stop bgs }
     - if (docker ps -a -q -f name=bgs) { docker rm bgs }
-    - docker run -d --name bgs -p 8080:8080 bgs:latest
+    - docker run -d --name bgs -p 8080:8080 bgs:$CI_COMMIT_SHA
   when: manual
   only:
     - main

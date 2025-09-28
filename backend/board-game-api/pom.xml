@@ -75,6 +75,11 @@
             <version>1.18.30</version>
             <scope>provided</scope>
         </dependency>
+        <!-- For Health Checks -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-actuator</artifactId>
+        </dependency>
 
         <!-- JWT Dependencies -->
         <dependency>

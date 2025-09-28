@@ -45,7 +45,7 @@ deploy:
     - echo "📋 Deployed commit - $CI_COMMIT_SHA"
     - echo "👤 Deployed by $GITLAB_USER_NAME"
   after_script:
-    - if [ $CI_JOB_STATUS == "failed" ]; then echo "❌ Deployment failed - check logs above"; fi
+    - if ($env:CI_JOB_STATUS -eq "failed") { echo "❌ Deployment failed - check logs above" }
   when: manual
   only:
     - main

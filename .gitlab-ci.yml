@@ -4,17 +4,30 @@ stages:
   - sonarqube-check
   - deploy
 
+variables:
+  MAVEN_OPTS: "-Dmaven.repo.local=$CI_PROJECT_DIR/.m2/repository"
+
 build:
   stage: build
+  cache:
+    key: maven-$CI_COMMIT_REF_SLUG
+    paths:
+      - .m2/repository/
   script:
     - cd backend/board-game-api
     - .\mvnw.cmd clean install -DskipTests -B -V
   artifacts:
     paths:
       - backend/board-game-api/target/*.jar
+    expire_in: 1 hour
 
 test:
   stage: test
+  cache:
+    key: maven-$CI_COMMIT_REF_SLUG
+    paths:
+      - .m2/repository/
+    policy: pull
   script:
     - cd backend/board-game-api
     - .\mvnw.cmd test -B -V
@@ -24,18 +37,12 @@ sonarqube-check:
   script:
     - echo "This is a demo stage replacing SonarQube analysis."
 
-variables:
-  PREVIOUS_IMAGE: ""
-
 deploy:
   stage: deploy
   dependencies:
     - build
   script:
-    - if (docker images -q bgs-previous) { docker rmi bgs-previous }
-    - if (docker images -q bgs:current) { docker tag bgs:current bgs-previous }
     - docker build -t bgs:$CI_COMMIT_SHA .
-    - docker tag bgs:$CI_COMMIT_SHA bgs:current
     - if (docker ps -a -q -f name=bgs) { docker stop bgs }
     - if (docker ps -a -q -f name=bgs) { docker rm bgs }
     - docker run -d --name bgs -p 8080:8080 bgs:$CI_COMMIT_SHA
@@ -44,21 +51,10 @@ deploy:
     - echo "🚀 Deployment successful! App is running on http://localhost:8080"
     - echo "📋 Deployed commit - $CI_COMMIT_SHA"
     - echo "👤 Deployed by $GITLAB_USER_NAME"
+    - docker image prune -f
+    - echo "🧹 Cleaned up unused Docker images"
   after_script:
     - if ($env:CI_JOB_STATUS -eq "failed") { echo "❌ Deployment failed - check logs above" }
-  when: manual
-  only:
-    - main
-
-rollback:
-  stage: deploy
-  script:
-    - if (docker ps -a -q -f name=bgs) { docker stop bgs }
-    - if (docker ps -a -q -f name=bgs) { docker rm bgs }
-    - docker run -d --name bgs -p 8080:8080 bgs-previous
-    - sleep 15
-    - curl -f http://localhost:8080/actuator/health
-    - echo "🔄 Rollback successful! Reverted to previous version"
   when: manual
   only:
     - main

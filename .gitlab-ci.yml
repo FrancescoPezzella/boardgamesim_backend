@@ -15,7 +15,7 @@ build:
       - .m2/repository/
   script:
     - cd backend/board-game-api
-    - .\mvnw.cmd clean install -DskipTests -B -V
+    - .\mvnw.cmd clean install -DskipTests B --no-transfer-progress
   artifacts:
     paths:
       - backend/board-game-api/target/*.jar
@@ -30,15 +30,15 @@ test:
     policy: pull
   script:
     - cd backend/board-game-api
-    - .\mvnw.cmd test -B -V
+    - .\mvnw.cmd test B --no-transfer-progress
 
 sonarqube-check:
   stage: sonarqube-check
   script:
     - cd backend/board-game-api
-    - .\mvnw.cmd compile spotbugs:spotbugs
+    - .\mvnw.cmd compile spotbugs:spotbugs --no-transfer-progress
     - Get-ChildItem target -Recurse -Name | Select-String spotbugs
-    - .\mvnw.cmd spotbugs:check
+    - .\mvnw.cmd spotbugs:check --no-transfer-progress
     - echo "✅ Static analysis passed - no serious bugs found"
   artifacts:
     when: always

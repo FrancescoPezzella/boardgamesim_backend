@@ -35,20 +35,12 @@ public class UserController {
     }
 
     @GetMapping
-//    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<GetAllUsersResponse> getAllUsers(
-            @RequestParam(value = "user", required = false) String userId) {
+            @RequestParam(value = "userId", required = false) Long userId) {
         GetAllUsersRequest request = GetAllUsersRequest.builder().userId(userId).build();
         GetAllUsersResponse response = getAllUsersUseCase.getUsers(request);
         return ResponseEntity.ok(response);
     }
-
-//    @GetMapping("/me")
-////    @PreAuthorize("hasRole('USER')")
-//    public ResponseEntity<UserData> getCurrentUser() {
-//        UserData userData = getUserUseCase.getCurrentUser();
-//        return ResponseEntity.ok(userData);
-//    }
 
     @PutMapping("{id}/profile")
     public ResponseEntity<Void> updateUserProfile(@PathVariable("id") long id,
@@ -68,15 +60,15 @@ public class UserController {
 
     @PutMapping("{id}/password")
     public ResponseEntity<Void> updateUserPassword(@PathVariable("id") long id,
-                                                   @RequestBody @Valid UpdateUserPasswordRequest request) {
+            @RequestBody @Valid UpdateUserPasswordRequest request) {
         request.setId(id);
         updateUserPasswordUseCase.updateUserPassword(request);
         return ResponseEntity.noContent().build();
     }
 
-    @DeleteMapping("{userId}")
-    public ResponseEntity<Void> deleteUser(@PathVariable long userId) {
-        deleteUserUseCase.deleteUser(userId);
+    @DeleteMapping("{id}")
+    public ResponseEntity<Void> deleteUser(@PathVariable long id) {
+        deleteUserUseCase.deleteUser(id);
         return ResponseEntity.noContent().build();
     }
 }

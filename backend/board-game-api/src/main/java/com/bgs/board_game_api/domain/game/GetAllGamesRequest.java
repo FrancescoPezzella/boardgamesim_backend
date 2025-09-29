@@ -10,7 +10,5 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 public class GetAllGamesRequest {
-    private String gameId;
+    private Long gameId;
 }
-
-

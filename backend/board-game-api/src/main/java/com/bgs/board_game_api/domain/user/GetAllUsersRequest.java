@@ -10,5 +10,5 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 public class GetAllUsersRequest {
-    private String userId;
+    private Long userId;
 }

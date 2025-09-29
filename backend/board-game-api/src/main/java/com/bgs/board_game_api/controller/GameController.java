@@ -31,7 +31,7 @@ public class GameController {
 
     @GetMapping
     public ResponseEntity<GetAllGamesResponse> getAllGames(
-            @RequestParam(value = "game", required = false) String gameId) {
+            @RequestParam(value = "gameId", required = false) Long gameId) {
         GetAllGamesRequest request = GetAllGamesRequest.builder().gameId(gameId).build();
         GetAllGamesResponse response = getAllGamesUseCase.getGames(request);
         return ResponseEntity.ok(response);
@@ -51,9 +51,9 @@ public class GameController {
         return ResponseEntity.noContent().build();
     }
 
-     @DeleteMapping("{gameId}")
-     public ResponseEntity<Void> deleteGame(@PathVariable int gameId) {
-     deleteGameUseCase.deleteGame(gameId);
-     return ResponseEntity.noContent().build();
-     }
+    @DeleteMapping("{id}")
+    public ResponseEntity<Void> deleteGame(@PathVariable long id) {
+        deleteGameUseCase.deleteGame(id);
+        return ResponseEntity.noContent().build();
+    }
 }

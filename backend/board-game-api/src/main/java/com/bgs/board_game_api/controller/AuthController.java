@@ -6,22 +6,16 @@ import com.bgs.board_game_api.business.RegisterUseCase;
 import com.bgs.board_game_api.domain.user.LogInRequest;
 import com.bgs.board_game_api.domain.user.LogInResponse;
 import com.bgs.board_game_api.domain.user.LogOutRequest;
-import com.bgs.board_game_api.domain.user.LogOutResponse;
 import com.bgs.board_game_api.domain.user.RegisterRequest;
 import com.bgs.board_game_api.domain.user.RegisterResponse;
 import jakarta.validation.Valid;
 import lombok.AllArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
-
-import java.time.LocalDateTime;
-import java.util.HashMap;
-import java.util.Map;
 
 @RestController
 @RequestMapping("/auth")
@@ -29,7 +23,6 @@ import java.util.Map;
 public class AuthController {
     private final RegisterUseCase registerUseCase;
     private final LoginUseCase loginUseCase;
-    // private final RefreshTokenUseCase refreshTokenUseCase;
     private final LogoutUseCase logoutUseCase;
 
     @PostMapping("/register")
@@ -45,8 +38,8 @@ public class AuthController {
     }
 
     @PostMapping("/logout")
-    public ResponseEntity<LogOutResponse> logout(@RequestBody @Valid LogOutRequest request) {
-        LogOutResponse response = logoutUseCase.logoutUser(request);
-        return ResponseEntity.ok(response);
+    public ResponseEntity<Void> logout(@RequestBody @Valid LogOutRequest request) {
+        logoutUseCase.logoutUser(request);
+        return ResponseEntity.noContent().build();
     }
 }

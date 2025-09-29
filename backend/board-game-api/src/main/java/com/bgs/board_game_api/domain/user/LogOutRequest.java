@@ -14,3 +14,4 @@ public class LogOutRequest {
     @NotBlank(message = "Access token is required")
     private String accessToken;
 }
+

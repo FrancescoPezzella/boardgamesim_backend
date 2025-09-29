@@ -13,3 +13,4 @@ public class LogOutResponse {
     private String message;
     private boolean success;
 }
+

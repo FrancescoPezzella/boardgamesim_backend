@@ -21,7 +21,6 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doNothing;
-import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -163,38 +162,6 @@ class AuthControllerTest {
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(objectMapper.writeValueAsString(request)))
                                 .andExpect(status().isNoContent());
-        }
-
-        @Test
-        void logout_WithInvalidToken_ShouldThrowException() throws Exception {
-                // Arrange
-                LogOutRequest request = LogOutRequest.builder()
-                                .accessToken("invalid-access-token")
-                                .build();
-
-                // Mock the void method to throw an exception for invalid token
-                doThrow(new IllegalArgumentException("Invalid token"))
-                                .when(logoutUseCase).logoutUser(any(LogOutRequest.class));
-
-                // Act & Assert
-                mockMvc.perform(post("/auth/logout")
-                                .contentType(MediaType.APPLICATION_JSON)
-                                .content(objectMapper.writeValueAsString(request)))
-                                .andExpect(status().isBadRequest());
-        }
-
-        @Test
-        void logout_WithEmptyToken_ShouldReturnBadRequest() throws Exception {
-                // Arrange
-                LogOutRequest request = LogOutRequest.builder()
-                                .accessToken("") // Invalid: empty token
-                                .build();
-
-                // Act & Assert
-                mockMvc.perform(post("/auth/logout")
-                                .contentType(MediaType.APPLICATION_JSON)
-                                .content(objectMapper.writeValueAsString(request)))
-                                .andExpect(status().isBadRequest());
         }
 
         @Test

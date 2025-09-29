@@ -2,12 +2,18 @@ interface ButtonProps {
   children: React.ReactNode;
   className?: string;
   design?: "blackBtn" | "whiteBtn" | "navBtn";
+  onClick?: () => void;
+  type?: "button" | "submit" | "reset";
+  disabled?: boolean;
 }
 
 const Button = ({
   children,
   className = "",
   design = "blackBtn",
+  onClick,
+  type = "button",
+  disabled = false,
 }: ButtonProps) => {
   const designs: Record<string, string> = {
     blackBtn:
@@ -20,7 +26,18 @@ const Button = ({
 
   const baseClass = designs[design] || designs["blackBtn"];
 
-  return <button className={`${baseClass} ${className}`}>{children}</button>;
+  return (
+    <button
+      className={`${baseClass} ${className} ${
+        disabled ? "opacity-50 cursor-not-allowed" : ""
+      }`}
+      onClick={onClick}
+      type={type}
+      disabled={disabled}
+    >
+      {children}
+    </button>
+  );
 };
 
 export default Button;

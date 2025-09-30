@@ -54,10 +54,10 @@ deploy:
     - docker build -t bgs:$CI_COMMIT_SHA .
     - if (docker ps -a -q -f name=bgs) { docker stop bgs }
     - if (docker ps -a -q -f name=bgs) { docker rm bgs }
-    - docker run -d --name bgs -p 8080:8080 bgs:$CI_COMMIT_SHA
+    - docker run -d --name bgs -p 8081:8081 bgs:$CI_COMMIT_SHA
     - sleep 10
     - curl -f http://localhost:8081/actuator/health
-    - echo "🚀 Deployment successful! App is running on http://localhost:8080"
+    - echo "🚀 Deployment successful! App is running on http://localhost:8081"
     - echo "📋 Deployed commit - $CI_COMMIT_SHA"
     - echo "👤 Deployed by $GITLAB_USER_NAME"
     - docker image prune -f

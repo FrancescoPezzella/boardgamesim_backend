@@ -12,6 +12,7 @@
 	<artifactId>board-game-api</artifactId>
 	<version>0.0.1-SNAPSHOT</version>
 	<name>board-game-api</name>
+    <packaging>jar</packaging>
 	<description>Back-End for a BoardGameSimulator</description>
 	<url/>
 	<licenses>

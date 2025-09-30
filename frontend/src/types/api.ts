@@ -10,7 +10,6 @@ export interface RegisterResponse {
     userId: number;
     username: string;
     email: string;
-    password: string;
     lastLogin: string;
     message: string;
 }

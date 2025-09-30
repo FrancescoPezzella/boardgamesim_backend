@@ -2,9 +2,26 @@ import { Accessibility } from "lucide-react";
 import Button from "./Button";
 import { useState } from "react";
 import { CreateAccountModal } from "./CreateAccountModal";
+import { LoginModal } from "./LoginModal";
+import { useAuth } from "../contexts/AuthContext";
+import { apiClient } from "../config/api";
 
 const Navigation = () => {
+  const { user, isAuthenticated, logout, refreshToken } = useAuth();
   const [showCreateAccount, setShowCreateAccount] = useState(false);
+  const [showLogIn, setShowLogin] = useState(false);
+
+  const handleLogout = async () => {
+    if (!refreshToken) return;
+
+    try {
+      await apiClient.logout({ refreshToken });
+    } catch (error) {
+      console.error("Logout failed:", error);
+    } finally {
+      logout(); // Clear local state regardless
+    }
+  };
 
   return (
     <>
@@ -16,11 +33,28 @@ const Navigation = () => {
           <Accessibility size={32} className="text-blue-400" />
           <span className="text-2xl font-bold">BoardGameSimulator</span>
         </div>
+
         <div className="space-x-4">
-          <Button design="navBtn" onClick={() => setShowCreateAccount(true)}>
-            Create Account
-          </Button>
-          <Button design="navBtn">Log In</Button>
+          {isAuthenticated ? (
+            <>
+              <span className="text-white">Welcome, {user?.username}!</span>
+              <Button design="navBtn" onClick={handleLogout}>
+                Log Out
+              </Button>
+            </>
+          ) : (
+            <>
+              <Button
+                design="navBtn"
+                onClick={() => setShowCreateAccount(true)}
+              >
+                Create Account
+              </Button>
+              <Button design="navBtn" onClick={() => setShowLogin(true)}>
+                Log In
+              </Button>
+            </>
+          )}
         </div>
       </nav>
 
@@ -28,6 +62,7 @@ const Navigation = () => {
         isOpen={showCreateAccount}
         onClose={() => setShowCreateAccount(false)}
       />
+      <LoginModal isOpen={showLogIn} onClose={() => setShowLogin(false)} />
     </>
   );
 };

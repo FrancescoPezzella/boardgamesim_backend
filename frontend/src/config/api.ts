@@ -8,15 +8,22 @@ export const API_ENDPOINTS = {
   LOGOUT: `${API_BASE_URL}/auth/logout`,
 } as const;
 
+// Helper function
+function getAuthHeaders(): HeadersInit {
+  const token = localStorage.getItem('accessToken');
+  return {
+    'Content-Type': 'application/json',
+    'Accept': 'application/json',
+    ...(token && { 'Authorization': `Bearer ${token}` }),
+  };
+}
+
 // API Helper Functions
 export const apiClient = {
   async register(data: RegisterRequest): Promise<RegisterResponse> {
     const response = await fetch(API_ENDPOINTS.REGISTER, {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Accept': 'application/json',
-      },
+      headers: getAuthHeaders(),
       body: JSON.stringify(data),
     });
 
@@ -31,10 +38,7 @@ export const apiClient = {
   async login(data: LoginRequest): Promise<LoginResponse> {
     const response = await fetch(API_ENDPOINTS.LOGIN, {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Accept': 'application/json',
-      },
+      headers: getAuthHeaders(),
       body: JSON.stringify(data),
     });
 
@@ -49,10 +53,7 @@ export const apiClient = {
   async logout(data: LogoutRequest): Promise<void> {
     const response = await fetch(API_ENDPOINTS.LOGOUT, {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Accept': 'application/json',
-      },
+      headers: getAuthHeaders(),
       body: JSON.stringify(data),
     });
 

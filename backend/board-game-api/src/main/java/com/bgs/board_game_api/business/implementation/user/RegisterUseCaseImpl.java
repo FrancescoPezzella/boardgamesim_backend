@@ -19,8 +19,16 @@ public class RegisterUseCaseImpl implements RegisterUseCase {
 
     @Override
     public RegisterResponse registerUser(RegisterRequest request) {
-        // Automatically set lastLogin to current time if not provided
-        LocalDateTime lastLogin = request.getLastLogin() != null ? request.getLastLogin() : LocalDateTime.now();
+
+        // Check if username already exists
+        if (userRepository.existsByUsername(request.getUsername())) {
+            throw new RuntimeException("Username already taken");
+        }
+
+        // Check if email already exists
+        if (userRepository.existsByEmail(request.getEmail())) {
+            throw new RuntimeException("Email already registered");
+        }
 
         // Hash the password before saving
         String hashedPassword = passwordEncoder.encode(request.getPassword());
@@ -29,7 +37,7 @@ public class RegisterUseCaseImpl implements RegisterUseCase {
                 .username(request.getUsername())
                 .email(request.getEmail())
                 .password(hashedPassword)
-                .lastLogin(lastLogin)
+                .lastLogin(LocalDateTime.now())
                 .build();
 
         UserEntity savedUser = userRepository.save(userEntity);
@@ -38,7 +46,6 @@ public class RegisterUseCaseImpl implements RegisterUseCase {
                 .userId(savedUser.getId())
                 .username(savedUser.getUsername())
                 .email(savedUser.getEmail())
-                .password(savedUser.getPassword())
                 .lastLogin(savedUser.getLastLogin())
                 .message("User successfully registered")
                 .build();

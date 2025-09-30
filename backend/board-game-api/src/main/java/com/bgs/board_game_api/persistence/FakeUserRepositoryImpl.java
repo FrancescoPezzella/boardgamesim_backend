@@ -1,6 +1,7 @@
 package com.bgs.board_game_api.persistence;
 
 import com.bgs.board_game_api.persistence.entity.UserEntity;
+import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
 import java.time.LocalDateTime;
@@ -74,4 +75,13 @@ public class FakeUserRepositoryImpl implements UserRepository {
                 .anyMatch(user -> user.getId().equals(id));
     }
 
+    public boolean existsByUsername(String username) {
+        return this.users.stream()
+                .anyMatch(user -> user.getUsername().equals(username));
+    }
+
+    public boolean existsByEmail(String email) {
+        return this.users.stream()
+                .anyMatch(user -> user.getEmail().equals(email));
+    }
 }

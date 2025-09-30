@@ -7,6 +7,7 @@ import com.bgs.board_game_api.persistence.UserRepository;
 import com.bgs.board_game_api.persistence.entity.UserEntity;
 import com.bgs.board_game_api.security.JwtTokenProvider;
 import lombok.AllArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -15,6 +16,7 @@ import org.springframework.stereotype.Service;
 
 @Service
 @AllArgsConstructor
+@Slf4j
 public class LoginUseCaseImpl implements LoginUseCase {
 
         private final AuthenticationManager authenticationManager;
@@ -24,23 +26,21 @@ public class LoginUseCaseImpl implements LoginUseCase {
         @Override
         public LogInResponse loginUser(LogInRequest request) {
                 try {
-                        System.out.println("Attempting login for email: " + request.getEmail());
-
-                        // Check if user exists first
-                        UserEntity user = userRepository.findByEmail(request.getEmail())
-                                        .orElseThrow(() -> new RuntimeException(
-                                                        "User not found with email: " + request.getEmail()));
-
-                        System.out.println("User found: " + user.getUsername());
-                        System.out.println("Stored password hash: " + user.getPassword());
+                        log.debug("Attempting login for email: {}", request.getEmail());
 
                         // Authenticate user credentials
                         Authentication authentication = authenticationManager.authenticate(
-                                        new UsernamePasswordAuthenticationToken(
-                                                        request.getEmail(),
-                                                        request.getPassword()));
+                                new UsernamePasswordAuthenticationToken(
+                                        request.getEmail(),
+                                        request.getPassword()));
 
-                        System.out.println("Authentication successful");
+                        // Check if user exists
+                        UserEntity user = userRepository.findByEmail(request.getEmail())
+                                        .orElseThrow(() -> new RuntimeException("Invalid credentials"));
+
+                        log.debug("User found: {}", user.getUsername());
+
+                        log.debug("User {} authenticated successfully", user.getUsername());
 
                         // Generate tokens
                         String accessToken = jwtTokenProvider.generateAccessToken(user);
@@ -59,13 +59,11 @@ public class LoginUseCaseImpl implements LoginUseCase {
                                         .build();
 
                 } catch (AuthenticationException e) {
-                        System.out.println("Authentication failed: " + e.getMessage());
-                        e.printStackTrace();
-                        throw new RuntimeException("Invalid credentials: " + e.getMessage());
+                        log.warn("Authentication failed for email: {}", request.getEmail());
+                        throw new RuntimeException("Invalid credentials");
                 } catch (Exception e) {
-                        System.out.println("Unexpected error during login: " + e.getMessage());
-                        e.printStackTrace();
-                        throw new RuntimeException("Login failed: " + e.getMessage());
+                        log.error("Unexpected error during login", e);
+                        throw new RuntimeException("Login failed");
                 }
         }
 }

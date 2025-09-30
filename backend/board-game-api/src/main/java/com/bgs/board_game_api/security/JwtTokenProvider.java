@@ -77,10 +77,18 @@ public class JwtTokenProvider {
 
     public boolean validateToken(String token) {
         try {
-            Jwts.parserBuilder()
+            Claims claims = Jwts.parserBuilder()
                     .setSigningKey(getSigningKey())
                     .build()
-                    .parseClaimsJws(token);
+                    .parseClaimsJws(token)
+                    .getBody();
+
+            // Validate it's an access token, not a refresh token
+            String tokenType = claims.get("type", String.class);
+            if (!"access".equals(tokenType)) {
+                log.error("Invalid token type: {}", tokenType);
+                return false;
+            }
             return true;
         } catch (JwtException | IllegalArgumentException e) {
             log.error("Invalid JWT token: {}", e.getMessage());

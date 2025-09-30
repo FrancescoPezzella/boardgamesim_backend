@@ -15,7 +15,6 @@ public class RegisterResponse {
     private Long userId;
     private String username;
     private String email;
-    private String password;
     private LocalDateTime lastLogin;
     private String message;
 }

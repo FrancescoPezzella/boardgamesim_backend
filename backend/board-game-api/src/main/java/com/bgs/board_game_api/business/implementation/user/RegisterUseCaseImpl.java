@@ -1,6 +1,6 @@
 package com.bgs.board_game_api.business.implementation.user;
 
-import com.bgs.board_game_api.business.RegisterUseCase;
+import com.bgs.board_game_api.business.interfaces.user.RegisterUseCase;
 import com.bgs.board_game_api.domain.user.RegisterRequest;
 import com.bgs.board_game_api.domain.user.RegisterResponse;
 import com.bgs.board_game_api.exception.UserAlreadyExistsException;

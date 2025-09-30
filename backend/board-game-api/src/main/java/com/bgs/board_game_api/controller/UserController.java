@@ -1,11 +1,11 @@
 package com.bgs.board_game_api.controller;
 
-import com.bgs.board_game_api.business.DeleteUserUseCase;
-import com.bgs.board_game_api.business.GetAllUsersUseCase;
-import com.bgs.board_game_api.business.GetUserUseCase;
-import com.bgs.board_game_api.business.UpdateUserEmailUseCase;
-import com.bgs.board_game_api.business.UpdateUserPasswordUseCase;
-import com.bgs.board_game_api.business.UpdateUserProfileUseCase;
+import com.bgs.board_game_api.business.interfaces.user.DeleteUserUseCase;
+import com.bgs.board_game_api.business.interfaces.user.GetAllUsersUseCase;
+import com.bgs.board_game_api.business.interfaces.user.GetUserUseCase;
+import com.bgs.board_game_api.business.interfaces.user.UpdateUserEmailUseCase;
+import com.bgs.board_game_api.business.interfaces.user.UpdateUserPasswordUseCase;
+import com.bgs.board_game_api.business.interfaces.user.UpdateUserProfileUseCase;
 import com.bgs.board_game_api.domain.user.GetAllUsersRequest;
 import com.bgs.board_game_api.domain.user.GetAllUsersResponse;
 import com.bgs.board_game_api.domain.user.UpdateUserEmailRequest;

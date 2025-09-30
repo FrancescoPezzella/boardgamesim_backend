@@ -1,6 +1,6 @@
 package com.bgs.board_game_api.business.implementation.game;
 
-import com.bgs.board_game_api.business.CreateGameUseCase;
+import com.bgs.board_game_api.business.interfaces.game.CreateGameUseCase;
 import com.bgs.board_game_api.domain.game.CreateGameRequest;
 import com.bgs.board_game_api.domain.game.CreateGameResponse;
 import com.bgs.board_game_api.persistence.GameDataRepository;
@@ -8,8 +8,6 @@ import com.bgs.board_game_api.persistence.UserRepository;
 import com.bgs.board_game_api.persistence.entity.GameEntity;
 import lombok.AllArgsConstructor;
 import org.springframework.stereotype.Service;
-
-import java.time.LocalDateTime;
 
 @Service
 @AllArgsConstructor

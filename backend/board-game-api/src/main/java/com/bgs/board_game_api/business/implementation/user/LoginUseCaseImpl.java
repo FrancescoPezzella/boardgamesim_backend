@@ -1,6 +1,6 @@
 package com.bgs.board_game_api.business.implementation.user;
 
-import com.bgs.board_game_api.business.LoginUseCase;
+import com.bgs.board_game_api.business.interfaces.user.LoginUseCase;
 import com.bgs.board_game_api.domain.user.LogInRequest;
 import com.bgs.board_game_api.domain.user.LogInResponse;
 import com.bgs.board_game_api.exception.AuthenticationFailedException;

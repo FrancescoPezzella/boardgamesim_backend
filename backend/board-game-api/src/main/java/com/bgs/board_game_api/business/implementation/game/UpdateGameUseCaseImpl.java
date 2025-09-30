@@ -1,6 +1,6 @@
 package com.bgs.board_game_api.business.implementation.game;
 
-import com.bgs.board_game_api.business.UpdateGameUseCase;
+import com.bgs.board_game_api.business.interfaces.game.UpdateGameUseCase;
 import com.bgs.board_game_api.domain.game.UpdateGameRequest;
 import com.bgs.board_game_api.exception.GameNotFoundException;
 import com.bgs.board_game_api.persistence.GameDataRepository;

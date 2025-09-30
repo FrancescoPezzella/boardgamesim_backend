@@ -1,6 +1,6 @@
 package com.bgs.board_game_api.business.implementation.game;
 
-import com.bgs.board_game_api.business.GetAllGamesUseCase;
+import com.bgs.board_game_api.business.interfaces.game.GetAllGamesUseCase;
 import com.bgs.board_game_api.domain.game.GameData;
 import com.bgs.board_game_api.domain.game.GetAllGamesRequest;
 import com.bgs.board_game_api.domain.game.GetAllGamesResponse;

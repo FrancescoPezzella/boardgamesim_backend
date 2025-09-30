@@ -1,8 +1,8 @@
 package com.bgs.board_game_api.controller;
 
-import com.bgs.board_game_api.business.LoginUseCase;
-import com.bgs.board_game_api.business.LogoutUseCase;
-import com.bgs.board_game_api.business.RegisterUseCase;
+import com.bgs.board_game_api.business.interfaces.user.LoginUseCase;
+import com.bgs.board_game_api.business.interfaces.user.LogoutUseCase;
+import com.bgs.board_game_api.business.interfaces.user.RegisterUseCase;
 import com.bgs.board_game_api.domain.user.LogInRequest;
 import com.bgs.board_game_api.domain.user.LogInResponse;
 import com.bgs.board_game_api.domain.user.LogOutRequest;

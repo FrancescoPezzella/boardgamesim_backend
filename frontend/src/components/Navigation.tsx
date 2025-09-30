@@ -37,7 +37,10 @@ const Navigation = () => {
         <div className="space-x-4">
           {isAuthenticated ? (
             <>
-              <span className="text-white">Welcome, {user?.username}!</span>
+              <span className="relative text-lg font-semibold text-white">
+                <span className="absolute inset-0 blur-md bg-gradient-to-r from-fuchsia-500 to-cyan-500 opacity-70 animate-pulse"></span>
+                <span className="relative">Welcome, {user?.username}!</span>
+              </span>
               <Button design="navBtn" onClick={handleLogout}>
                 Log Out
               </Button>

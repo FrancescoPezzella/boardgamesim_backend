@@ -1,6 +1,6 @@
 package com.bgs.board_game_api.business.implementation.user;
 
-import com.bgs.board_game_api.business.UpdateUserEmailUseCase;
+import com.bgs.board_game_api.business.interfaces.user.UpdateUserEmailUseCase;
 import com.bgs.board_game_api.domain.user.UpdateUserEmailRequest;
 import com.bgs.board_game_api.exception.UserNotFoundException;
 import com.bgs.board_game_api.persistence.UserRepository;

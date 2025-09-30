@@ -1,6 +1,6 @@
 package com.bgs.board_game_api.business.implementation.user;
 
-import com.bgs.board_game_api.business.LogoutUseCase;
+import com.bgs.board_game_api.business.interfaces.user.LogoutUseCase;
 import com.bgs.board_game_api.domain.user.LogOutRequest;
 import com.bgs.board_game_api.security.JwtTokenProvider;
 import lombok.AllArgsConstructor;

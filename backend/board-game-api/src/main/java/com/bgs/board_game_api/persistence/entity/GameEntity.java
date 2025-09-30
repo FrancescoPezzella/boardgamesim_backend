@@ -6,23 +6,43 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
-//@Entity
-//@Table(name = "games")
+import java.time.LocalDateTime;
+
+@Entity
+@Table(name = "games")
 @Data
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
 public class GameEntity {
-//    @Id
-//    @GeneratedValue(strategy = GenerationType.IDENTITY)
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
-    
-//    @Column(name = "gameName", nullable = false)
+
+    @Column(name = "game_name", nullable = false, length = 100)
     private String gameName;
-    
-//    @Column(name = "description")
+
+    @Column(columnDefinition = "TEXT")
     private String description;
-    
-//    @Column(name = "creator", nullable = false)
-    private String creator;
+
+    @Column(name = "creator_id", nullable = false)
+    private Long creatorId;
+
+    @Column(name = "created_at", updatable = false)
+    private LocalDateTime createdAt;
+
+    @Column(name = "updated_at")
+    private LocalDateTime updatedAt;
+
+    @PrePersist
+    protected void onCreate() {
+        createdAt = LocalDateTime.now();
+        updatedAt = LocalDateTime.now();
+    }
+
+    @PreUpdate
+    protected void onUpdate() {
+        updatedAt = LocalDateTime.now();
+    }
 }

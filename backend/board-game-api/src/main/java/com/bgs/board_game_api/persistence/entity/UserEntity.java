@@ -1,5 +1,6 @@
 package com.bgs.board_game_api.persistence.entity;
 
+import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -7,26 +8,43 @@ import lombok.NoArgsConstructor;
 
 import java.time.LocalDateTime;
 
-//@Entity
-//@Table(name = "users")
+@Entity
+@Table(name = "users")
 @Data
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
 public class UserEntity {
-    //    @Id
-    //    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    //    @Column(name = "username", nullable = false)
+    @Column(nullable = false, unique = true, length = 50)
     private String username;
 
-    //    @Column(name = "email", nullable = false)
+    @Column(nullable = false, unique = true, length = 100)
     private String email;
 
-    //    @Column(name = "password", nullable = false)
+    @Column(nullable = false, length = 255)
     private String password;
 
-    //    @Column(name = "lastLogin", nullable = false)
+    @Column(name = "last_login")
     private LocalDateTime lastLogin;
+
+    @Column(name = "created_at", updatable = false)
+    private LocalDateTime createdAt;
+
+    @Column(name = "updated_at")
+    private LocalDateTime updatedAt;
+
+    @PrePersist
+    protected void onCreate() {
+        createdAt = LocalDateTime.now();
+        updatedAt = LocalDateTime.now();
+    }
+
+    @PreUpdate
+    protected void onUpdate() {
+        updatedAt = LocalDateTime.now();
+    }
 }

@@ -24,7 +24,7 @@ public class UpdateGameUseCaseImpl implements UpdateGameUseCase {
                 .id(request.getId())
                 .gameName(request.getGameName())
                 .description(request.getGameDescription())
-                .creator(request.getCreator())
+                .creatorId(request.getCreatorId())
                 .build();
 
         gameDataRepository.save(gameEntity);

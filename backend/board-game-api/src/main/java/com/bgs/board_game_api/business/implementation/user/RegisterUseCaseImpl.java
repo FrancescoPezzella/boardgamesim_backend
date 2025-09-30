@@ -3,6 +3,7 @@ package com.bgs.board_game_api.business.implementation.user;
 import com.bgs.board_game_api.business.RegisterUseCase;
 import com.bgs.board_game_api.domain.user.RegisterRequest;
 import com.bgs.board_game_api.domain.user.RegisterResponse;
+import com.bgs.board_game_api.exception.UserAlreadyExistsException;
 import com.bgs.board_game_api.persistence.UserRepository;
 import com.bgs.board_game_api.persistence.entity.UserEntity;
 import lombok.AllArgsConstructor;
@@ -22,12 +23,12 @@ public class RegisterUseCaseImpl implements RegisterUseCase {
 
         // Check if username already exists
         if (userRepository.existsByUsername(request.getUsername())) {
-            throw new RuntimeException("Username already taken");
+            throw new UserAlreadyExistsException("Username already taken");
         }
 
         // Check if email already exists
         if (userRepository.existsByEmail(request.getEmail())) {
-            throw new RuntimeException("Email already registered");
+            throw new UserAlreadyExistsException("Email already registered");
         }
 
         // Hash the password before saving

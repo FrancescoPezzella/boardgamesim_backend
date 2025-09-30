@@ -3,6 +3,7 @@ package com.bgs.board_game_api.business.implementation.user;
 import com.bgs.board_game_api.business.LoginUseCase;
 import com.bgs.board_game_api.domain.user.LogInRequest;
 import com.bgs.board_game_api.domain.user.LogInResponse;
+import com.bgs.board_game_api.exception.AuthenticationFailedException;
 import com.bgs.board_game_api.persistence.UserRepository;
 import com.bgs.board_game_api.persistence.entity.UserEntity;
 import com.bgs.board_game_api.security.JwtTokenProvider;
@@ -60,10 +61,7 @@ public class LoginUseCaseImpl implements LoginUseCase {
 
                 } catch (AuthenticationException e) {
                         log.warn("Authentication failed for email: {}", request.getEmail());
-                        throw new RuntimeException("Invalid credentials");
-                } catch (Exception e) {
-                        log.error("Unexpected error during login", e);
-                        throw new RuntimeException("Login failed");
+                        throw new AuthenticationFailedException("Invalid credentials");
                 }
         }
 }

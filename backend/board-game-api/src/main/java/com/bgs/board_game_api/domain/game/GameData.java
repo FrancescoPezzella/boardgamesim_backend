@@ -13,5 +13,5 @@ public class GameData {
     private Long gameId;
     private String gameName;
     private String gameDescription;
-    private String creator;
+    private Long creatorId;
 }

@@ -15,7 +15,7 @@ public class CreateGameResponse {
     private Long gameId;
     private String gameName;
     private String gameDescription;
-    private String creator;
+    private Long creatorId;
     private LocalDateTime createdAt;
     private String message;
 }

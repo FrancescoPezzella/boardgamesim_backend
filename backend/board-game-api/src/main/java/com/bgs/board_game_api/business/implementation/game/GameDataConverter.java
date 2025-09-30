@@ -13,7 +13,7 @@ final class GameDataConverter {
                 .gameId(entity.getId())
                 .gameName(entity.getGameName())
                 .gameDescription(entity.getDescription())
-                .creator(entity.getCreator())
+                .creatorId(entity.getCreatorId())
                 .build();
     }
 }

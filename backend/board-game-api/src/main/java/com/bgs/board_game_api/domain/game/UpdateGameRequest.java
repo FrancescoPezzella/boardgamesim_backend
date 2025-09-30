@@ -22,8 +22,7 @@ public class UpdateGameRequest {
     @Size(min = 1, max = 500, message = "Game description must be between 1 and 500 characters")
     private String gameDescription;
 
-    // Should be the current LoggedIn user
-    private String creator = "TestUser123";
+    private Long creatorId;
 }
 
 

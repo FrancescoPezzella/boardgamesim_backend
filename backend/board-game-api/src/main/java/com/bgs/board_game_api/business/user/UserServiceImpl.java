@@ -35,6 +35,8 @@ public class UserServiceImpl implements UserService, UserDetailsService {
     private final JwtTokenProvider jwtTokenProvider;
     private final ApplicationContext applicationContext;
 
+    //test
+
     @Autowired
     public UserServiceImpl(UserRepository userRepository, PasswordEncoder passwordEncoder,
             JwtTokenProvider jwtTokenProvider, ApplicationContext applicationContext) {

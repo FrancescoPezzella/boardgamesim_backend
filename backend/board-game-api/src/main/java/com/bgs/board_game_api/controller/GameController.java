@@ -1,12 +1,12 @@
 package com.bgs.board_game_api.controller;
 
-import com.bgs.board_game_api.business.interfaces.game.*;
-import com.bgs.board_game_api.domain.game.GameData;
-import com.bgs.board_game_api.domain.game.GetAllGamesRequest;
-import com.bgs.board_game_api.domain.game.GetAllGamesResponse;
-import com.bgs.board_game_api.domain.game.CreateGameRequest;
-import com.bgs.board_game_api.domain.game.CreateGameResponse;
-import com.bgs.board_game_api.domain.game.UpdateGameRequest;
+import com.bgs.board_game_api.business.game.GameService;
+import com.bgs.board_game_api.domain.gameDTO.GameData;
+import com.bgs.board_game_api.domain.gameDTO.GetAllGamesRequest;
+import com.bgs.board_game_api.domain.gameDTO.GetAllGamesResponse;
+import com.bgs.board_game_api.domain.gameDTO.CreateGameRequest;
+import com.bgs.board_game_api.domain.gameDTO.CreateGameResponse;
+import com.bgs.board_game_api.domain.gameDTO.UpdateGameRequest;
 import jakarta.validation.Valid;
 import lombok.AllArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -17,15 +17,11 @@ import org.springframework.web.bind.annotation.*;
 @RequestMapping("/games")
 @AllArgsConstructor
 public class GameController {
-    private final GetGameUseCase getGameUseCase;
-    private final GetAllGamesUseCase getAllGamesUseCase;
-    private final CreateGameUseCase createGameUseCase;
-    private final UpdateGameUseCase updateGameUseCase;
-    private final DeleteGameUseCase deleteGameUseCase;
+    private final GameService gameService;
 
     @GetMapping("{id}")
     public ResponseEntity<GameData> getGame(@PathVariable long id) {
-        GameData gameData = getGameUseCase.getGame(id);
+        GameData gameData = gameService.getGame(id);
         return ResponseEntity.ok(gameData);
     }
 
@@ -33,13 +29,13 @@ public class GameController {
     public ResponseEntity<GetAllGamesResponse> getAllGames(
             @RequestParam(value = "gameId", required = false) Long gameId) {
         GetAllGamesRequest request = GetAllGamesRequest.builder().gameId(gameId).build();
-        GetAllGamesResponse response = getAllGamesUseCase.getGames(request);
+        GetAllGamesResponse response = gameService.getGames(request);
         return ResponseEntity.ok(response);
     }
 
     @PostMapping
     public ResponseEntity<CreateGameResponse> createGame(@RequestBody @Valid CreateGameRequest request) {
-        CreateGameResponse response = createGameUseCase.createGame(request);
+        CreateGameResponse response = gameService.createGame(request);
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
@@ -47,13 +43,13 @@ public class GameController {
     public ResponseEntity<Void> updateGame(@PathVariable("id") long id,
             @RequestBody @Valid UpdateGameRequest request) {
         request.setId(id);
-        updateGameUseCase.updateGame(request);
+        gameService.updateGame(request);
         return ResponseEntity.noContent().build();
     }
 
     @DeleteMapping("{id}")
     public ResponseEntity<Void> deleteGame(@PathVariable long id) {
-        deleteGameUseCase.deleteGame(id);
+        gameService.deleteGame(id);
         return ResponseEntity.noContent().build();
     }
 }

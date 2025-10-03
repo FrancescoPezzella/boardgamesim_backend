@@ -1,17 +1,12 @@
 package com.bgs.board_game_api.controller;
 
-import com.bgs.board_game_api.business.interfaces.user.DeleteUserUseCase;
-import com.bgs.board_game_api.business.interfaces.user.GetAllUsersUseCase;
-import com.bgs.board_game_api.business.interfaces.user.GetUserUseCase;
-import com.bgs.board_game_api.business.interfaces.user.UpdateUserEmailUseCase;
-import com.bgs.board_game_api.business.interfaces.user.UpdateUserPasswordUseCase;
-import com.bgs.board_game_api.business.interfaces.user.UpdateUserProfileUseCase;
-import com.bgs.board_game_api.domain.user.GetAllUsersRequest;
-import com.bgs.board_game_api.domain.user.GetAllUsersResponse;
-import com.bgs.board_game_api.domain.user.UpdateUserEmailRequest;
-import com.bgs.board_game_api.domain.user.UpdateUserPasswordRequest;
-import com.bgs.board_game_api.domain.user.UpdateUserProfileRequest;
-import com.bgs.board_game_api.domain.user.UserData;
+import com.bgs.board_game_api.business.user.UserService;
+import com.bgs.board_game_api.domain.userDTO.GetAllUsersRequest;
+import com.bgs.board_game_api.domain.userDTO.GetAllUsersResponse;
+import com.bgs.board_game_api.domain.userDTO.UpdateUserEmailRequest;
+import com.bgs.board_game_api.domain.userDTO.UpdateUserPasswordRequest;
+import com.bgs.board_game_api.domain.userDTO.UpdateUserProfileRequest;
+import com.bgs.board_game_api.domain.userDTO.UserData;
 import jakarta.validation.Valid;
 import lombok.AllArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -21,18 +16,13 @@ import org.springframework.web.bind.annotation.*;
 @RequestMapping("/users")
 @AllArgsConstructor
 public class UserController {
-    private final GetUserUseCase getUserUseCase;
-    private final GetAllUsersUseCase getAllUsersUseCase;
-    private final UpdateUserProfileUseCase updateUserProfileUseCase;
-    private final UpdateUserEmailUseCase updateUserEmailUseCase;
-    private final UpdateUserPasswordUseCase updateUserPasswordUseCase;
-    private final DeleteUserUseCase deleteUserUseCase;
+    private final UserService userService;
 
     // pipeline test
 
     @GetMapping("{id}")
     public ResponseEntity<UserData> getUser(@PathVariable long id) {
-        UserData userData = getUserUseCase.getUser(id);
+        UserData userData = userService.getUser(id);
         return ResponseEntity.ok(userData);
     }
 
@@ -40,7 +30,7 @@ public class UserController {
     public ResponseEntity<GetAllUsersResponse> getAllUsers(
             @RequestParam(value = "userId", required = false) Long userId) {
         GetAllUsersRequest request = GetAllUsersRequest.builder().userId(userId).build();
-        GetAllUsersResponse response = getAllUsersUseCase.getUsers(request);
+        GetAllUsersResponse response = userService.getUsers(request);
         return ResponseEntity.ok(response);
     }
 
@@ -48,7 +38,7 @@ public class UserController {
     public ResponseEntity<Void> updateUserProfile(@PathVariable("id") long id,
             @RequestBody @Valid UpdateUserProfileRequest request) {
         request.setId(id);
-        updateUserProfileUseCase.updateUserProfile(request);
+        userService.updateUserProfile(request);
         return ResponseEntity.noContent().build();
     }
 
@@ -56,7 +46,7 @@ public class UserController {
     public ResponseEntity<Void> updateUserEmail(@PathVariable("id") long id,
             @RequestBody @Valid UpdateUserEmailRequest request) {
         request.setId(id);
-        updateUserEmailUseCase.updateUserEmail(request);
+        userService.updateUserEmail(request);
         return ResponseEntity.noContent().build();
     }
 
@@ -64,13 +54,13 @@ public class UserController {
     public ResponseEntity<Void> updateUserPassword(@PathVariable("id") long id,
             @RequestBody @Valid UpdateUserPasswordRequest request) {
         request.setId(id);
-        updateUserPasswordUseCase.updateUserPassword(request);
+        userService.updateUserPassword(request);
         return ResponseEntity.noContent().build();
     }
 
     @DeleteMapping("{id}")
     public ResponseEntity<Void> deleteUser(@PathVariable long id) {
-        deleteUserUseCase.deleteUser(id);
+        userService.deleteUser(id);
         return ResponseEntity.noContent().build();
     }
 }

@@ -28,6 +28,8 @@ public class UserController {
     private final UpdateUserPasswordUseCase updateUserPasswordUseCase;
     private final DeleteUserUseCase deleteUserUseCase;
 
+    // pipeline test
+
     @GetMapping("{id}")
     public ResponseEntity<UserData> getUser(@PathVariable long id) {
         UserData userData = getUserUseCase.getUser(id);

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Dices } from "lucide-react";
 import Button from "./Button";
-import { CreateGameModal } from "./CreateGameModal";
+import { CreateGameModal } from "./modals/CreateGameModal";
 
 const Hero = () => {
   const [showGame, setShowGame] = useState(false);

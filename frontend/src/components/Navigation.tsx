@@ -1,8 +1,8 @@
 import { Accessibility } from "lucide-react";
 import Button from "./Button";
 import { useState } from "react";
-import { CreateAccountModal } from "./CreateAccountModal";
-import { LoginModal } from "./LoginModal";
+import { CreateAccountModal } from "./modals/CreateAccountModal";
+import { LoginModal } from "./modals/LoginModal";
 import { useAuth } from "../contexts/AuthContext";
 import { apiClient } from "../config/api";
 

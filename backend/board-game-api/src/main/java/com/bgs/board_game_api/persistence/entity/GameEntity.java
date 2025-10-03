@@ -45,4 +45,10 @@ public class GameEntity {
     protected void onUpdate() {
         updatedAt = LocalDateTime.now();
     }
+
+//    @Column(name = "max_players")
+//    private Integer maxPlayers;
+//
+//    @Column(name = "win_condition", length = 100)
+//    private String winCondition;
 }

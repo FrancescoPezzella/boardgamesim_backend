@@ -5,7 +5,7 @@ import com.bgs.board_game_api.domain.userDTO.GetAllUsersRequest;
 import com.bgs.board_game_api.domain.userDTO.GetAllUsersResponse;
 import com.bgs.board_game_api.domain.userDTO.UpdateUserEmailRequest;
 import com.bgs.board_game_api.domain.userDTO.UpdateUserPasswordRequest;
-import com.bgs.board_game_api.domain.userDTO.UpdateUserProfileRequest;
+import com.bgs.board_game_api.domain.userDTO.UpdateUsernameRequest;
 import com.bgs.board_game_api.domain.userDTO.UserData;
 import jakarta.validation.Valid;
 import lombok.AllArgsConstructor;
@@ -17,8 +17,6 @@ import org.springframework.web.bind.annotation.*;
 @AllArgsConstructor
 public class UserController {
     private final UserService userService;
-
-    // pipeline test
 
     @GetMapping("{id}")
     public ResponseEntity<UserData> getUser(@PathVariable long id) {
@@ -36,9 +34,9 @@ public class UserController {
 
     @PutMapping("{id}/profile")
     public ResponseEntity<Void> updateUserProfile(@PathVariable("id") long id,
-            @RequestBody @Valid UpdateUserProfileRequest request) {
+            @RequestBody @Valid UpdateUsernameRequest request) {
         request.setId(id);
-        userService.updateUserProfile(request);
+        userService.updateUsername(request);
         return ResponseEntity.noContent().build();
     }
 

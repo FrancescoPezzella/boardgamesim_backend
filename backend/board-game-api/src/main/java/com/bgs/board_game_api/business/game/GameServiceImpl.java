@@ -2,7 +2,7 @@ package com.bgs.board_game_api.business.game;
 
 import com.bgs.board_game_api.domain.gameDTO.*;
 import com.bgs.board_game_api.exception.GameNotFoundException;
-import com.bgs.board_game_api.persistence.GameDataRepository;
+import com.bgs.board_game_api.persistence.GameRepository;
 import com.bgs.board_game_api.persistence.UserRepository;
 import com.bgs.board_game_api.persistence.entity.GameEntity;
 import lombok.AllArgsConstructor;
@@ -14,19 +14,19 @@ import java.util.stream.Collectors;
 @Service
 @AllArgsConstructor
 public class GameServiceImpl implements GameService {
-    private final GameDataRepository gameDataRepository;
+    private final GameRepository gameRepository;
     private final UserRepository userRepository;
 
     @Override
     public GameData getGame(long gameId) {
-        return gameDataRepository.findById(gameId)
+        return gameRepository.findById(gameId)
                 .map(GameDataConverter::convert)
                 .orElseThrow(() -> new GameNotFoundException(gameId));
     }
 
     @Override
     public GetAllGamesResponse getGames(GetAllGamesRequest request) {
-        List<GameData> games = gameDataRepository.findAll()
+        List<GameData> games = gameRepository.findAll()
                 .stream()
                 .map(GameDataConverter::convert)
                 .collect(Collectors.toList());
@@ -50,7 +50,7 @@ public class GameServiceImpl implements GameService {
                 .creatorId(request.getCreatorId())
                 .build();
 
-        GameEntity savedGame = gameDataRepository.save(gameEntity);
+        GameEntity savedGame = gameRepository.save(gameEntity);
 
         return CreateGameResponse.builder()
                 .gameId(savedGame.getId())
@@ -65,7 +65,7 @@ public class GameServiceImpl implements GameService {
     @Override
     public void updateGame(UpdateGameRequest request) {
         // Check if game exists
-        if (!gameDataRepository.existsById(request.getId())) {
+        if (!gameRepository.existsById(request.getId())) {
             throw new GameNotFoundException(request.getId());
         }
 
@@ -76,11 +76,11 @@ public class GameServiceImpl implements GameService {
                 .creatorId(request.getCreatorId())
                 .build();
 
-        gameDataRepository.save(gameEntity);
+        gameRepository.save(gameEntity);
     }
 
     @Override
     public void deleteGame(long gameId) {
-        this.gameDataRepository.deleteById(gameId);
+        this.gameRepository.deleteById(gameId);
     }
 }

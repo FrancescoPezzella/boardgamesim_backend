@@ -11,7 +11,7 @@ import lombok.NoArgsConstructor;
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-public class UpdateUserProfileRequest {
+public class UpdateUsernameRequest {
     private Long id;
 
     @NotBlank(message = "Username is required")

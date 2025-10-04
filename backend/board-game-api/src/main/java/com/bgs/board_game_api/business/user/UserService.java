@@ -13,7 +13,7 @@ public interface UserService {
     void logoutUser(LogOutRequest request);
 
     // Update methods
-    void updateUserProfile(UpdateUserProfileRequest request);
+    void updateUsername (UpdateUsernameRequest request);
     void updateUserEmail(UpdateUserEmailRequest request);
     void updateUserPassword(UpdateUserPasswordRequest request);
 

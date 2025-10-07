@@ -1,5 +1,6 @@
 package com.bgs.board_game_api.persistence.entity;
 
+import com.bgs.board_game_api.enums.WinConditionType;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -7,6 +8,8 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
 
 @Entity
 @Table(name = "games")
@@ -32,23 +35,17 @@ public class GameEntity {
     @Column(name = "created_at", updatable = false)
     private LocalDateTime createdAt;
 
-    @Column(name = "updated_at")
-    private LocalDateTime updatedAt;
+    @Column(name = "win_condition_type", nullable = false)
+    @Enumerated(EnumType.STRING)
+    private WinConditionType winConditionType; // Reach end of the board, gain the most amount of points etc
+
+    // This column does NOT exist in games, it is owned by game_tiles
+    @OneToMany(mappedBy = "game", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OrderBy("position ASC")
+    private List<GameTileEntity> tiles = new ArrayList<>();
 
     @PrePersist
     protected void onCreate() {
         createdAt = LocalDateTime.now();
-        updatedAt = LocalDateTime.now();
     }
-
-    @PreUpdate
-    protected void onUpdate() {
-        updatedAt = LocalDateTime.now();
-    }
-
-//    @Column(name = "max_players")
-//    private Integer maxPlayers;
-//
-//    @Column(name = "win_condition", length = 100)
-//    private String winCondition;
 }

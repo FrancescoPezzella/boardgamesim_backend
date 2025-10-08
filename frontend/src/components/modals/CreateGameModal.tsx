@@ -1,5 +1,5 @@
 import { Dialog } from "@headlessui/react";
-import { useState, useRef } from "react";
+import { useState } from "react";
 import {
   Egg,
   Plus,
@@ -12,9 +12,10 @@ import {
   Shell,
   Target,
   Save,
-  Play,
   X,
 } from "lucide-react";
+import { apiClient } from "../../config/api";
+import type { TileActionType, GameTileDTO, CreateGameRequest } from "../../types/api";
 
 interface CreateGameModalProps {
   isOpen: boolean;
@@ -24,7 +25,7 @@ interface CreateGameModalProps {
 // Define the possible actions
 const TILE_ACTIONS = [
   {
-    id: "default",
+    id: "DEFAULT" as TileActionType,
     name: "Default",
     icon: Egg,
     color: "bg-orange-500",
@@ -32,7 +33,7 @@ const TILE_ACTIONS = [
     needsValue: false,
   },
   {
-    id: "move-forward",
+    id: "MOVE_FORWARD" as TileActionType,
     name: "Move Forward",
     icon: ArrowRight,
     color: "bg-green-500",
@@ -40,7 +41,7 @@ const TILE_ACTIONS = [
     needsValue: true,
   },
   {
-    id: "move-back",
+    id: "MOVE_BACK" as TileActionType,
     name: "Move Back",
     icon: ArrowLeft,
     color: "bg-red-500",
@@ -48,7 +49,7 @@ const TILE_ACTIONS = [
     needsValue: true,
   },
   {
-    id: "skip-turn",
+    id: "SKIP_TURN" as TileActionType,
     name: "Skip Turn",
     icon: SkipForward,
     color: "bg-yellow-500",
@@ -56,7 +57,7 @@ const TILE_ACTIONS = [
     needsValue: false,
   },
   {
-    id: "draw-card",
+    id: "DRAW_CARD" as TileActionType,
     name: "Draw Event Card",
     icon: Shuffle,
     color: "bg-purple-500",
@@ -64,7 +65,7 @@ const TILE_ACTIONS = [
     needsValue: false,
   },
   {
-    id: "roll-again",
+    id: "ROLL_AGAIN" as TileActionType,
     name: "Roll Again",
     icon: Shell,
     color: "bg-blue-500",
@@ -72,7 +73,7 @@ const TILE_ACTIONS = [
     needsValue: false,
   },
   {
-    id: "teleport",
+    id: "TELEPORT" as TileActionType,
     name: "Teleport",
     icon: Target,
     color: "bg-pink-500",
@@ -80,7 +81,7 @@ const TILE_ACTIONS = [
     needsValue: true,
   },
   {
-    id: "back-to-beginning",
+    id: "BACK_TO_BEGINNING" as TileActionType,
     name: "Beginning",
     icon: Frown,
     color: "bg-indigo-500",
@@ -92,28 +93,26 @@ const TILE_ACTIONS = [
 interface BoardTile {
   id: string;
   position: number;
-  action: string;
-  value?: number;
+  actionType: TileActionType;
+  actionValue?: number;
 }
 
 export function CreateGameModal({ isOpen, onClose }: CreateGameModalProps) {
   const [gameName, setGameName] = useState("");
   const [description, setDescription] = useState("");
   const [boardTiles, setBoardTiles] = useState<BoardTile[]>([]);
-  const [selectedAction, setSelectedAction] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
   const [mobileView, setMobileView] = useState<"form" | "board">("form");
-  const boardRef = useRef<HTMLDivElement>(null);
 
-  const addTile = (action: string) => {
-    const actionConfig = TILE_ACTIONS.find((a) => a.id === action);
+  const addTile = (actionType: TileActionType) => {
+    const actionConfig = TILE_ACTIONS.find((a) => a.id === actionType);
 
     const newTile: BoardTile = {
       id: `tile-${Date.now()}`,
       position: boardTiles.length,
-      action,
-      value: actionConfig?.needsValue ? 1 : undefined,
+      actionType,
+      actionValue: actionConfig?.needsValue ? 1 : undefined,
     };
     setBoardTiles([...boardTiles, newTile]);
   };
@@ -124,13 +123,13 @@ export function CreateGameModal({ isOpen, onClose }: CreateGameModalProps) {
 
   const updateTileValue = (tileId: string, value: number) => {
     setBoardTiles(
-      boardTiles.map((tile) => (tile.id === tileId ? { ...tile, value } : tile))
+      boardTiles.map((tile) => (tile.id === tileId ? { ...tile, actionValue: value } : tile))
     );
   };
 
   // Does a tile need a value?
-  const tileNeedsValue = (action: string): boolean => {
-    const actionConfig = TILE_ACTIONS.find((a) => a.id === action);
+  const tileNeedsValue = (actionType: TileActionType): boolean => {
+    const actionConfig = TILE_ACTIONS.find((a) => a.id === actionType);
     return actionConfig?.needsValue || false;
   };
 
@@ -150,9 +149,9 @@ export function CreateGameModal({ isOpen, onClose }: CreateGameModalProps) {
 
     const invalidTeleports = boardTiles.filter(
       (tile) =>
-        tile.action === "teleport" &&
-        tile.value !== undefined &&
-        tile.value > boardTiles.length
+        tile.actionType === "TELEPORT" &&
+        tile.actionValue !== undefined &&
+        tile.actionValue >= boardTiles.length
     );
 
     if (invalidTeleports.length > 0) {
@@ -163,12 +162,23 @@ export function CreateGameModal({ isOpen, onClose }: CreateGameModalProps) {
     setIsLoading(true);
 
     try {
-      // TODO: Implement API call to save game
-      console.log("Creating game:", {
-        name: gameName,
-        description,
-        tiles: boardTiles,
-      });
+      // Convert BoardTile to GameTileDTO
+      const gameTiles: GameTileDTO[] = boardTiles.map(tile => ({
+        position: tile.position,
+        actionType: tile.actionType,
+        actionValue: tile.actionValue
+      }));
+
+      const createGameRequest: CreateGameRequest = {
+        gameName: gameName.trim(),
+        gameDescription: description.trim(),
+        creatorId: 1, // TODO: Get from auth context
+        tiles: gameTiles
+      };
+
+      const response = await apiClient.createGame(createGameRequest);
+
+      console.log("Game created successfully:", response);
 
       // Clear form
       setGameName("");
@@ -176,27 +186,27 @@ export function CreateGameModal({ isOpen, onClose }: CreateGameModalProps) {
       setBoardTiles([]);
       onClose();
 
-      alert("Game created successfully!");
+      alert(`Game "${response.gameName}" created successfully!`);
     } catch (err) {
       console.error("Game creation error:", err);
-      setError("Failed to create game. Try again.");
+      setError(err instanceof Error ? err.message : "Failed to create game. Try again.");
     } finally {
       setIsLoading(false);
     }
   };
 
-  const getActionIcon = (actionId: string) => {
-    const action = TILE_ACTIONS.find((a) => a.id === actionId);
+  const getActionIcon = (actionType: TileActionType) => {
+    const action = TILE_ACTIONS.find((a) => a.id === actionType);
     return action ? action.icon : Plus;
   };
 
-  const getActionColor = (actionId: string) => {
-    const action = TILE_ACTIONS.find((a) => a.id === actionId);
+  const getActionColor = (actionType: TileActionType) => {
+    const action = TILE_ACTIONS.find((a) => a.id === actionType);
     return action ? action.color : "bg-gray-500";
   };
 
-  const getActionConfig = (actionId: string) => {
-    return TILE_ACTIONS.find((a) => a.id === actionId);
+  const getActionConfig = (actionType: TileActionType) => {
+    return TILE_ACTIONS.find((a) => a.id === actionType);
   };
 
   return (
@@ -399,11 +409,11 @@ export function CreateGameModal({ isOpen, onClose }: CreateGameModalProps) {
                     </div>
                   ) : (
                     <div className="flex flex-wrap gap-1 sm:gap-2 justify-center">
-                      {boardTiles.map((tile, index) => {
-                        const IconComponent = getActionIcon(tile.action);
-                        const colorClass = getActionColor(tile.action);
-                        const actionConfig = getActionConfig(tile.action);
-                        const needsValue = tileNeedsValue(tile.action);
+                      {boardTiles.map((tile) => {
+                        const IconComponent = getActionIcon(tile.actionType);
+                        const colorClass = getActionColor(tile.actionType);
+                        const actionConfig = getActionConfig(tile.actionType);
+                        const needsValue = tileNeedsValue(tile.actionType);
 
                         return (
                           <div
@@ -428,13 +438,13 @@ export function CreateGameModal({ isOpen, onClose }: CreateGameModalProps) {
                               {needsValue && (
                                 <div className="flex flex-col items-center mt-1 sm:mt-2">
                                   <label className="text-xs text-white/80 mb-1 whitespace-nowrap">
-                                    {tile.action === "teleport"
+                                    {tile.actionType === "TELEPORT"
                                       ? "Target"
                                       : "Spaces"}
                                   </label>
                                   <input
                                     type="number"
-                                    value={tile.value || 1}
+                                    value={tile.actionValue || 1}
                                     onChange={(e) =>
                                       updateTileValue(
                                         tile.id,
@@ -444,13 +454,13 @@ export function CreateGameModal({ isOpen, onClose }: CreateGameModalProps) {
                                     className="w-10 h-5 sm:w-12 sm:h-6 text-xs text-center border border-white/30 bg-white/20 text-white rounded focus:outline-none focus:border-white/50"
                                     min="1"
                                     max={
-                                      tile.action === "teleport"
-                                        ? boardTiles.length
+                                      tile.actionType === "TELEPORT"
+                                        ? boardTiles.length - 1
                                         : "10"
                                     }
                                     title={
-                                      tile.action === "teleport"
-                                        ? `Target tile number (1-${boardTiles.length})`
+                                      tile.actionType === "TELEPORT"
+                                        ? `Target tile number (0-${boardTiles.length - 1})`
                                         : "Number of spaces"
                                     }
                                   />

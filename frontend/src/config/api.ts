@@ -1,4 +1,14 @@
-import type { RegisterRequest, RegisterResponse, LoginRequest, LoginResponse, LogoutRequest, ApiError } from '../types/api';
+import type {
+  RegisterRequest,
+  RegisterResponse,
+  LoginRequest,
+  LoginResponse,
+  LogoutRequest,
+  CreateGameRequest,
+  CreateGameResponse,
+  GameData,
+  ApiError
+} from '../types/api';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8081';
 
@@ -6,6 +16,7 @@ export const API_ENDPOINTS = {
   REGISTER: `${API_BASE_URL}/auth/register`,
   LOGIN: `${API_BASE_URL}/auth/login`,
   LOGOUT: `${API_BASE_URL}/auth/logout`,
+  GAMES: `${API_BASE_URL}/games`,
 } as const;
 
 // Helper function
@@ -61,6 +72,35 @@ export const apiClient = {
       const errorData: ApiError = await response.json();
       throw new Error(errorData.message || `Logout failed: ${response.statusText}`);
     }
+  },
+
+  async createGame(data: CreateGameRequest): Promise<CreateGameResponse> {
+    const response = await fetch(API_ENDPOINTS.GAMES, {
+      method: 'POST',
+      headers: getAuthHeaders(),
+      body: JSON.stringify(data),
+    });
+
+    if (!response.ok) {
+      const errorData: ApiError = await response.json();
+      throw new Error(errorData.message || `Game creation failed: ${response.statusText}`);
+    }
+
+    return response.json();
+  },
+
+  async getGame(gameId: number): Promise<GameData> {
+    const response = await fetch(`${API_ENDPOINTS.GAMES}/${gameId}`, {
+      method: 'GET',
+      headers: getAuthHeaders(),
+    });
+
+    if (!response.ok) {
+      const errorData: ApiError = await response.json();
+      throw new Error(errorData.message || `Failed to get game: ${response.statusText}`);
+    }
+
+    return response.json();
   },
 };
 

@@ -37,6 +37,47 @@ export interface LogoutRequest {
     refreshToken: string;
 }
 
+// Game-related types
+export type TileActionType =
+    | 'DEFAULT'
+    | 'MOVE_FORWARD'
+    | 'MOVE_BACK'
+    | 'SKIP_TURN'
+    | 'DRAW_CARD'
+    | 'ROLL_AGAIN'
+    | 'TELEPORT'
+    | 'BACK_TO_BEGINNING';
+
+export interface GameTileDTO {
+    position: number;
+    actionType: TileActionType;
+    actionValue?: number;
+}
+
+export interface CreateGameRequest {
+    gameName: string;
+    gameDescription: string;
+    creatorId: number;
+    tiles: GameTileDTO[];
+}
+
+export interface CreateGameResponse {
+    gameId: number;
+    gameName: string;
+    gameDescription: string;
+    creatorId: number;
+    createdAt: string;
+    message: string;
+}
+
+export interface GameData {
+    gameId: number;
+    gameName: string;
+    gameDescription: string;
+    creatorId: number;
+    tiles: GameTileDTO[];
+}
+
 // Error response from backend
 export interface ApiError {
     message: string;

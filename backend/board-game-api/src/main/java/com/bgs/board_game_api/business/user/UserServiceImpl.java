@@ -1,14 +1,12 @@
 package com.bgs.board_game_api.business.user;
 
 import com.bgs.board_game_api.domain.userDTO.*;
-import com.bgs.board_game_api.exception.AuthenticationFailedException;
-import com.bgs.board_game_api.exception.UserAlreadyExistsException;
-import com.bgs.board_game_api.exception.UserNotFoundException;
+import com.bgs.board_game_api.common.exception.AuthenticationFailedException;
+import com.bgs.board_game_api.common.exception.UserAlreadyExistsException;
+import com.bgs.board_game_api.common.exception.UserNotFoundException;
 import com.bgs.board_game_api.persistence.UserRepository;
 import com.bgs.board_game_api.persistence.entity.UserEntity;
-import com.bgs.board_game_api.security.JwtTokenProvider;
-import com.bgs.board_game_api.util.SecurityUtils;
-import com.bgs.board_game_api.util.UserValidationUtils;
+import com.bgs.board_game_api.common.security.JwtTokenProvider;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
@@ -33,8 +31,7 @@ public class UserServiceImpl implements UserService, UserDetailsService {
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtTokenProvider jwtTokenProvider;
-    private final UserValidationUtils userValidationUtils;
-    private final SecurityUtils securityUtils;
+    private final LoginRateLimiter loginRateLimiter;
 
     // Get user implementations
     @Override
@@ -61,9 +58,6 @@ public class UserServiceImpl implements UserService, UserDetailsService {
     @Override
     @Transactional
     public RegisterResponse registerUser(RegisterRequest request) {
-        // Input validation
-        userValidationUtils.validateRegistrationRequest(request);
-
         // Check if username already exists
         if (userRepository.existsByUsername(request.getUsername())) {
             throw new UserAlreadyExistsException("Username already taken");
@@ -73,9 +67,6 @@ public class UserServiceImpl implements UserService, UserDetailsService {
         if (userRepository.existsByEmail(request.getEmail())) {
             throw new UserAlreadyExistsException("Email already registered");
         }
-
-        // Validate password strength
-        userValidationUtils.validatePasswordStrength(request.getPassword());
 
         // Hash the password before saving
         String hashedPassword = passwordEncoder.encode(request.getPassword());
@@ -105,11 +96,8 @@ public class UserServiceImpl implements UserService, UserDetailsService {
     public LogInResponse loginUser(LogInRequest request) {
         String email = request.getEmail();
 
-        // Input validation
-        userValidationUtils.validateLoginRequest(request);
-
         // Check for account lockout
-        securityUtils.checkAccountLockout(email);
+        loginRateLimiter.checkAccountLockout(email);
 
         try {
             log.info("Attempting login for email: {}", email);
@@ -125,7 +113,7 @@ public class UserServiceImpl implements UserService, UserDetailsService {
             }
 
             // Reset login attempts on successful login
-            securityUtils.resetLoginAttempts(email);
+            loginRateLimiter.resetLoginAttempts(email);
 
             // Update last login time
             user.setLastLogin(LocalDateTime.now());
@@ -133,15 +121,13 @@ public class UserServiceImpl implements UserService, UserDetailsService {
 
             log.info("User {} authenticated successfully", user.getUsername());
 
-            // Generate tokens
-            String accessToken = jwtTokenProvider.generateAccessToken(user);
-            String refreshToken = jwtTokenProvider.generateRefreshToken(user);
+            // Generate token
+            String accessToken = jwtTokenProvider.generateToken(user);
 
             return LogInResponse.builder()
                     .accessToken(accessToken)
-                    .refreshToken(refreshToken)
                     .tokenType("Bearer")
-                    .expiresIn(jwtTokenProvider.getAccessTokenExpirationTime())
+                    .expiresIn(jwtTokenProvider.getTokenExpirationTime())
                     .user(LogInResponse.UserInfo.builder()
                             .id(user.getId())
                             .email(user.getEmail())
@@ -150,20 +136,10 @@ public class UserServiceImpl implements UserService, UserDetailsService {
                     .build();
 
         } catch (BadCredentialsException e) {
-            securityUtils.handleFailedLogin(email);
+            loginRateLimiter.handleFailedLogin(email);
             log.warn("Authentication failed for email: {}", email);
             throw new AuthenticationFailedException("Invalid credentials");
         }
-    }
-
-    @Override
-    public void logoutUser(LogOutRequest request) {
-        // Validate the token
-        if (!jwtTokenProvider.validateToken(request.getAccessToken())) {
-            throw new AuthenticationFailedException("Invalid token");
-        }
-
-        log.info("User logged out successfully");
     }
 
     @Override
@@ -197,9 +173,6 @@ public class UserServiceImpl implements UserService, UserDetailsService {
     @Override
     @Transactional
     public void updateUserEmail(UpdateUserEmailRequest request) {
-        // Input validation
-        userValidationUtils.validateEmailUpdateRequest(request);
-
         // Check if user exists
         UserEntity existingUser = userRepository.findById(request.getId())
                 .orElseThrow(() -> new UserNotFoundException(request.getId()));
@@ -220,9 +193,6 @@ public class UserServiceImpl implements UserService, UserDetailsService {
     @Override
     @Transactional
     public void updateUserPassword(UpdateUserPasswordRequest request) {
-        // Input validation
-        userValidationUtils.validatePasswordUpdateRequest(request);
-
         // Check if user exists
         UserEntity existingUser = userRepository.findById(request.getId())
                 .orElseThrow(() -> new UserNotFoundException(request.getId()));
@@ -231,9 +201,6 @@ public class UserServiceImpl implements UserService, UserDetailsService {
         if (!passwordEncoder.matches(request.getCurrentPassword(), existingUser.getPassword())) {
             throw new AuthenticationFailedException("Current password is incorrect");
         }
-
-        // Validate new password strength
-        userValidationUtils.validatePasswordStrength(request.getNewPassword());
 
         // Hash the new password before storing
         String hashedNewPassword = passwordEncoder.encode(request.getNewPassword());

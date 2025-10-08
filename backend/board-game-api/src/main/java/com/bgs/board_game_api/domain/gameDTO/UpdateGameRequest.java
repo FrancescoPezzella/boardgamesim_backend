@@ -1,11 +1,15 @@
 package com.bgs.board_game_api.domain.gameDTO;
 
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+
+import java.util.List;
 
 @Data
 @Builder
@@ -22,7 +26,7 @@ public class UpdateGameRequest {
     @Size(min = 1, max = 500, message = "Game description must be between 1 and 500 characters")
     private String gameDescription;
 
-    private Long creatorId;
+    @NotNull(message = "Tiles are required")
+    @Valid
+    private List<GameTileDTO> tiles;
 }
-
-

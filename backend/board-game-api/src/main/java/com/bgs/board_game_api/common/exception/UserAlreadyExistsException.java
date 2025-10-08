@@ -1,4 +1,4 @@
-package com.bgs.board_game_api.exception;
+package com.bgs.board_game_api.common.exception;
 
 public class UserAlreadyExistsException extends RuntimeException {
     public UserAlreadyExistsException(String message) {

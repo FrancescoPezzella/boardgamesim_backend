@@ -3,7 +3,6 @@ package com.bgs.board_game_api.controller;
 import com.bgs.board_game_api.business.user.UserService;
 import com.bgs.board_game_api.domain.userDTO.LogInRequest;
 import com.bgs.board_game_api.domain.userDTO.LogInResponse;
-import com.bgs.board_game_api.domain.userDTO.LogOutRequest;
 import com.bgs.board_game_api.domain.userDTO.RegisterRequest;
 import com.bgs.board_game_api.domain.userDTO.RegisterResponse;
 import jakarta.validation.Valid;
@@ -31,11 +30,5 @@ public class AuthController {
     public ResponseEntity<LogInResponse> login(@RequestBody @Valid LogInRequest request) {
         LogInResponse response = userService.loginUser(request);
         return ResponseEntity.ok(response);
-    }
-
-    @PostMapping("/logout")
-    public ResponseEntity<Void> logout(@RequestBody @Valid LogOutRequest request) {
-        userService.logoutUser(request);
-        return ResponseEntity.noContent().build();
     }
 }

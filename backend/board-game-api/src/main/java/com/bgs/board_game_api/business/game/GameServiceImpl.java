@@ -11,7 +11,7 @@ import com.bgs.board_game_api.persistence.UserRepository;
 import com.bgs.board_game_api.persistence.entity.GameEntity;
 import com.bgs.board_game_api.persistence.entity.GameTileEntity;
 import com.bgs.board_game_api.persistence.entity.UserEntity;
-import com.bgs.board_game_api.common.util.SecurityUtils;
+import com.bgs.board_game_api.business.SecurityUtils;
 import lombok.AllArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -147,7 +147,7 @@ public class GameServiceImpl implements GameService {
         // Sort tiles by position first, then validate
         List<GameTileDTO> sortedTiles = tiles.stream()
                 .sorted((t1, t2) -> Integer.compare(t1.getPosition(), t2.getPosition()))
-                .collect(Collectors.toList());
+                .toList();
 
         for (int i = 0; i < totalTiles; i++) {
             GameTileDTO tile = sortedTiles.get(i);

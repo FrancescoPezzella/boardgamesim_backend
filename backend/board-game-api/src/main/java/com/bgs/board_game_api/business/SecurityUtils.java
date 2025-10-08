@@ -1,4 +1,4 @@
-package com.bgs.board_game_api.common.util;
+package com.bgs.board_game_api.business;
 
 import com.bgs.board_game_api.common.exception.AuthenticationFailedException;
 import lombok.extern.slf4j.Slf4j;

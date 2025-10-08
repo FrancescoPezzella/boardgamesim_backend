@@ -7,8 +7,7 @@ import com.bgs.board_game_api.common.exception.UserNotFoundException;
 import com.bgs.board_game_api.persistence.UserRepository;
 import com.bgs.board_game_api.persistence.entity.UserEntity;
 import com.bgs.board_game_api.common.security.JwtTokenProvider;
-import com.bgs.board_game_api.common.util.SecurityUtils;
-import com.bgs.board_game_api.common.util.UserValidationUtils;
+import com.bgs.board_game_api.business.SecurityUtils;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
@@ -33,7 +32,6 @@ public class UserServiceImpl implements UserService, UserDetailsService {
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtTokenProvider jwtTokenProvider;
-    private final UserValidationUtils userValidationUtils;
     private final SecurityUtils securityUtils;
 
     // Get user implementations
@@ -61,9 +59,6 @@ public class UserServiceImpl implements UserService, UserDetailsService {
     @Override
     @Transactional
     public RegisterResponse registerUser(RegisterRequest request) {
-        // Input validation
-        userValidationUtils.validateRegistrationRequest(request);
-
         // Check if username already exists
         if (userRepository.existsByUsername(request.getUsername())) {
             throw new UserAlreadyExistsException("Username already taken");
@@ -73,9 +68,6 @@ public class UserServiceImpl implements UserService, UserDetailsService {
         if (userRepository.existsByEmail(request.getEmail())) {
             throw new UserAlreadyExistsException("Email already registered");
         }
-
-        // Validate password strength
-        userValidationUtils.validatePasswordStrength(request.getPassword());
 
         // Hash the password before saving
         String hashedPassword = passwordEncoder.encode(request.getPassword());
@@ -104,9 +96,6 @@ public class UserServiceImpl implements UserService, UserDetailsService {
     @Transactional
     public LogInResponse loginUser(LogInRequest request) {
         String email = request.getEmail();
-
-        // Input validation
-        userValidationUtils.validateLoginRequest(request);
 
         // Check for account lockout
         securityUtils.checkAccountLockout(email);
@@ -197,9 +186,6 @@ public class UserServiceImpl implements UserService, UserDetailsService {
     @Override
     @Transactional
     public void updateUserEmail(UpdateUserEmailRequest request) {
-        // Input validation
-        userValidationUtils.validateEmailUpdateRequest(request);
-
         // Check if user exists
         UserEntity existingUser = userRepository.findById(request.getId())
                 .orElseThrow(() -> new UserNotFoundException(request.getId()));
@@ -220,9 +206,6 @@ public class UserServiceImpl implements UserService, UserDetailsService {
     @Override
     @Transactional
     public void updateUserPassword(UpdateUserPasswordRequest request) {
-        // Input validation
-        userValidationUtils.validatePasswordUpdateRequest(request);
-
         // Check if user exists
         UserEntity existingUser = userRepository.findById(request.getId())
                 .orElseThrow(() -> new UserNotFoundException(request.getId()));
@@ -231,9 +214,6 @@ public class UserServiceImpl implements UserService, UserDetailsService {
         if (!passwordEncoder.matches(request.getCurrentPassword(), existingUser.getPassword())) {
             throw new AuthenticationFailedException("Current password is incorrect");
         }
-
-        // Validate new password strength
-        userValidationUtils.validatePasswordStrength(request.getNewPassword());
 
         // Hash the new password before storing
         String hashedNewPassword = passwordEncoder.encode(request.getNewPassword());

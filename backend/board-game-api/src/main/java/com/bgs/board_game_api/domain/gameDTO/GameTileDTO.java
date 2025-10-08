@@ -1,6 +1,6 @@
 package com.bgs.board_game_api.domain.gameDTO;
 
-import com.bgs.board_game_api.enums.TileActionType;
+import com.bgs.board_game_api.common.enums.TileActionType;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Min;
 import lombok.AllArgsConstructor;

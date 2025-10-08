@@ -1,14 +1,14 @@
 package com.bgs.board_game_api.business.user;
 
 import com.bgs.board_game_api.domain.userDTO.*;
-import com.bgs.board_game_api.exception.AuthenticationFailedException;
-import com.bgs.board_game_api.exception.UserAlreadyExistsException;
-import com.bgs.board_game_api.exception.UserNotFoundException;
+import com.bgs.board_game_api.common.exception.AuthenticationFailedException;
+import com.bgs.board_game_api.common.exception.UserAlreadyExistsException;
+import com.bgs.board_game_api.common.exception.UserNotFoundException;
 import com.bgs.board_game_api.persistence.UserRepository;
 import com.bgs.board_game_api.persistence.entity.UserEntity;
-import com.bgs.board_game_api.security.JwtTokenProvider;
-import com.bgs.board_game_api.util.SecurityUtils;
-import com.bgs.board_game_api.util.UserValidationUtils;
+import com.bgs.board_game_api.common.security.JwtTokenProvider;
+import com.bgs.board_game_api.common.util.SecurityUtils;
+import com.bgs.board_game_api.common.util.UserValidationUtils;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;

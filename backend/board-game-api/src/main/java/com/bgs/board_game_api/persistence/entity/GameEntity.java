@@ -1,6 +1,6 @@
 package com.bgs.board_game_api.persistence.entity;
 
-import com.bgs.board_game_api.enums.WinConditionType;
+import com.bgs.board_game_api.common.enums.WinConditionType;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Builder;

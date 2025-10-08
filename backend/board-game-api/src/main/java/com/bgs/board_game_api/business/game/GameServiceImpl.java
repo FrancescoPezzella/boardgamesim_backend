@@ -1,14 +1,17 @@
 package com.bgs.board_game_api.business.game;
 
 import com.bgs.board_game_api.domain.gameDTO.*;
-import com.bgs.board_game_api.enums.TileActionType;
-import com.bgs.board_game_api.enums.WinConditionType;
-import com.bgs.board_game_api.exception.GameNotFoundException;
+import com.bgs.board_game_api.common.enums.TileActionType;
+import com.bgs.board_game_api.common.enums.WinConditionType;
+import com.bgs.board_game_api.common.exception.ForbiddenException;
+import com.bgs.board_game_api.common.exception.GameNotFoundException;
 import com.bgs.board_game_api.persistence.GameRepository;
 import com.bgs.board_game_api.persistence.GameTileRepository;
 import com.bgs.board_game_api.persistence.UserRepository;
 import com.bgs.board_game_api.persistence.entity.GameEntity;
 import com.bgs.board_game_api.persistence.entity.GameTileEntity;
+import com.bgs.board_game_api.persistence.entity.UserEntity;
+import com.bgs.board_game_api.common.util.SecurityUtils;
 import lombok.AllArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -46,10 +49,10 @@ public class GameServiceImpl implements GameService {
     @Override
     @Transactional
     public CreateGameResponse createGame(CreateGameRequest request) {
-        // Validate creator exists
-        if (!userRepository.existsById(request.getCreatorId())) {
-            throw new IllegalArgumentException("Creator user does not exist");
-        }
+        // Get current authenticated user
+        String currentUserEmail = SecurityUtils.getCurrentUserEmail();
+        UserEntity currentUser = userRepository.findByEmail(currentUserEmail)
+                .orElseThrow(() -> new IllegalStateException("Authenticated user not found in database"));
 
         // Validate tile positions and teleport targets
         validateTiles(request.getTiles());
@@ -58,7 +61,7 @@ public class GameServiceImpl implements GameService {
         GameEntity gameEntity = GameEntity.builder()
                 .gameName(request.getGameName())
                 .description(request.getGameDescription())
-                .creatorId(request.getCreatorId())
+                .creatorId(currentUser.getId())
                 .winConditionType(WinConditionType.REACH_END) // Default win condition
                 .build();
 
@@ -79,25 +82,57 @@ public class GameServiceImpl implements GameService {
     }
 
     @Override
+    @Transactional
     public void updateGame(UpdateGameRequest request) {
-        // Check if game exists
-        if (!gameRepository.existsById(request.getId())) {
-            throw new GameNotFoundException(request.getId());
+        // Get current authenticated user
+        String currentUserEmail = SecurityUtils.getCurrentUserEmail();
+        UserEntity currentUser = userRepository.findByEmail(currentUserEmail)
+                .orElseThrow(() -> new IllegalStateException("Authenticated user not found in database"));
+
+        // Load existing game
+        GameEntity existingGame = gameRepository.findById(request.getId())
+                .orElseThrow(() -> new GameNotFoundException(request.getId()));
+
+        // Verify ownership
+        if (!existingGame.getCreatorId().equals(currentUser.getId())) {
+            throw new ForbiddenException("You do not have permission to edit this game");
         }
 
-        GameEntity gameEntity = GameEntity.builder()
-                .id(request.getId())
-                .gameName(request.getGameName())
-                .description(request.getGameDescription())
-                .creatorId(request.getCreatorId())
-                .build();
+        // Validate tiles
+        validateTiles(request.getTiles());
 
-        gameRepository.save(gameEntity);
+        // Update game fields (but NOT creatorId)
+        existingGame.setGameName(request.getGameName());
+        existingGame.setDescription(request.getGameDescription());
+
+        // Delete existing tiles and create new ones
+        gameTileRepository.deleteAll(existingGame.getTiles());
+        existingGame.getTiles().clear();
+
+        List<GameTileEntity> newTiles = createTileEntities(existingGame, request.getTiles());
+        existingGame.getTiles().addAll(newTiles);
+
+        gameRepository.save(existingGame);
     }
 
     @Override
+    @Transactional
     public void deleteGame(long gameId) {
-        this.gameRepository.deleteById(gameId);
+        // Get current authenticated user
+        String currentUserEmail = SecurityUtils.getCurrentUserEmail();
+        UserEntity currentUser = userRepository.findByEmail(currentUserEmail)
+                .orElseThrow(() -> new IllegalStateException("Authenticated user not found in database"));
+
+        // Load game
+        GameEntity game = gameRepository.findById(gameId)
+                .orElseThrow(() -> new GameNotFoundException(gameId));
+
+        // Verify ownership
+        if (!game.getCreatorId().equals(currentUser.getId())) {
+            throw new ForbiddenException("You do not have permission to delete this game");
+        }
+
+        gameRepository.deleteById(gameId);
     }
 
     // Validates tile positions and teleport targets

@@ -24,9 +24,6 @@ public class CreateGameRequest {
     @Size(min = 1, max = 500, message = "Game description must be between 1 and 500 characters")
     private String gameDescription;
 
-    @NotNull(message = "Creator ID is required")
-    private Long creatorId;
-
     @NotNull(message = "Tiles list is required")
     @Size(min = 5, message = "Game must have at least 5 tiles")
     @Valid

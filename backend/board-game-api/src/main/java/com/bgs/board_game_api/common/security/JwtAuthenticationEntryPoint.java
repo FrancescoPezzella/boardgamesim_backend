@@ -1,4 +1,4 @@
-package com.bgs.board_game_api.security;
+package com.bgs.board_game_api.common.security;
 
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;

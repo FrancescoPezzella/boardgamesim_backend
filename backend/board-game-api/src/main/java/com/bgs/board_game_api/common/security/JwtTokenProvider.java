@@ -1,4 +1,4 @@
-package com.bgs.board_game_api.security;
+package com.bgs.board_game_api.common.security;
 
 import com.bgs.board_game_api.persistence.entity.UserEntity;
 import io.jsonwebtoken.*;

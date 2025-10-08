@@ -1,4 +1,4 @@
-package com.bgs.board_game_api.security;
+package com.bgs.board_game_api.common.security;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;

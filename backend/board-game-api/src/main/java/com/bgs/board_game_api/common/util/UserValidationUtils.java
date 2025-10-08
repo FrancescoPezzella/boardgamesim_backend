@@ -1,4 +1,4 @@
-package com.bgs.board_game_api.util;
+package com.bgs.board_game_api.common.util;
 
 import com.bgs.board_game_api.domain.userDTO.LogInRequest;
 import com.bgs.board_game_api.domain.userDTO.RegisterRequest;

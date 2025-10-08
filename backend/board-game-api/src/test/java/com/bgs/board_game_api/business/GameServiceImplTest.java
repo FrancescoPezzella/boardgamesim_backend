@@ -2,18 +2,27 @@ package com.bgs.board_game_api.business;
 
 import com.bgs.board_game_api.business.game.GameServiceImpl;
 import com.bgs.board_game_api.domain.gameDTO.*;
-import com.bgs.board_game_api.exception.GameNotFoundException;
+import com.bgs.board_game_api.common.enums.TileActionType;
+import com.bgs.board_game_api.common.exception.ForbiddenException;
+import com.bgs.board_game_api.common.exception.GameNotFoundException;
 import com.bgs.board_game_api.persistence.GameRepository;
+import com.bgs.board_game_api.persistence.GameTileRepository;
 import com.bgs.board_game_api.persistence.UserRepository;
 import com.bgs.board_game_api.persistence.entity.GameEntity;
+import com.bgs.board_game_api.persistence.entity.UserEntity;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContext;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.core.userdetails.UserDetails;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
@@ -28,12 +37,22 @@ class GameServiceImplTest {
     @Mock
     private GameRepository gameRepository;
     @Mock
+    private GameTileRepository gameTileRepository;
+    @Mock
     private UserRepository userRepository;
+    @Mock
+    private SecurityContext securityContext;
+    @Mock
+    private Authentication authentication;
+    @Mock
+    private UserDetails userDetails;
 
     @InjectMocks
     private GameServiceImpl gameService;
 
     private GameEntity testGame;
+    private UserEntity testUser;
+    private List<GameTileDTO> testTiles;
 
     @BeforeEach
     void setUp() {
@@ -43,7 +62,37 @@ class GameServiceImplTest {
                 .description("A test game")
                 .creatorId(1L)
                 .createdAt(LocalDateTime.now())
+                .tiles(new ArrayList<>())
                 .build();
+
+        testUser = UserEntity.builder()
+                .id(1L)
+                .username("testuser")
+                .email("test@example.com")
+                .password("hashedpassword")
+                .build();
+
+        testTiles = Arrays.asList(
+                GameTileDTO.builder()
+                        .position(0)
+                        .actionType(TileActionType.DEFAULT)
+                        .build(),
+                GameTileDTO.builder()
+                        .position(1)
+                        .actionType(TileActionType.DEFAULT)
+                        .build(),
+                GameTileDTO.builder()
+                        .position(2)
+                        .actionType(TileActionType.DEFAULT)
+                        .build(),
+                GameTileDTO.builder()
+                        .position(3)
+                        .actionType(TileActionType.DEFAULT)
+                        .build(),
+                GameTileDTO.builder()
+                        .position(4)
+                        .actionType(TileActionType.DEFAULT)
+                        .build());
     }
 
     @Test
@@ -52,10 +101,15 @@ class GameServiceImplTest {
         CreateGameRequest request = CreateGameRequest.builder()
                 .gameName("Test Game")
                 .gameDescription("A test game")
-                .creatorId(1L)
+                .tiles(testTiles)
                 .build();
 
-        when(userRepository.existsById(1L)).thenReturn(true);
+        SecurityContextHolder.setContext(securityContext);
+        when(securityContext.getAuthentication()).thenReturn(authentication);
+        when(authentication.isAuthenticated()).thenReturn(true);
+        when(authentication.getPrincipal()).thenReturn(userDetails);
+        when(userDetails.getUsername()).thenReturn("test@example.com");
+        when(userRepository.findByEmail("test@example.com")).thenReturn(Optional.of(testUser));
         when(gameRepository.save(any(GameEntity.class))).thenReturn(testGame);
 
         // When
@@ -66,24 +120,29 @@ class GameServiceImplTest {
         assertEquals("Test Game", response.getGameName());
         assertEquals("A test game", response.getGameDescription());
         assertEquals(1L, response.getCreatorId());
-        verify(userRepository).existsById(1L);
+        verify(userRepository).findByEmail("test@example.com");
         verify(gameRepository).save(any(GameEntity.class));
     }
 
     @Test
-    void createGame_WithNonExistentCreator_ShouldThrowException() {
+    void createGame_WithNonExistentAuthenticatedUser_ShouldThrowException() {
         // Given
         CreateGameRequest request = CreateGameRequest.builder()
                 .gameName("Test Game")
                 .gameDescription("A test game")
-                .creatorId(999L)
+                .tiles(testTiles)
                 .build();
 
-        when(userRepository.existsById(999L)).thenReturn(false);
+        SecurityContextHolder.setContext(securityContext);
+        when(securityContext.getAuthentication()).thenReturn(authentication);
+        when(authentication.isAuthenticated()).thenReturn(true);
+        when(authentication.getPrincipal()).thenReturn(userDetails);
+        when(userDetails.getUsername()).thenReturn("nonexistent@example.com");
+        when(userRepository.findByEmail("nonexistent@example.com")).thenReturn(Optional.empty());
 
         // When & Then
-        assertThrows(IllegalArgumentException.class, () -> gameService.createGame(request));
-        verify(userRepository).existsById(999L);
+        assertThrows(IllegalStateException.class, () -> gameService.createGame(request));
+        verify(userRepository).findByEmail("nonexistent@example.com");
     }
 
     @Test
@@ -141,18 +200,25 @@ class GameServiceImplTest {
                 .id(1L)
                 .gameName("Updated Game")
                 .gameDescription("Updated description")
-                .creatorId(1L)
+                .tiles(testTiles)
                 .build();
 
-        when(gameRepository.existsById(1L)).thenReturn(true);
+        SecurityContextHolder.setContext(securityContext);
+        when(securityContext.getAuthentication()).thenReturn(authentication);
+        when(authentication.isAuthenticated()).thenReturn(true);
+        when(authentication.getPrincipal()).thenReturn(userDetails);
+        when(userDetails.getUsername()).thenReturn("test@example.com");
+        when(userRepository.findByEmail("test@example.com")).thenReturn(Optional.of(testUser));
+        when(gameRepository.findById(1L)).thenReturn(Optional.of(testGame));
         when(gameRepository.save(any(GameEntity.class))).thenReturn(testGame);
 
         // When
         gameService.updateGame(request);
 
         // Then
-        verify(gameRepository).existsById(1L);
+        verify(gameRepository).findById(1L);
         verify(gameRepository).save(any(GameEntity.class));
+        verify(gameTileRepository).deleteAll(any());
     }
 
     @Test
@@ -162,14 +228,47 @@ class GameServiceImplTest {
                 .id(999L)
                 .gameName("Updated Game")
                 .gameDescription("Updated description")
-                .creatorId(1L)
+                .tiles(testTiles)
                 .build();
 
-        when(gameRepository.existsById(999L)).thenReturn(false);
+        SecurityContextHolder.setContext(securityContext);
+        when(securityContext.getAuthentication()).thenReturn(authentication);
+        when(authentication.isAuthenticated()).thenReturn(true);
+        when(authentication.getPrincipal()).thenReturn(userDetails);
+        when(userDetails.getUsername()).thenReturn("test@example.com");
+        when(userRepository.findByEmail("test@example.com")).thenReturn(Optional.of(testUser));
+        when(gameRepository.findById(999L)).thenReturn(Optional.empty());
 
         // When & Then
         assertThrows(GameNotFoundException.class, () -> gameService.updateGame(request));
-        verify(gameRepository).existsById(999L);
+    }
+
+    @Test
+    void updateGame_WithUnauthorizedUser_ShouldThrowForbiddenException() {
+        // Given
+        UpdateGameRequest request = UpdateGameRequest.builder()
+                .id(1L)
+                .gameName("Updated Game")
+                .gameDescription("Updated description")
+                .tiles(testTiles)
+                .build();
+
+        UserEntity differentUser = UserEntity.builder()
+                .id(2L)
+                .username("otheruser")
+                .email("other@example.com")
+                .build();
+
+        SecurityContextHolder.setContext(securityContext);
+        when(securityContext.getAuthentication()).thenReturn(authentication);
+        when(authentication.isAuthenticated()).thenReturn(true);
+        when(authentication.getPrincipal()).thenReturn(userDetails);
+        when(userDetails.getUsername()).thenReturn("other@example.com");
+        when(userRepository.findByEmail("other@example.com")).thenReturn(Optional.of(differentUser));
+        when(gameRepository.findById(1L)).thenReturn(Optional.of(testGame));
+
+        // When & Then
+        assertThrows(ForbiddenException.class, () -> gameService.updateGame(request));
     }
 
     @Test
@@ -177,10 +276,41 @@ class GameServiceImplTest {
         // Given
         long gameId = 1L;
 
+        SecurityContextHolder.setContext(securityContext);
+        when(securityContext.getAuthentication()).thenReturn(authentication);
+        when(authentication.isAuthenticated()).thenReturn(true);
+        when(authentication.getPrincipal()).thenReturn(userDetails);
+        when(userDetails.getUsername()).thenReturn("test@example.com");
+        when(userRepository.findByEmail("test@example.com")).thenReturn(Optional.of(testUser));
+        when(gameRepository.findById(gameId)).thenReturn(Optional.of(testGame));
+
         // When
         gameService.deleteGame(gameId);
 
         // Then
         verify(gameRepository).deleteById(gameId);
+    }
+
+    @Test
+    void deleteGame_WithUnauthorizedUser_ShouldThrowForbiddenException() {
+        // Given
+        long gameId = 1L;
+
+        UserEntity differentUser = UserEntity.builder()
+                .id(2L)
+                .username("otheruser")
+                .email("other@example.com")
+                .build();
+
+        SecurityContextHolder.setContext(securityContext);
+        when(securityContext.getAuthentication()).thenReturn(authentication);
+        when(authentication.isAuthenticated()).thenReturn(true);
+        when(authentication.getPrincipal()).thenReturn(userDetails);
+        when(userDetails.getUsername()).thenReturn("other@example.com");
+        when(userRepository.findByEmail("other@example.com")).thenReturn(Optional.of(differentUser));
+        when(gameRepository.findById(gameId)).thenReturn(Optional.of(testGame));
+
+        // When & Then
+        assertThrows(ForbiddenException.class, () -> gameService.deleteGame(gameId));
     }
 }

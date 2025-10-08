@@ -1,7 +1,10 @@
-package com.bgs.board_game_api.util;
+package com.bgs.board_game_api.common.util;
 
-import com.bgs.board_game_api.exception.AuthenticationFailedException;
+import com.bgs.board_game_api.common.exception.AuthenticationFailedException;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Component;
 
 import java.time.LocalDateTime;
@@ -92,5 +95,20 @@ public class SecurityUtils {
         }
 
         return java.time.Duration.between(now, unlockTime).toMinutes();
+    }
+
+    // Gets the email of the currently authenticated user
+    public static String getCurrentUserEmail() {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (authentication == null || !authentication.isAuthenticated()) {
+            throw new AuthenticationFailedException("No authenticated user found");
+        }
+
+        Object principal = authentication.getPrincipal();
+        if (principal instanceof UserDetails) {
+            return ((UserDetails) principal).getUsername();
+        } else {
+            return principal.toString();
+        }
     }
 }

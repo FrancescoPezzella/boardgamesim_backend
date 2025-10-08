@@ -16,7 +16,7 @@ public class SecurityUtils {
     private final ConcurrentHashMap<String, LocalDateTime> lockedAccounts = new ConcurrentHashMap<>();
 
     private static final int MAX_LOGIN_ATTEMPTS = 5;
-    private static final int LOCKOUT_DURATION_MINUTES = 15;
+    private static final int LOCKOUT_DURATION_MINUTES = 1;
 
     // Checks if an account is currently locked due to failed login attempts
     public void checkAccountLockout(String email) {
@@ -24,7 +24,7 @@ public class SecurityUtils {
         if (lockoutTime != null) {
             if (LocalDateTime.now().isBefore(lockoutTime.plusMinutes(LOCKOUT_DURATION_MINUTES))) {
                 throw new AuthenticationFailedException(
-                        "Account is temporarily locked due to multiple failed login attempts");
+                        "Account is temporarily locked due to multiple failed login attempts. Please try again later.");
             } else {
                 // Lockout period has expired, remove from locked accounts
                 lockedAccounts.remove(email);

@@ -7,7 +7,6 @@ import com.bgs.board_game_api.common.exception.UserNotFoundException;
 import com.bgs.board_game_api.persistence.UserRepository;
 import com.bgs.board_game_api.persistence.entity.UserEntity;
 import com.bgs.board_game_api.common.security.JwtTokenProvider;
-import com.bgs.board_game_api.business.SecurityUtils;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
@@ -32,7 +31,7 @@ public class UserServiceImpl implements UserService, UserDetailsService {
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtTokenProvider jwtTokenProvider;
-    private final SecurityUtils securityUtils;
+    private final LoginRateLimiter loginRateLimiter;
 
     // Get user implementations
     @Override
@@ -98,7 +97,7 @@ public class UserServiceImpl implements UserService, UserDetailsService {
         String email = request.getEmail();
 
         // Check for account lockout
-        securityUtils.checkAccountLockout(email);
+        loginRateLimiter.checkAccountLockout(email);
 
         try {
             log.info("Attempting login for email: {}", email);
@@ -114,7 +113,7 @@ public class UserServiceImpl implements UserService, UserDetailsService {
             }
 
             // Reset login attempts on successful login
-            securityUtils.resetLoginAttempts(email);
+            loginRateLimiter.resetLoginAttempts(email);
 
             // Update last login time
             user.setLastLogin(LocalDateTime.now());
@@ -137,7 +136,7 @@ public class UserServiceImpl implements UserService, UserDetailsService {
                     .build();
 
         } catch (BadCredentialsException e) {
-            securityUtils.handleFailedLogin(email);
+            loginRateLimiter.handleFailedLogin(email);
             log.warn("Authentication failed for email: {}", email);
             throw new AuthenticationFailedException("Invalid credentials");
         }

@@ -35,7 +35,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             if (StringUtils.hasText(jwt) && jwtTokenProvider.validateToken(jwt)) {
                 String userEmail = jwtTokenProvider.getEmailFromToken(jwt);
 
-                // Create authentication directly from token - no DB hit needed
+                // Create authentication directly from token
                 UsernamePasswordAuthenticationToken authentication = new UsernamePasswordAuthenticationToken(
                         userEmail, null, Collections.singletonList(new SimpleGrantedAuthority("ROLE_USER")));
 

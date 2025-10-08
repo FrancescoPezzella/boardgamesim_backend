@@ -11,7 +11,7 @@ import com.bgs.board_game_api.persistence.UserRepository;
 import com.bgs.board_game_api.persistence.entity.GameEntity;
 import com.bgs.board_game_api.persistence.entity.GameTileEntity;
 import com.bgs.board_game_api.persistence.entity.UserEntity;
-import com.bgs.board_game_api.business.SecurityUtils;
+import com.bgs.board_game_api.business.user.LoginRateLimiter;
 import lombok.AllArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -51,7 +51,7 @@ public class GameServiceImpl implements GameService {
     @Transactional
     public CreateGameResponse createGame(CreateGameRequest request) {
         // Get current authenticated user
-        String currentUserEmail = SecurityUtils.getCurrentUserEmail();
+        String currentUserEmail = LoginRateLimiter.getCurrentUserEmail();
         UserEntity currentUser = userRepository.findByEmail(currentUserEmail)
                 .orElseThrow(() -> new IllegalStateException("Authenticated user not found in database"));
 
@@ -86,7 +86,7 @@ public class GameServiceImpl implements GameService {
     @Transactional
     public void updateGame(UpdateGameRequest request) {
         // Get current authenticated user
-        String currentUserEmail = SecurityUtils.getCurrentUserEmail();
+        String currentUserEmail = LoginRateLimiter.getCurrentUserEmail();
         UserEntity currentUser = userRepository.findByEmail(currentUserEmail)
                 .orElseThrow(() -> new IllegalStateException("Authenticated user not found in database"));
 
@@ -120,7 +120,7 @@ public class GameServiceImpl implements GameService {
     @Transactional
     public void deleteGame(long gameId) {
         // Get current authenticated user
-        String currentUserEmail = SecurityUtils.getCurrentUserEmail();
+        String currentUserEmail = LoginRateLimiter.getCurrentUserEmail();
         UserEntity currentUser = userRepository.findByEmail(currentUserEmail)
                 .orElseThrow(() -> new IllegalStateException("Authenticated user not found in database"));
 

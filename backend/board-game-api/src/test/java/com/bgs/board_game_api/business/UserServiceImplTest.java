@@ -8,7 +8,7 @@ import com.bgs.board_game_api.common.exception.UserNotFoundException;
 import com.bgs.board_game_api.persistence.UserRepository;
 import com.bgs.board_game_api.persistence.entity.UserEntity;
 import com.bgs.board_game_api.common.security.JwtTokenProvider;
-import com.bgs.board_game_api.business.SecurityUtils;
+import com.bgs.board_game_api.business.user.LoginRateLimiter;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -33,7 +33,7 @@ class UserServiceImplTest {
     @Mock
     private JwtTokenProvider jwtTokenProvider;
     @Mock
-    private SecurityUtils securityUtils;
+    private LoginRateLimiter loginRateLimiter;
 
     @InjectMocks
     private UserServiceImpl userService;
@@ -119,10 +119,10 @@ class UserServiceImplTest {
                 .password("Password123!")
                 .build();
 
-        doNothing().when(securityUtils).checkAccountLockout("test@example.com");
+        doNothing().when(loginRateLimiter).checkAccountLockout("test@example.com");
         when(userRepository.findByEmail("test@example.com")).thenReturn(Optional.of(testUser));
         when(passwordEncoder.matches("Password123!", "hashedPassword")).thenReturn(true);
-        doNothing().when(securityUtils).resetLoginAttempts("test@example.com");
+        doNothing().when(loginRateLimiter).resetLoginAttempts("test@example.com");
         when(jwtTokenProvider.generateToken(testUser)).thenReturn("accessToken");
         when(jwtTokenProvider.getTokenExpirationTime()).thenReturn(604800L);
 
@@ -132,8 +132,8 @@ class UserServiceImplTest {
         // Then
         assertEquals("accessToken", response.getAccessToken());
         assertEquals("Bearer", response.getTokenType());
-        verify(securityUtils).checkAccountLockout("test@example.com");
-        verify(securityUtils).resetLoginAttempts("test@example.com");
+        verify(loginRateLimiter).checkAccountLockout("test@example.com");
+        verify(loginRateLimiter).resetLoginAttempts("test@example.com");
     }
 
     @Test
@@ -144,14 +144,14 @@ class UserServiceImplTest {
                 .password("wrongpassword")
                 .build();
 
-        doNothing().when(securityUtils).checkAccountLockout("test@example.com");
+        doNothing().when(loginRateLimiter).checkAccountLockout("test@example.com");
         when(userRepository.findByEmail("test@example.com")).thenReturn(Optional.of(testUser));
         when(passwordEncoder.matches("wrongpassword", "hashedPassword")).thenReturn(false);
-        doNothing().when(securityUtils).handleFailedLogin("test@example.com");
+        doNothing().when(loginRateLimiter).handleFailedLogin("test@example.com");
 
         // When & Then
         assertThrows(AuthenticationFailedException.class, () -> userService.loginUser(request));
-        verify(securityUtils).handleFailedLogin("test@example.com");
+        verify(loginRateLimiter).handleFailedLogin("test@example.com");
     }
 
     @Test

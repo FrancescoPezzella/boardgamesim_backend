@@ -7,13 +7,12 @@ public interface UserService {
     UserData getUser(long userId);
     GetAllUsersResponse getUsers(GetAllUsersRequest request);
 
-    // Create account, log in and log out
+    // Create account and log in
     RegisterResponse registerUser(RegisterRequest request);
     LogInResponse loginUser(LogInRequest request);
-    void logoutUser(LogOutRequest request);
 
     // Update methods
-    void updateUsername (UpdateUsernameRequest request);
+    void updateUsername(UpdateUsernameRequest request);
     void updateUserEmail(UpdateUserEmailRequest request);
     void updateUserPassword(UpdateUserPasswordRequest request);
 

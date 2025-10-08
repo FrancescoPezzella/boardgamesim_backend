@@ -122,15 +122,13 @@ public class UserServiceImpl implements UserService, UserDetailsService {
 
             log.info("User {} authenticated successfully", user.getUsername());
 
-            // Generate tokens
-            String accessToken = jwtTokenProvider.generateAccessToken(user);
-            String refreshToken = jwtTokenProvider.generateRefreshToken(user);
+            // Generate token
+            String accessToken = jwtTokenProvider.generateToken(user);
 
             return LogInResponse.builder()
                     .accessToken(accessToken)
-                    .refreshToken(refreshToken)
                     .tokenType("Bearer")
-                    .expiresIn(jwtTokenProvider.getAccessTokenExpirationTime())
+                    .expiresIn(jwtTokenProvider.getTokenExpirationTime())
                     .user(LogInResponse.UserInfo.builder()
                             .id(user.getId())
                             .email(user.getEmail())
@@ -143,16 +141,6 @@ public class UserServiceImpl implements UserService, UserDetailsService {
             log.warn("Authentication failed for email: {}", email);
             throw new AuthenticationFailedException("Invalid credentials");
         }
-    }
-
-    @Override
-    public void logoutUser(LogOutRequest request) {
-        // Validate the token
-        if (!jwtTokenProvider.validateToken(request.getAccessToken())) {
-            throw new AuthenticationFailedException("Invalid token");
-        }
-
-        log.info("User logged out successfully");
     }
 
     @Override

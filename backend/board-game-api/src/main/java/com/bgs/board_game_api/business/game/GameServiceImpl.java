@@ -16,6 +16,7 @@ import lombok.AllArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Comparator;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -146,7 +147,7 @@ public class GameServiceImpl implements GameService {
         // Validate positions are sequential starting from 0
         // Sort tiles by position first, then validate
         List<GameTileDTO> sortedTiles = tiles.stream()
-                .sorted((t1, t2) -> Integer.compare(t1.getPosition(), t2.getPosition()))
+                .sorted(Comparator.comparingInt(GameTileDTO::getPosition))
                 .toList();
 
         for (int i = 0; i < totalTiles; i++) {
@@ -170,7 +171,7 @@ public class GameServiceImpl implements GameService {
     // Creates GameTileEntity objects from GameTileDTO list
     private List<GameTileEntity> createTileEntities(GameEntity game, List<GameTileDTO> tileDTOs) {
         return tileDTOs.stream()
-                .sorted((t1, t2) -> Integer.compare(t1.getPosition(), t2.getPosition()))
+                .sorted(Comparator.comparingInt(GameTileDTO::getPosition))
                 .map(tileDTO -> GameTileEntity.builder()
                         .game(game)
                         .position(tileDTO.getPosition())

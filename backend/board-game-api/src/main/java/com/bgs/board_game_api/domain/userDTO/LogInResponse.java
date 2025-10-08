@@ -11,9 +11,8 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 public class LogInResponse {
     private String accessToken;
-    private String refreshToken;
     private String tokenType;
-    private Long expiresIn; // in seconds
+    private Long expiresIn; // in seconds (7 days)
     private UserInfo user;
 
     @Data

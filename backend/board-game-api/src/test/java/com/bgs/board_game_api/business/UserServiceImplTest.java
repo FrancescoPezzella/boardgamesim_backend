@@ -21,7 +21,6 @@ import java.time.LocalDateTime;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
@@ -124,16 +123,14 @@ class UserServiceImplTest {
         when(userRepository.findByEmail("test@example.com")).thenReturn(Optional.of(testUser));
         when(passwordEncoder.matches("Password123!", "hashedPassword")).thenReturn(true);
         doNothing().when(securityUtils).resetLoginAttempts("test@example.com");
-        when(jwtTokenProvider.generateAccessToken(testUser)).thenReturn("accessToken");
-        when(jwtTokenProvider.generateRefreshToken(testUser)).thenReturn("refreshToken");
-        when(jwtTokenProvider.getAccessTokenExpirationTime()).thenReturn(3600L);
+        when(jwtTokenProvider.generateToken(testUser)).thenReturn("accessToken");
+        when(jwtTokenProvider.getTokenExpirationTime()).thenReturn(604800L);
 
         // When
         LogInResponse response = userService.loginUser(request);
 
         // Then
         assertEquals("accessToken", response.getAccessToken());
-        assertEquals("refreshToken", response.getRefreshToken());
         assertEquals("Bearer", response.getTokenType());
         verify(securityUtils).checkAccountLockout("test@example.com");
         verify(securityUtils).resetLoginAttempts("test@example.com");

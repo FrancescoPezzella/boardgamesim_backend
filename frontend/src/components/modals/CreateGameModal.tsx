@@ -214,7 +214,6 @@ export function CreateGameModal({
       const createGameRequest: CreateGameRequest = {
         gameName: gameName.trim(),
         gameDescription: description.trim(),
-        creatorId: user.id, // Use actual logged-in user ID
         tiles: gameTiles
       };
 

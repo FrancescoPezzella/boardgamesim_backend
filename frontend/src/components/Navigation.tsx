@@ -4,23 +4,15 @@ import { useState } from "react";
 import { CreateAccountModal } from "./modals/CreateAccountModal";
 import { LoginModal } from "./modals/LoginModal";
 import { useAuth } from "../contexts/AuthContext";
-import { apiClient } from "../config/api";
 
 const Navigation = () => {
-  const { user, isAuthenticated, logout, refreshToken } = useAuth();
+  const { user, isAuthenticated, logout } = useAuth();
   const [showCreateAccount, setShowCreateAccount] = useState(false);
   const [showLogIn, setShowLogin] = useState(false);
 
-  const handleLogout = async () => {
-    if (!refreshToken) return;
-
-    try {
-      await apiClient.logout({ refreshToken });
-    } catch (error) {
-      console.error("Logout failed:", error);
-    } finally {
-      logout(); // Clear local state regardless
-    }
+  const handleLogout = () => {
+    // Client-side logout - just clear localStorage and state
+    logout();
   };
 
   return (

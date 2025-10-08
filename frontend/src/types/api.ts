@@ -21,9 +21,8 @@ export interface LoginRequest {
 
 export interface LoginResponse {
     accessToken: string;
-    refreshToken: string;
     tokenType: string;
-    expiresIn: number; // in seconds
+    expiresIn: number; // in seconds (7 days)
     user: UserInfo;
 }
 
@@ -31,10 +30,6 @@ export interface UserInfo {
     id: number;
     username: string;
     email: string;
-}
-
-export interface LogoutRequest {
-    refreshToken: string;
 }
 
 // Game-related types
@@ -57,7 +52,6 @@ export interface GameTileDTO {
 export interface CreateGameRequest {
     gameName: string;
     gameDescription: string;
-    creatorId: number;
     tiles: GameTileDTO[];
 }
 

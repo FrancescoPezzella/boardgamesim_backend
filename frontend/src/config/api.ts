@@ -3,7 +3,6 @@ import type {
   RegisterResponse,
   LoginRequest,
   LoginResponse,
-  LogoutRequest,
   CreateGameRequest,
   CreateGameResponse,
   GameData,
@@ -16,7 +15,6 @@ const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8081';
 export const API_ENDPOINTS = {
   REGISTER: `${API_BASE_URL}/auth/register`,
   LOGIN: `${API_BASE_URL}/auth/login`,
-  LOGOUT: `${API_BASE_URL}/auth/logout`,
   GAMES: `${API_BASE_URL}/games`,
 } as const;
 
@@ -60,19 +58,6 @@ export const apiClient = {
     }
 
     return response.json();
-  },
-
-  async logout(data: LogoutRequest): Promise<void> {
-    const response = await fetch(API_ENDPOINTS.LOGOUT, {
-      method: 'POST',
-      headers: getAuthHeaders(),
-      body: JSON.stringify(data),
-    });
-
-    if (!response.ok) {
-      const errorData: ApiError = await response.json();
-      throw new Error(errorData.message || `Logout failed: ${response.statusText}`);
-    }
   },
 
   async createGame(data: CreateGameRequest): Promise<CreateGameResponse> {

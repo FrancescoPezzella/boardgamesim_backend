@@ -78,6 +78,11 @@ export interface GameData {
     tiles: GameTileDTO[];
 }
 
+export interface GetAllGamesResponse {
+    games: GameData[];
+    totalCount: number;
+}
+
 // Error response from backend
 export interface ApiError {
     message: string;

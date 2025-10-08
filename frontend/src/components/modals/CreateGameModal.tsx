@@ -1,5 +1,5 @@
 import { Dialog } from "@headlessui/react";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import {
   Egg,
   Plus,
@@ -15,11 +15,15 @@ import {
   X,
 } from "lucide-react";
 import { apiClient } from "../../config/api";
+import { useAuth } from "../../contexts/AuthContext";
 import type { TileActionType, GameTileDTO, CreateGameRequest } from "../../types/api";
 
 interface CreateGameModalProps {
   isOpen: boolean;
   onClose: () => void;
+  initialGameName?: string;
+  initialDescription?: string;
+  initialTiles?: BoardTile[];
 }
 
 // Define the possible actions
@@ -90,20 +94,40 @@ const TILE_ACTIONS = [
   },
 ];
 
-interface BoardTile {
+export interface BoardTile {
   id: string;
   position: number;
   actionType: TileActionType;
   actionValue?: number;
 }
 
-export function CreateGameModal({ isOpen, onClose }: CreateGameModalProps) {
+export function CreateGameModal({
+  isOpen,
+  onClose,
+  initialGameName,
+  initialDescription,
+  initialTiles
+}: CreateGameModalProps) {
+  const { user, isAuthenticated } = useAuth();
   const [gameName, setGameName] = useState("");
   const [description, setDescription] = useState("");
   const [boardTiles, setBoardTiles] = useState<BoardTile[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
   const [mobileView, setMobileView] = useState<"form" | "board">("form");
+
+  // Set initial values when modal opens with preset data
+  useEffect(() => {
+    if (isOpen && initialGameName) {
+      setGameName(initialGameName);
+    }
+    if (isOpen && initialDescription) {
+      setDescription(initialDescription);
+    }
+    if (isOpen && initialTiles && initialTiles.length > 0) {
+      setBoardTiles(initialTiles);
+    }
+  }, [isOpen, initialGameName, initialDescription, initialTiles]);
 
   const addTile = (actionType: TileActionType) => {
     const actionConfig = TILE_ACTIONS.find((a) => a.id === actionType);
@@ -137,6 +161,12 @@ export function CreateGameModal({ isOpen, onClose }: CreateGameModalProps) {
     e.preventDefault();
     setError("");
 
+    // Check if user is authenticated
+    if (!isAuthenticated || !user) {
+      setError("You must log in before creating a new game.");
+      return;
+    }
+
     if (!gameName.trim()) {
       setError("Game name is required");
       return;
@@ -162,6 +192,18 @@ export function CreateGameModal({ isOpen, onClose }: CreateGameModalProps) {
     setIsLoading(true);
 
     try {
+      // Check for duplicate game names
+      const allGamesResponse = await apiClient.getAllGames();
+      const duplicateGame = allGamesResponse.games.find(
+        (game) => game.gameName.toLowerCase() === gameName.trim().toLowerCase()
+      );
+
+      if (duplicateGame) {
+        setError(`A game with the name "${gameName.trim()}" already exists. Please choose a different name.`);
+        setIsLoading(false);
+        return;
+      }
+
       // Convert BoardTile to GameTileDTO
       const gameTiles: GameTileDTO[] = boardTiles.map(tile => ({
         position: tile.position,
@@ -172,7 +214,7 @@ export function CreateGameModal({ isOpen, onClose }: CreateGameModalProps) {
       const createGameRequest: CreateGameRequest = {
         gameName: gameName.trim(),
         gameDescription: description.trim(),
-        creatorId: 1, // TODO: Get from auth context
+        creatorId: user.id, // Use actual logged-in user ID
         tiles: gameTiles
       };
 

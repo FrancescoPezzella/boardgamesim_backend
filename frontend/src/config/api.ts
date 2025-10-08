@@ -7,6 +7,7 @@ import type {
   CreateGameRequest,
   CreateGameResponse,
   GameData,
+  GetAllGamesResponse,
   ApiError
 } from '../types/api';
 
@@ -98,6 +99,20 @@ export const apiClient = {
     if (!response.ok) {
       const errorData: ApiError = await response.json();
       throw new Error(errorData.message || `Failed to get game: ${response.statusText}`);
+    }
+
+    return response.json();
+  },
+
+  async getAllGames(): Promise<GetAllGamesResponse> {
+    const response = await fetch(API_ENDPOINTS.GAMES, {
+      method: 'GET',
+      headers: getAuthHeaders(),
+    });
+
+    if (!response.ok) {
+      const errorData: ApiError = await response.json();
+      throw new Error(errorData.message || `Failed to get games: ${response.statusText}`);
     }
 
     return response.json();

@@ -62,7 +62,7 @@ public class GameServiceImpl implements GameService {
         GameEntity gameEntity = GameEntity.builder()
                 .gameName(request.getGameName())
                 .description(request.getGameDescription())
-                .creatorId(currentUser.getId())
+                .creator(currentUser)
                 .winConditionType(WinConditionType.REACH_END) // Default win condition
                 .build();
 
@@ -76,7 +76,7 @@ public class GameServiceImpl implements GameService {
                 .gameId(savedGame.getId())
                 .gameName(savedGame.getGameName())
                 .gameDescription(savedGame.getDescription())
-                .creatorId(savedGame.getCreatorId())
+                .creatorId(savedGame.getCreator().getId())
                 .createdAt(savedGame.getCreatedAt())
                 .message("Game created successfully")
                 .build();
@@ -95,14 +95,14 @@ public class GameServiceImpl implements GameService {
                 .orElseThrow(() -> new GameNotFoundException(request.getId()));
 
         // Verify ownership
-        if (!existingGame.getCreatorId().equals(currentUser.getId())) {
+        if (!existingGame.getCreator().getId().equals(currentUser.getId())) {
             throw new ForbiddenException("You do not have permission to edit this game");
         }
 
         // Validate tiles
         validateTiles(request.getTiles());
 
-        // Update game fields (but NOT creatorId)
+        // Update game fields (but NOT creator)
         existingGame.setGameName(request.getGameName());
         existingGame.setDescription(request.getGameDescription());
 
@@ -129,7 +129,7 @@ public class GameServiceImpl implements GameService {
                 .orElseThrow(() -> new GameNotFoundException(gameId));
 
         // Verify ownership
-        if (!game.getCreatorId().equals(currentUser.getId())) {
+        if (!game.getCreator().getId().equals(currentUser.getId())) {
             throw new ForbiddenException("You do not have permission to delete this game");
         }
 

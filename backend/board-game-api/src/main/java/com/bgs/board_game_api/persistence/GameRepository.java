@@ -8,5 +8,5 @@ import java.util.List;
 
 @Repository
 public interface GameRepository extends JpaRepository<GameEntity, Long> {
-    List<GameEntity> findByCreatorId(Long creatorId);
+    List<GameEntity> findByCreator_Id(Long creatorId);
 }

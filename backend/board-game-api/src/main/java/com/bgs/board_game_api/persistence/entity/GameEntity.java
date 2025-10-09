@@ -29,8 +29,9 @@ public class GameEntity {
     @Column(columnDefinition = "TEXT")
     private String description;
 
-    @Column(name = "creator_id", nullable = false)
-    private Long creatorId;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "creator_id", nullable = false)
+    private UserEntity creator;
 
     @Column(name = "created_at", updatable = false)
     private LocalDateTime createdAt;
@@ -42,6 +43,7 @@ public class GameEntity {
     // This column does NOT exist in games, it is owned by game_tiles
     @OneToMany(mappedBy = "game", cascade = CascadeType.ALL, orphanRemoval = true)
     @OrderBy("position ASC")
+    @Builder.Default
     private List<GameTileEntity> tiles = new ArrayList<>();
 
     @PrePersist

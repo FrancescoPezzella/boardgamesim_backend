@@ -18,8 +18,7 @@ public interface GameSessionService {
     // Create session - current user becomes host and first player
     CreateSessionResponse createSession(CreateSessionRequest request);
 
-    // Join session - adds current user as player (playerOrder is null until host
-    // assigns)
+    // Join session - adds current user as player
     JoinSessionResponse joinSession(long sessionId);
 
     // Leave session - removes current user, deletes session if host leaves
@@ -28,7 +27,6 @@ public interface GameSessionService {
     // Set player order (host only) - assigns turn order to a player in the lobby
     void setPlayerOrder(long sessionId, long userId, int playerOrder);
 
-    // Start session (host only) - validates min players met and all players have
-    // orders assigned
+    // Start session (host only)
     void startSession(long sessionId);
 }

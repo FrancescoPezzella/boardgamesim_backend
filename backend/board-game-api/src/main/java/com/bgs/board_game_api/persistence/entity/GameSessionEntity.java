@@ -31,6 +31,9 @@ public class GameSessionEntity {
     @JoinColumn(name = "host_user_id", nullable = false)
     private UserEntity host;
 
+    @Column(name = "session_name", nullable = false, length = 100)
+    private String sessionName;
+
     @Column(nullable = false)
     @Enumerated(EnumType.STRING)
     private GameStatus status;

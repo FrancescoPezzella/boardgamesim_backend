@@ -53,6 +53,7 @@ CREATE TABLE game_sessions (
     id BIGINT AUTO_INCREMENT PRIMARY KEY,
     game_id BIGINT NOT NULL,
     host_user_id BIGINT NOT NULL,
+    session_name VARCHAR(100) NOT NULL,
     status VARCHAR(50) NOT NULL DEFAULT 'NOT_STARTED',
     current_turn_user_id BIGINT NULL,
     turn_number INT NOT NULL DEFAULT 0,
@@ -94,7 +95,7 @@ CREATE TABLE game_session_players (
     session_id BIGINT NOT NULL,
     user_id BIGINT NOT NULL,
     current_tile_position INT NOT NULL,
-    player_order INT NOT NULL,
+    player_order INT NULL,
     placement INT NULL,
 
     -- Foreign key constraints
@@ -110,7 +111,7 @@ CREATE TABLE game_session_players (
     CONSTRAINT uk_game_session_players_session_user
         UNIQUE (session_id, user_id),
 
-    -- Unique constraint: player_order must be unique within a session
+    -- Unique constraint: player_order must be unique within a session (when not null)
     CONSTRAINT uk_game_session_players_session_order
         UNIQUE (session_id, player_order)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

@@ -29,7 +29,7 @@ public class GameSessionPlayerEntity {
     @Column(name = "current_tile_position", nullable = false)
     private Integer currentTilePosition;
 
-    @Column(name = "player_order", nullable = false)
+    @Column(name = "player_order")
     private Integer playerOrder;
 
     @Column(name = "placement")

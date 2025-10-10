@@ -1,4 +1,5 @@
 import { Accessibility } from "lucide-react";
+import { Link } from "react-router-dom";
 import Button from "./Button";
 import { useState } from "react";
 import { CreateAccountModal } from "./modals/CreateAccountModal";
@@ -21,10 +22,10 @@ const Navigation = () => {
         className="flex justify-between items-center p-6 text-white 
       bg-gradient-to-br from-slate-900 to-indigo-900"
       >
-        <div className="flex items-center space-x-2">
+        <Link to="/" className="flex items-center space-x-2 hover:opacity-80 transition-opacity cursor-pointer">
           <Accessibility size={32} className="text-blue-400" />
           <span className="text-2xl font-bold">BoardGameSimulator</span>
-        </div>
+        </Link>
 
         <div className="space-x-4">
           {isAuthenticated ? (

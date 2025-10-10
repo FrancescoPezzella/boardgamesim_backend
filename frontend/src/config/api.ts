@@ -7,6 +7,10 @@ import type {
   CreateGameResponse,
   GameData,
   GetAllGamesResponse,
+  SessionData,
+  CreateSessionRequest,
+  CreateSessionResponse,
+  JoinSessionResponse,
   ApiError
 } from '../types/api';
 
@@ -16,6 +20,7 @@ export const API_ENDPOINTS = {
   REGISTER: `${API_BASE_URL}/auth/register`,
   LOGIN: `${API_BASE_URL}/auth/login`,
   GAMES: `${API_BASE_URL}/games`,
+  SESSIONS: `${API_BASE_URL}/sessions`,
 } as const;
 
 // Helper function
@@ -98,6 +103,53 @@ export const apiClient = {
     if (!response.ok) {
       const errorData: ApiError = await response.json();
       throw new Error(errorData.message || `Failed to get games: ${response.statusText}`);
+    }
+
+    return response.json();
+  },
+
+  async getAvailableSessions(gameId?: number): Promise<SessionData[]> {
+    const url = gameId
+      ? `${API_ENDPOINTS.SESSIONS}/available?gameId=${gameId}`
+      : `${API_ENDPOINTS.SESSIONS}/available`;
+
+    const response = await fetch(url, {
+      method: 'GET',
+      headers: getAuthHeaders(),
+    });
+
+    if (!response.ok) {
+      const errorData: ApiError = await response.json();
+      throw new Error(errorData.message || `Failed to get sessions: ${response.statusText}`);
+    }
+
+    return response.json();
+  },
+
+  async joinSession(sessionId: number): Promise<JoinSessionResponse> {
+    const response = await fetch(`${API_ENDPOINTS.SESSIONS}/${sessionId}/join`, {
+      method: 'POST',
+      headers: getAuthHeaders(),
+    });
+
+    if (!response.ok) {
+      const errorData: ApiError = await response.json();
+      throw new Error(errorData.message || `Failed to join session: ${response.statusText}`);
+    }
+
+    return response.json();
+  },
+
+  async createSession(data: CreateSessionRequest): Promise<CreateSessionResponse> {
+    const response = await fetch(API_ENDPOINTS.SESSIONS, {
+      method: 'POST',
+      headers: getAuthHeaders(),
+      body: JSON.stringify(data),
+    });
+
+    if (!response.ok) {
+      const errorData: ApiError = await response.json();
+      throw new Error(errorData.message || `Failed to create session: ${response.statusText}`);
     }
 
     return response.json();

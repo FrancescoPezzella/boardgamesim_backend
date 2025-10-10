@@ -77,6 +77,64 @@ export interface GetAllGamesResponse {
     totalCount: number;
 }
 
+// Session-related types
+export type GameStatus = 'NOT_STARTED' | 'IN_PROGRESS' | 'FINISHED';
+
+export interface SessionPlayerData {
+    userId: number;
+    username: string;
+    playerOrder: number | null;
+    currentTilePosition: number;
+    placement: number | null;
+}
+
+export interface SessionData {
+    sessionId: number;
+    sessionName: string;
+    gameId: number;
+    gameName: string;
+    hostUserId: number;
+    hostUsername: string;
+    status: GameStatus;
+    turnNumber: number;
+    currentTurnUserId: number | null;
+    currentTurnUsername: string | null;
+    minPlayers: number;
+    maxPlayers: number;
+    currentPlayerCount: number;
+    winnerUserId: number | null;
+    winnerUsername: string | null;
+    createdAt: string;
+    startedAt: string | null;
+    endedAt: string | null;
+    players: SessionPlayerData[];
+}
+
+export interface CreateSessionRequest {
+    gameId: number;
+    sessionName: string;
+    minPlayers: number;
+    maxPlayers: number;
+}
+
+export interface CreateSessionResponse {
+    sessionId: number;
+    sessionName: string;
+    gameId: number;
+    gameName: string;
+    hostUserId: number;
+    minPlayers: number;
+    maxPlayers: number;
+    createdAt: string;
+    message: string;
+}
+
+export interface JoinSessionResponse {
+    sessionId: number;
+    currentPlayerCount: number;
+    message: string;
+}
+
 // Error response from backend
 export interface ApiError {
     message: string;

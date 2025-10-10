@@ -2,9 +2,11 @@ import { useState } from "react";
 import { Dices } from "lucide-react";
 import Button from "./Button";
 import { CreateGameModal } from "./modals/CreateGameModal";
+import { BrowseSessionsModal } from "./modals/BrowseSessionsModal";
 
 const Hero = () => {
   const [showGame, setShowGame] = useState(false);
+  const [showBrowseSessions, setShowBrowseSessions] = useState(false);
 
   return (
     <>
@@ -27,11 +29,17 @@ const Hero = () => {
               <span>Start Creating</span>
               <Dices size={20} />
             </Button>
-            <Button design="whiteBtn">View Games</Button>
+            <Button design="whiteBtn" onClick={() => setShowBrowseSessions(true)}>
+              View Sessions
+            </Button>
           </div>
         </div>
       </div>
       <CreateGameModal isOpen={showGame} onClose={() => setShowGame(false)} />
+      <BrowseSessionsModal
+        isOpen={showBrowseSessions}
+        onClose={() => setShowBrowseSessions(false)}
+      />
     </>
   );
 };

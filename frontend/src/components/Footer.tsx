@@ -1,14 +1,15 @@
 import { Accessibility } from "lucide-react";
+import { Link } from "react-router-dom";
 
 const Footer = () => {
   return (
     <footer className="bg-gray-900 text-white">
-      <div className="max-w-6xl mx-auto px-6 py-4 flex flex-col sm:flex-row items-center justify-between">
+      <div className="px-6 py-4 flex items-center">
         {/* Branding */}
-        <div className="flex items-center space-x-2 mb-3 sm:mb-0">
+        <Link to="/" className="flex items-center space-x-2 hover:opacity-80 transition-opacity cursor-pointer">
           <Accessibility size={28} className="text-blue-400" />
           <span className="text-lg font-semibold">BoardGameSimulator</span>
-        </div>
+        </Link>
       </div>
     </footer>
   );

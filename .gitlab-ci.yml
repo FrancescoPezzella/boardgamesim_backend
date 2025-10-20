@@ -14,7 +14,6 @@ build:
     paths:
       - .m2/repository/
   script:
-    - cd backend/board-game-api
     - .\mvnw.cmd clean install -DskipTests -B --no-transfer-progress
   artifacts:
     paths:
@@ -29,13 +28,11 @@ test:
       - .m2/repository/
     policy: pull
   script:
-    - cd backend/board-game-api
     - .\mvnw.cmd test -B --no-transfer-progress
 
 sonarqube-check:
   stage: sonarqube-check
   script:
-    - cd backend/board-game-api
     - .\mvnw.cmd compile spotbugs:spotbugs --no-transfer-progress
     - Get-ChildItem target -Recurse -Name | Select-String spotbugs
     - .\mvnw.cmd spotbugs:check --no-transfer-progress

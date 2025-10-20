@@ -149,6 +149,17 @@ public class GameServiceImpl implements GameService {
             throw new ForbiddenException("You do not have permission to delete this game");
         }
 
+        // Check if there are any active sessions for this game
+        List<GameSessionEntity> activeSessions = gameSessionRepository
+                .findByGame_IdAndStatusIn(gameId,
+                        Arrays.asList(GameStatus.NOT_STARTED, GameStatus.IN_PROGRESS));
+
+        if (!activeSessions.isEmpty()) {
+            throw new IllegalStateException(
+                    "Cannot delete game while active game sessions exist. " +
+                            "Please wait for all active sessions to finish before deleting the game.");
+        }
+
         gameRepository.deleteById(gameId);
     }
 

@@ -295,6 +295,7 @@ class GameServiceImplTest {
                 when(userDetails.getUsername()).thenReturn("test@example.com");
                 when(userRepository.findByEmail("test@example.com")).thenReturn(Optional.of(testUser));
                 when(gameRepository.findById(gameId)).thenReturn(Optional.of(testGame));
+                when(gameSessionRepository.findByGame_IdAndStatusIn(any(), any())).thenReturn(new ArrayList<>());
 
                 // When
                 gameService.deleteGame(gameId);
@@ -324,6 +325,35 @@ class GameServiceImplTest {
 
                 // When & Then
                 assertThrows(ForbiddenException.class, () -> gameService.deleteGame(gameId));
+        }
+
+        @Test
+        void deleteGame_WithActiveSessions_ShouldThrowException() {
+                // Given
+                long gameId = 1L;
+
+                // Create a mock active session
+                GameSessionEntity activeSession = GameSessionEntity.builder()
+                                .id(1L)
+                                .sessionName("Active Session")
+                                .status(GameStatus.NOT_STARTED)
+                                .build();
+
+                SecurityContextHolder.setContext(securityContext);
+                when(securityContext.getAuthentication()).thenReturn(authentication);
+                when(authentication.isAuthenticated()).thenReturn(true);
+                when(authentication.getPrincipal()).thenReturn(userDetails);
+                when(userDetails.getUsername()).thenReturn("test@example.com");
+                when(userRepository.findByEmail("test@example.com")).thenReturn(Optional.of(testUser));
+                when(gameRepository.findById(gameId)).thenReturn(Optional.of(testGame));
+                when(gameSessionRepository.findByGame_IdAndStatusIn(any(), any()))
+                                .thenReturn(Arrays.asList(activeSession));
+
+                // When & Then
+                IllegalStateException exception = assertThrows(IllegalStateException.class,
+                                () -> gameService.deleteGame(gameId));
+
+                assertTrue(exception.getMessage().contains("Cannot delete game while active game sessions exist"));
         }
 
         @Test

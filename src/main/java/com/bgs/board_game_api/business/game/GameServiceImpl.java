@@ -74,7 +74,7 @@ public class GameServiceImpl implements GameService {
         GameEntity savedGame = gameRepository.save(gameEntity);
 
         // Create and save tiles
-        List<GameTileEntity> tileEntities = createTileEntities(savedGame, request.getTiles());
+        List<GameTileEntity> tileEntities = GameDataConverter.createTileEntities(savedGame, request.getTiles());
         gameTileRepository.saveAll(tileEntities);
 
         return CreateGameResponse.builder()
@@ -126,7 +126,7 @@ public class GameServiceImpl implements GameService {
         gameTileRepository.deleteAll(existingGame.getTiles());
         existingGame.getTiles().clear();
 
-        List<GameTileEntity> newTiles = createTileEntities(existingGame, request.getTiles());
+        List<GameTileEntity> newTiles = GameDataConverter.createTileEntities(existingGame, request.getTiles());
         existingGame.getTiles().addAll(newTiles);
 
         gameRepository.save(existingGame);
@@ -195,16 +195,4 @@ public class GameServiceImpl implements GameService {
         }
     }
 
-    // Creates GameTileEntity objects from GameTileDTO list
-    private List<GameTileEntity> createTileEntities(GameEntity game, List<GameTileDTO> tileDTOs) {
-        return tileDTOs.stream()
-                .sorted(Comparator.comparingInt(GameTileDTO::getPosition))
-                .map(tileDTO -> GameTileEntity.builder()
-                        .game(game)
-                        .position(tileDTO.getPosition())
-                        .actionType(tileDTO.getActionType())
-                        .actionValue(tileDTO.getActionValue())
-                        .build())
-                .collect(Collectors.toList());
-    }
 }

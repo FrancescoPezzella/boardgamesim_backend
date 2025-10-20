@@ -5,6 +5,7 @@ import com.bgs.board_game_api.domain.gameDTO.GameTileDTO;
 import com.bgs.board_game_api.persistence.entity.GameEntity;
 import com.bgs.board_game_api.persistence.entity.GameTileEntity;
 
+import java.util.Comparator;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -34,5 +35,17 @@ final class GameDataConverter {
                                 .actionType(tileEntity.getActionType())
                                 .actionValue(tileEntity.getActionValue())
                                 .build();
+        }
+
+        public static List<GameTileEntity> createTileEntities(GameEntity game, List<GameTileDTO> tileDTOs) {
+                return tileDTOs.stream()
+                                .sorted(Comparator.comparingInt(GameTileDTO::getPosition))
+                                .map(tileDTO -> GameTileEntity.builder()
+                                                .game(game)
+                                                .position(tileDTO.getPosition())
+                                                .actionType(tileDTO.getActionType())
+                                                .actionValue(tileDTO.getActionValue())
+                                                .build())
+                                .collect(Collectors.toList());
         }
 }

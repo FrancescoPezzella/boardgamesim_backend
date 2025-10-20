@@ -99,13 +99,12 @@ public class GameSessionServiceImpl implements GameSessionService {
 
         GameSessionEntity savedSession = sessionRepository.save(session);
 
-        // Host automatically joins as first player (playerOrder will be set by host
-        // later)
+        // Host automatically joins the session
         GameSessionPlayerEntity hostPlayer = GameSessionPlayerEntity.builder()
                 .session(savedSession)
                 .user(currentUser)
-                .currentTilePosition(0) // Default starting position
-                .playerOrder(null) // Host will assign order later
+                .currentTilePosition(0)
+                .playerOrder(null) // Order will be assigned later
                 .build();
 
         playerRepository.save(hostPlayer);
@@ -153,8 +152,8 @@ public class GameSessionServiceImpl implements GameSessionService {
         GameSessionPlayerEntity player = GameSessionPlayerEntity.builder()
                 .session(session)
                 .user(currentUser)
-                .currentTilePosition(0) // Default starting position
-                .playerOrder(null) // Host will assign order
+                .currentTilePosition(0)
+                .playerOrder(null)
                 .build();
 
         playerRepository.save(player);

@@ -3,13 +3,16 @@ package com.bgs.board_game_api.business.game;
 import com.bgs.board_game_api.domain.gameDTO.*;
 import com.bgs.board_game_api.common.enums.TileActionType;
 import com.bgs.board_game_api.common.enums.WinConditionType;
+import com.bgs.board_game_api.common.enums.GameStatus;
 import com.bgs.board_game_api.common.exception.ForbiddenException;
 import com.bgs.board_game_api.common.exception.GameNotFoundException;
 import com.bgs.board_game_api.persistence.GameRepository;
 import com.bgs.board_game_api.persistence.GameTileRepository;
+import com.bgs.board_game_api.persistence.GameSessionRepository;
 import com.bgs.board_game_api.persistence.UserRepository;
 import com.bgs.board_game_api.persistence.entity.GameEntity;
 import com.bgs.board_game_api.persistence.entity.GameTileEntity;
+import com.bgs.board_game_api.persistence.entity.GameSessionEntity;
 import com.bgs.board_game_api.persistence.entity.UserEntity;
 import com.bgs.board_game_api.business.user.LoginRateLimiter;
 import lombok.AllArgsConstructor;
@@ -18,6 +21,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Comparator;
 import java.util.List;
+import java.util.Arrays;
 import java.util.stream.Collectors;
 
 @Service
@@ -25,6 +29,7 @@ import java.util.stream.Collectors;
 public class GameServiceImpl implements GameService {
     private final GameRepository gameRepository;
     private final GameTileRepository gameTileRepository;
+    private final GameSessionRepository gameSessionRepository;
     private final UserRepository userRepository;
 
     @Override
@@ -97,6 +102,17 @@ public class GameServiceImpl implements GameService {
         // Verify ownership
         if (!existingGame.getCreator().getId().equals(currentUser.getId())) {
             throw new ForbiddenException("You do not have permission to edit this game");
+        }
+
+        // Check if there are any active sessions for this game
+        List<GameSessionEntity> activeSessions = gameSessionRepository
+                .findByGame_IdAndStatusIn(request.getId(),
+                        Arrays.asList(GameStatus.NOT_STARTED, GameStatus.IN_PROGRESS));
+
+        if (!activeSessions.isEmpty()) {
+            throw new IllegalStateException(
+                    "Cannot update game while active game sessions exist. " +
+                            "Please wait for all active sessions to finish before updating the game.");
         }
 
         // Validate tiles

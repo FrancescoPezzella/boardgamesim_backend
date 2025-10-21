@@ -28,5 +28,5 @@ public class UpdateGameRequest {
 
     @NotNull(message = "Tiles are required")
     @Valid
-    private List<GameTileDTO> tiles;
+    private List<GameTileRequest> tiles;
 }

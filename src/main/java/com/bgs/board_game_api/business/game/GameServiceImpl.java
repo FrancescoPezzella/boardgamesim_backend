@@ -164,7 +164,7 @@ public class GameServiceImpl implements GameService {
     }
 
     // Validates tile positions and teleport targets
-    private void validateTiles(List<GameTileDTO> tiles) {
+    private void validateTiles(List<GameTileRequest> tiles) {
         if (tiles == null || tiles.isEmpty()) {
             throw new IllegalArgumentException("Game must have at least one tile");
         }
@@ -173,19 +173,19 @@ public class GameServiceImpl implements GameService {
 
         // Validate positions are sequential starting from 0
         // Sort tiles by position first, then validate
-        List<GameTileDTO> sortedTiles = tiles.stream()
-                .sorted(Comparator.comparingInt(GameTileDTO::getPosition))
+        List<GameTileRequest> sortedTiles = tiles.stream()
+                .sorted(Comparator.comparingInt(GameTileRequest::getPosition))
                 .toList();
 
         for (int i = 0; i < totalTiles; i++) {
-            GameTileDTO tile = sortedTiles.get(i);
+            GameTileRequest tile = sortedTiles.get(i);
             if (tile.getPosition() == null || tile.getPosition() != i) {
                 throw new IllegalArgumentException("Tile positions must be sequential starting from 0");
             }
         }
 
         // Validate teleport targets
-        for (GameTileDTO tile : tiles) {
+        for (GameTileRequest tile : tiles) {
             if (tile.getActionType() == TileActionType.TELEPORT) {
                 if (tile.getActionValue() == null || tile.getActionValue() < 0 || tile.getActionValue() >= totalTiles) {
                     throw new IllegalArgumentException(

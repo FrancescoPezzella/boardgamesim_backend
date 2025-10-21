@@ -27,5 +27,5 @@ public class CreateGameRequest {
     @NotNull(message = "Tiles list is required")
     @Size(min = 5, message = "Game must have at least 5 tiles")
     @Valid
-    private List<GameTileDTO> tiles;
+    private List<GameTileRequest> tiles;
 }

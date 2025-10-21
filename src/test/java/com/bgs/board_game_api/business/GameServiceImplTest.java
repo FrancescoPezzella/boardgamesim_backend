@@ -56,7 +56,7 @@ class GameServiceImplTest {
 
         private GameEntity testGame;
         private UserEntity testUser;
-        private List<GameTileDTO> testTiles;
+        private List<GameTileRequest> testTiles;
 
         @BeforeEach
         void setUp() {
@@ -77,23 +77,23 @@ class GameServiceImplTest {
                                 .build();
 
                 testTiles = Arrays.asList(
-                                GameTileDTO.builder()
+                                GameTileRequest.builder()
                                                 .position(0)
                                                 .actionType(TileActionType.DEFAULT)
                                                 .build(),
-                                GameTileDTO.builder()
+                                GameTileRequest.builder()
                                                 .position(1)
                                                 .actionType(TileActionType.DEFAULT)
                                                 .build(),
-                                GameTileDTO.builder()
+                                GameTileRequest.builder()
                                                 .position(2)
                                                 .actionType(TileActionType.DEFAULT)
                                                 .build(),
-                                GameTileDTO.builder()
+                                GameTileRequest.builder()
                                                 .position(3)
                                                 .actionType(TileActionType.DEFAULT)
                                                 .build(),
-                                GameTileDTO.builder()
+                                GameTileRequest.builder()
                                                 .position(4)
                                                 .actionType(TileActionType.DEFAULT)
                                                 .build());

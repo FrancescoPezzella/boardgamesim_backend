@@ -1,7 +1,7 @@
 package com.bgs.board_game_api.business.game;
 
 import com.bgs.board_game_api.domain.gameDTO.GameData;
-import com.bgs.board_game_api.domain.gameDTO.GameTileDTO;
+import com.bgs.board_game_api.domain.gameDTO.GameTileRequest;
 import com.bgs.board_game_api.persistence.entity.GameEntity;
 import com.bgs.board_game_api.persistence.entity.GameTileEntity;
 
@@ -14,7 +14,7 @@ final class GameDataConverter {
         }
 
         public static GameData convert(GameEntity entity) {
-                List<GameTileDTO> tiles = entity.getTiles() != null
+                List<GameTileRequest> tiles = entity.getTiles() != null
                                 ? entity.getTiles().stream()
                                                 .map(GameDataConverter::convertTile)
                                                 .collect(Collectors.toList())
@@ -29,17 +29,17 @@ final class GameDataConverter {
                                 .build();
         }
 
-        public static GameTileDTO convertTile(GameTileEntity tileEntity) {
-                return GameTileDTO.builder()
+        public static GameTileRequest convertTile(GameTileEntity tileEntity) {
+                return GameTileRequest.builder()
                                 .position(tileEntity.getPosition())
                                 .actionType(tileEntity.getActionType())
                                 .actionValue(tileEntity.getActionValue())
                                 .build();
         }
 
-        public static List<GameTileEntity> createTileEntities(GameEntity game, List<GameTileDTO> tileDTOs) {
+        public static List<GameTileEntity> createTileEntities(GameEntity game, List<GameTileRequest> tileDTOs) {
                 return tileDTOs.stream()
-                                .sorted(Comparator.comparingInt(GameTileDTO::getPosition))
+                                .sorted(Comparator.comparingInt(GameTileRequest::getPosition))
                                 .map(tileDTO -> GameTileEntity.builder()
                                                 .game(game)
                                                 .position(tileDTO.getPosition())

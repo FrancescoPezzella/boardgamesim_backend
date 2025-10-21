@@ -16,5 +16,5 @@ public class GameData {
     private String gameName;
     private String gameDescription;
     private Long creatorId;
-    private List<GameTileDTO> tiles;
+    private List<GameTileRequest> tiles;
 }

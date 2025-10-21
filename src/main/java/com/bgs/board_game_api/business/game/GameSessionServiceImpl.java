@@ -16,8 +16,11 @@ import com.bgs.board_game_api.persistence.entity.UserEntity;
 import lombok.AllArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceContext;
 
 import java.time.LocalDateTime;
+import java.util.Collections;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -28,6 +31,9 @@ public class GameSessionServiceImpl implements GameSessionService {
     private final GameSessionPlayerRepository playerRepository;
     private final GameRepository gameRepository;
     private final UserRepository userRepository;
+
+    @PersistenceContext
+    private EntityManager entityManager;
 
     @Override
     public List<SessionData> getAvailableSessions(Long gameId) {
@@ -158,6 +164,11 @@ public class GameSessionServiceImpl implements GameSessionService {
 
         playerRepository.save(player);
 
+        // Move this into another helper method?
+        List<GameSessionPlayerEntity> players = playerRepository.findBySession_Id(sessionId);
+        //  Clear all existing player orders when someone joins/leaves
+        clearAllTurnOrders(sessionId, players);
+
         return JoinSessionResponse.builder()
                 .sessionId(sessionId)
                 .currentPlayerCount((int) (currentPlayerCount + 1))
@@ -187,11 +198,17 @@ public class GameSessionServiceImpl implements GameSessionService {
 
         // Remove player from session
         playerRepository.delete(player);
+
+        // Move this into another helper method?
+        List<GameSessionPlayerEntity> players = playerRepository.findBySession_Id(sessionId);
+        //  Clear all existing player orders when someone joins/leaves
+        clearAllTurnOrders(sessionId, players);
+
     }
 
     @Override
     @Transactional
-    public void setPlayerOrder(long sessionId, long userId, int playerOrder) {
+    public void randomizeTurnOrder(long sessionId) {
         String currentUserEmail = LoginRateLimiter.getCurrentUserEmail();
         UserEntity currentUser = userRepository.findByEmail(currentUserEmail)
                 .orElseThrow(() -> new IllegalStateException("Authenticated user not found in database"));
@@ -199,41 +216,37 @@ public class GameSessionServiceImpl implements GameSessionService {
         GameSessionEntity session = sessionRepository.findById(sessionId)
                 .orElseThrow(() -> new IllegalArgumentException("Session not found with id: " + sessionId));
 
-        // Only host can set player order
+        // Only host can randomize turn order
         if (!session.getHost().getId().equals(currentUser.getId())) {
-            throw new ForbiddenException("Only the host can set player order");
+            throw new ForbiddenException("Only the host can randomize turn order");
         }
 
         // Session must not be started
         if (session.getStatus() != GameStatus.NOT_STARTED) {
-            throw new IllegalStateException("Cannot change player order after session has started");
+            throw new IllegalStateException("Cannot randomize turn order after session has started");
         }
 
-        // Find the player
-        GameSessionPlayerEntity player = playerRepository.findBySession_IdAndUser_Id(sessionId, userId)
-                .orElseThrow(() -> new IllegalArgumentException("User is not in this session"));
+        // Get all players in the session
+        List<GameSessionPlayerEntity> players = playerRepository.findBySession_Id(sessionId);
 
-        // Validate player order
-        if (playerOrder < 1) {
-            throw new IllegalArgumentException("Player order must be at least 1");
+        if (players.isEmpty()) {
+            throw new IllegalStateException("No players found in session");
         }
 
-        long playerCount = playerRepository.countBySession_Id(sessionId);
-        if (playerOrder > playerCount) {
-            throw new IllegalArgumentException("Player order cannot exceed number of players");
+        // Step 1: Clear all existing player orders to avoid constraint violations
+        // This step was moved into a helper class to let it be reused
+        clearAllTurnOrders(sessionId, players);
+
+        // Step 2: Shuffle the players list to randomize order
+        Collections.shuffle(players);
+
+        // Step 3: Assign turn orders starting from 1
+        for (int i = 0; i < players.size(); i++) {
+            players.get(i).setPlayerOrder(i + 1);
         }
 
-        // Check if order is already taken
-        playerRepository.findBySession_IdOrderByPlayerOrderAsc(sessionId).stream()
-                .filter(p -> !p.getId().equals(player.getId()))
-                .filter(p -> p.getPlayerOrder() != null && p.getPlayerOrder().equals(playerOrder))
-                .findFirst()
-                .ifPresent(p -> {
-                    throw new IllegalArgumentException("Player order " + playerOrder + " is already assigned");
-                });
-
-        player.setPlayerOrder(playerOrder);
-        playerRepository.save(player);
+        // Step 4: Save all players with their new orders in one batch operation
+        playerRepository.saveAll(players);
     }
 
     @Override
@@ -285,5 +298,16 @@ public class GameSessionServiceImpl implements GameSessionService {
         session.setCurrentTurnUser(firstPlayer.getUser());
 
         sessionRepository.save(session);
+    }
+
+    @Override
+    @Transactional
+    public void clearAllTurnOrders(long sessionId, List<GameSessionPlayerEntity> players) {
+        for (GameSessionPlayerEntity player : players) {
+            player.setPlayerOrder(null);
+            playerRepository.save(player);
+        }
+        // Force Hibernate to execute all pending updates immediately
+        entityManager.flush();
     }
 }

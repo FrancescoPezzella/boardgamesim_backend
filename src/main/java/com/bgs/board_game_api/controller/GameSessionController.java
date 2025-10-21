@@ -53,12 +53,9 @@ public class GameSessionController {
         return ResponseEntity.noContent().build();
     }
 
-    @PutMapping("/{id}/player-order")
-    public ResponseEntity<Void> setPlayerOrder(
-            @PathVariable long id,
-            @RequestParam long userId,
-            @RequestParam int playerOrder) {
-        sessionService.setPlayerOrder(id, userId, playerOrder);
+    @PutMapping("/{id}/randomize-turn-order")
+    public ResponseEntity<Void> randomizeTurnOrder(@PathVariable long id) {
+        sessionService.randomizeTurnOrder(id);
         return ResponseEntity.noContent().build();
     }
 

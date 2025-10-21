@@ -7,9 +7,12 @@ import com.bgs.board_game_api.common.exception.ForbiddenException;
 import com.bgs.board_game_api.common.exception.GameNotFoundException;
 import com.bgs.board_game_api.persistence.GameRepository;
 import com.bgs.board_game_api.persistence.GameTileRepository;
+import com.bgs.board_game_api.persistence.GameSessionRepository;
 import com.bgs.board_game_api.persistence.UserRepository;
 import com.bgs.board_game_api.persistence.entity.GameEntity;
+import com.bgs.board_game_api.persistence.entity.GameSessionEntity;
 import com.bgs.board_game_api.persistence.entity.UserEntity;
+import com.bgs.board_game_api.common.enums.GameStatus;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -37,6 +40,8 @@ class GameServiceImplTest {
         private GameRepository gameRepository;
         @Mock
         private GameTileRepository gameTileRepository;
+        @Mock
+        private GameSessionRepository gameSessionRepository;
         @Mock
         private UserRepository userRepository;
         @Mock
@@ -216,6 +221,7 @@ class GameServiceImplTest {
                 when(userDetails.getUsername()).thenReturn("test@example.com");
                 when(userRepository.findByEmail("test@example.com")).thenReturn(Optional.of(testUser));
                 when(gameRepository.findById(1L)).thenReturn(Optional.of(testGame));
+                when(gameSessionRepository.findByGame_IdAndStatusIn(any(), any())).thenReturn(new ArrayList<>());
                 when(gameRepository.save(any(GameEntity.class))).thenReturn(testGame);
 
                 // When
@@ -289,6 +295,7 @@ class GameServiceImplTest {
                 when(userDetails.getUsername()).thenReturn("test@example.com");
                 when(userRepository.findByEmail("test@example.com")).thenReturn(Optional.of(testUser));
                 when(gameRepository.findById(gameId)).thenReturn(Optional.of(testGame));
+                when(gameSessionRepository.findByGame_IdAndStatusIn(any(), any())).thenReturn(new ArrayList<>());
 
                 // When
                 gameService.deleteGame(gameId);
@@ -318,5 +325,68 @@ class GameServiceImplTest {
 
                 // When & Then
                 assertThrows(ForbiddenException.class, () -> gameService.deleteGame(gameId));
+        }
+
+        @Test
+        void deleteGame_WithActiveSessions_ShouldThrowException() {
+                // Given
+                long gameId = 1L;
+
+                // Create a mock active session
+                GameSessionEntity activeSession = GameSessionEntity.builder()
+                                .id(1L)
+                                .sessionName("Active Session")
+                                .status(GameStatus.NOT_STARTED)
+                                .build();
+
+                SecurityContextHolder.setContext(securityContext);
+                when(securityContext.getAuthentication()).thenReturn(authentication);
+                when(authentication.isAuthenticated()).thenReturn(true);
+                when(authentication.getPrincipal()).thenReturn(userDetails);
+                when(userDetails.getUsername()).thenReturn("test@example.com");
+                when(userRepository.findByEmail("test@example.com")).thenReturn(Optional.of(testUser));
+                when(gameRepository.findById(gameId)).thenReturn(Optional.of(testGame));
+                when(gameSessionRepository.findByGame_IdAndStatusIn(any(), any()))
+                                .thenReturn(Arrays.asList(activeSession));
+
+                // When & Then
+                IllegalStateException exception = assertThrows(IllegalStateException.class,
+                                () -> gameService.deleteGame(gameId));
+
+                assertTrue(exception.getMessage().contains("Cannot delete game while active game sessions exist"));
+        }
+
+        @Test
+        void updateGame_WithActiveSessions_ShouldThrowException() {
+                // Given
+                UpdateGameRequest request = UpdateGameRequest.builder()
+                                .id(1L)
+                                .gameName("Updated Game")
+                                .gameDescription("Updated description")
+                                .tiles(testTiles)
+                                .build();
+
+                // Create a mock active session
+                GameSessionEntity activeSession = GameSessionEntity.builder()
+                                .id(1L)
+                                .sessionName("Active Session")
+                                .status(GameStatus.IN_PROGRESS)
+                                .build();
+
+                SecurityContextHolder.setContext(securityContext);
+                when(securityContext.getAuthentication()).thenReturn(authentication);
+                when(authentication.isAuthenticated()).thenReturn(true);
+                when(authentication.getPrincipal()).thenReturn(userDetails);
+                when(userDetails.getUsername()).thenReturn("test@example.com");
+                when(userRepository.findByEmail("test@example.com")).thenReturn(Optional.of(testUser));
+                when(gameRepository.findById(1L)).thenReturn(Optional.of(testGame));
+                when(gameSessionRepository.findByGame_IdAndStatusIn(any(), any()))
+                                .thenReturn(Arrays.asList(activeSession));
+
+                // When & Then
+                IllegalStateException exception = assertThrows(IllegalStateException.class,
+                                () -> gameService.updateGame(request));
+
+                assertTrue(exception.getMessage().contains("Cannot update game while active game sessions exist"));
         }
 }

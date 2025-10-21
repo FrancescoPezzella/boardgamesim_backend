@@ -21,6 +21,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UserDetails;
+import jakarta.persistence.EntityManager;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -42,6 +43,8 @@ class GameSessionServiceImplTest {
     private GameRepository gameRepository;
     @Mock
     private UserRepository userRepository;
+    @Mock
+    private EntityManager entityManager;
     @Mock
     private SecurityContext securityContext;
     @Mock
@@ -462,96 +465,6 @@ class GameSessionServiceImplTest {
 
         // When & Then
         assertThrows(IllegalStateException.class, () -> sessionService.leaveSession(1L));
-    }
-
-    // SET PLAYER ORDER TESTS
-
-    @Test
-    void setPlayerOrder_AsHost_ShouldSetOrder() {
-        // Given
-        SecurityContextHolder.setContext(securityContext);
-        when(securityContext.getAuthentication()).thenReturn(authentication);
-        when(authentication.isAuthenticated()).thenReturn(true);
-        when(authentication.getPrincipal()).thenReturn(userDetails);
-        when(userDetails.getUsername()).thenReturn("host@test.com");
-        when(userRepository.findByEmail("host@test.com")).thenReturn(Optional.of(hostUser));
-        when(sessionRepository.findById(1L)).thenReturn(Optional.of(testSession));
-        when(playerRepository.findBySession_IdAndUser_Id(1L, 2L)).thenReturn(Optional.of(testPlayer2));
-        when(playerRepository.countBySession_Id(1L)).thenReturn(2L);
-        when(playerRepository.findBySession_IdOrderByPlayerOrderAsc(1L))
-                .thenReturn(Arrays.asList(hostPlayer, testPlayer2));
-        when(playerRepository.save(any(GameSessionPlayerEntity.class))).thenReturn(testPlayer2);
-
-        // When
-        sessionService.setPlayerOrder(1L, 2L, 2);
-
-        // Then
-        verify(playerRepository).save(testPlayer2);
-    }
-
-    @Test
-    void setPlayerOrder_AsNonHost_ShouldThrowForbiddenException() {
-        // Given
-        SecurityContextHolder.setContext(securityContext);
-        when(securityContext.getAuthentication()).thenReturn(authentication);
-        when(authentication.isAuthenticated()).thenReturn(true);
-        when(authentication.getPrincipal()).thenReturn(userDetails);
-        when(userDetails.getUsername()).thenReturn("player2@test.com");
-        when(userRepository.findByEmail("player2@test.com")).thenReturn(Optional.of(player2));
-        when(sessionRepository.findById(1L)).thenReturn(Optional.of(testSession));
-
-        // When & Then
-        assertThrows(ForbiddenException.class, () -> sessionService.setPlayerOrder(1L, 2L, 1));
-    }
-
-    @Test
-    void setPlayerOrder_AfterSessionStarted_ShouldThrowException() {
-        // Given
-        testSession.setStatus(GameStatus.IN_PROGRESS);
-
-        SecurityContextHolder.setContext(securityContext);
-        when(securityContext.getAuthentication()).thenReturn(authentication);
-        when(authentication.isAuthenticated()).thenReturn(true);
-        when(authentication.getPrincipal()).thenReturn(userDetails);
-        when(userDetails.getUsername()).thenReturn("host@test.com");
-        when(userRepository.findByEmail("host@test.com")).thenReturn(Optional.of(hostUser));
-        when(sessionRepository.findById(1L)).thenReturn(Optional.of(testSession));
-
-        // When & Then
-        assertThrows(IllegalStateException.class, () -> sessionService.setPlayerOrder(1L, 2L, 1));
-    }
-
-    @Test
-    void setPlayerOrder_WithInvalidOrder_ShouldThrowException() {
-        // Given
-        SecurityContextHolder.setContext(securityContext);
-        when(securityContext.getAuthentication()).thenReturn(authentication);
-        when(authentication.isAuthenticated()).thenReturn(true);
-        when(authentication.getPrincipal()).thenReturn(userDetails);
-        when(userDetails.getUsername()).thenReturn("host@test.com");
-        when(userRepository.findByEmail("host@test.com")).thenReturn(Optional.of(hostUser));
-        when(sessionRepository.findById(1L)).thenReturn(Optional.of(testSession));
-        when(playerRepository.findBySession_IdAndUser_Id(1L, 2L)).thenReturn(Optional.of(testPlayer2));
-
-        // When & Then - Order less than 1
-        assertThrows(IllegalArgumentException.class, () -> sessionService.setPlayerOrder(1L, 2L, 0));
-    }
-
-    @Test
-    void setPlayerOrder_WithOrderExceedingPlayerCount_ShouldThrowException() {
-        // Given
-        SecurityContextHolder.setContext(securityContext);
-        when(securityContext.getAuthentication()).thenReturn(authentication);
-        when(authentication.isAuthenticated()).thenReturn(true);
-        when(authentication.getPrincipal()).thenReturn(userDetails);
-        when(userDetails.getUsername()).thenReturn("host@test.com");
-        when(userRepository.findByEmail("host@test.com")).thenReturn(Optional.of(hostUser));
-        when(sessionRepository.findById(1L)).thenReturn(Optional.of(testSession));
-        when(playerRepository.findBySession_IdAndUser_Id(1L, 2L)).thenReturn(Optional.of(testPlayer2));
-        when(playerRepository.countBySession_Id(1L)).thenReturn(2L);
-
-        // When & Then - Order 5 when only 2 players
-        assertThrows(IllegalArgumentException.class, () -> sessionService.setPlayerOrder(1L, 2L, 5));
     }
 
     // START SESSION TESTS

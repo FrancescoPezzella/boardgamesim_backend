@@ -1,6 +1,7 @@
 package com.bgs.board_game_api.business.game;
 
 import com.bgs.board_game_api.domain.sessionDTO.*;
+import com.bgs.board_game_api.persistence.entity.GameSessionPlayerEntity;
 
 import java.util.List;
 
@@ -24,9 +25,13 @@ public interface GameSessionService {
     // Leave session - removes current user, deletes session if host leaves
     void leaveSession(long sessionId);
 
-    // Set player order (host only) - assigns turn order to a player in the lobby
-    void setPlayerOrder(long sessionId, long userId, int playerOrder);
+    // Randomize turn order (host only)
+    void randomizeTurnOrder(long sessionId);
 
     // Start session (host only)
     void startSession(long sessionId);
+
+    // Helper method(s)
+    // Clear all turn orders (when someone joins, leaves or when randomizing)
+    void clearAllTurnOrders(long sessionId, List<GameSessionPlayerEntity> players);
 }

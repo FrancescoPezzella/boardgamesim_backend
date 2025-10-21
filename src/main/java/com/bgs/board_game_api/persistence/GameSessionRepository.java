@@ -20,4 +20,7 @@ public interface GameSessionRepository extends JpaRepository<GameSessionEntity, 
 
     // Find available sessions (not started) for a specific game
     List<GameSessionEntity> findByGame_IdAndStatus(Long gameId, GameStatus status);
+
+    // Find active sessions for a specific game (NOT_STARTED or IN_PROGRESS)
+    List<GameSessionEntity> findByGame_IdAndStatusIn(Long gameId, List<GameStatus> statuses);
 }

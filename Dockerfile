@@ -1,9 +1,10 @@
+# syntax=docker/dockerfile:1
+
 # Build stage
 FROM openjdk:21-jdk-slim AS builder
 WORKDIR /app
 COPY pom.xml .
 COPY mvnw .
-COPY mvnw.cmd .
 COPY .mvn .mvn
 COPY src src
 

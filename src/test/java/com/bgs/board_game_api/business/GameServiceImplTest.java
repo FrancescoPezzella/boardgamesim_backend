@@ -9,9 +9,7 @@ import com.bgs.board_game_api.persistence.GameRepository;
 import com.bgs.board_game_api.persistence.GameTileRepository;
 import com.bgs.board_game_api.persistence.GameSessionRepository;
 import com.bgs.board_game_api.persistence.UserRepository;
-import com.bgs.board_game_api.persistence.entity.GameEntity;
-import com.bgs.board_game_api.persistence.entity.GameSessionEntity;
-import com.bgs.board_game_api.persistence.entity.UserEntity;
+import com.bgs.board_game_api.persistence.entity.*;
 import com.bgs.board_game_api.common.enums.GameStatus;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -25,10 +23,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UserDetails;
 
 import java.time.LocalDateTime;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.List;
-import java.util.Optional;
+import java.util.*;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
@@ -37,13 +32,13 @@ import static org.mockito.Mockito.*;
 class GameServiceImplTest {
 
         @Mock
+        private UserRepository userRepository;
+        @Mock
         private GameRepository gameRepository;
         @Mock
         private GameTileRepository gameTileRepository;
         @Mock
         private GameSessionRepository gameSessionRepository;
-        @Mock
-        private UserRepository userRepository;
         @Mock
         private SecurityContext securityContext;
         @Mock
@@ -102,7 +97,7 @@ class GameServiceImplTest {
         @Test
         void createGame_ShouldCreateGame() {
                 // Given
-                CreateGameRequest request = CreateGameRequest.builder()
+                GameRequest request = GameRequest.builder()
                                 .gameName("Test Game")
                                 .gameDescription("A test game")
                                 .tiles(testTiles)
@@ -131,7 +126,7 @@ class GameServiceImplTest {
         @Test
         void createGame_WithNonExistentAuthenticatedUser_ShouldThrowException() {
                 // Given
-                CreateGameRequest request = CreateGameRequest.builder()
+                GameRequest request = GameRequest.builder()
                                 .gameName("Test Game")
                                 .gameDescription("A test game")
                                 .tiles(testTiles)
@@ -207,8 +202,8 @@ class GameServiceImplTest {
         @Test
         void updateGame_ShouldUpdateGame() {
                 // Given
-                UpdateGameRequest request = UpdateGameRequest.builder()
-                                .id(1L)
+                long gameId = 1L;
+                GameRequest request = GameRequest.builder()
                                 .gameName("Updated Game")
                                 .gameDescription("Updated description")
                                 .tiles(testTiles)
@@ -225,7 +220,7 @@ class GameServiceImplTest {
                 when(gameRepository.save(any(GameEntity.class))).thenReturn(testGame);
 
                 // When
-                gameService.updateGame(request);
+                gameService.updateGame(gameId, request);
 
                 // Then
                 verify(gameRepository).findById(1L);
@@ -236,8 +231,8 @@ class GameServiceImplTest {
         @Test
         void updateGame_WithNonExistentGame_ShouldThrowException() {
                 // Given
-                UpdateGameRequest request = UpdateGameRequest.builder()
-                                .id(999L)
+                long gameId = 999L;
+                GameRequest request = GameRequest.builder()
                                 .gameName("Updated Game")
                                 .gameDescription("Updated description")
                                 .tiles(testTiles)
@@ -252,14 +247,14 @@ class GameServiceImplTest {
                 when(gameRepository.findById(999L)).thenReturn(Optional.empty());
 
                 // When & Then
-                assertThrows(GameNotFoundException.class, () -> gameService.updateGame(request));
+                assertThrows(GameNotFoundException.class, () -> gameService.updateGame(gameId, request));
         }
 
         @Test
         void updateGame_WithUnauthorizedUser_ShouldThrowForbiddenException() {
                 // Given
-                UpdateGameRequest request = UpdateGameRequest.builder()
-                                .id(1L)
+                long gameId = 1L;
+                GameRequest request = GameRequest.builder()
                                 .gameName("Updated Game")
                                 .gameDescription("Updated description")
                                 .tiles(testTiles)
@@ -280,7 +275,7 @@ class GameServiceImplTest {
                 when(gameRepository.findById(1L)).thenReturn(Optional.of(testGame));
 
                 // When & Then
-                assertThrows(ForbiddenException.class, () -> gameService.updateGame(request));
+                assertThrows(ForbiddenException.class, () -> gameService.updateGame(gameId, request));
         }
 
         @Test
@@ -347,7 +342,7 @@ class GameServiceImplTest {
                 when(userRepository.findByEmail("test@example.com")).thenReturn(Optional.of(testUser));
                 when(gameRepository.findById(gameId)).thenReturn(Optional.of(testGame));
                 when(gameSessionRepository.findByGame_IdAndStatusIn(any(), any()))
-                                .thenReturn(Arrays.asList(activeSession));
+                                .thenReturn(Collections.singletonList(activeSession));
 
                 // When & Then
                 IllegalStateException exception = assertThrows(IllegalStateException.class,
@@ -359,8 +354,8 @@ class GameServiceImplTest {
         @Test
         void updateGame_WithActiveSessions_ShouldThrowException() {
                 // Given
-                UpdateGameRequest request = UpdateGameRequest.builder()
-                                .id(1L)
+                long gameId = 1L;
+                GameRequest request = GameRequest.builder()
                                 .gameName("Updated Game")
                                 .gameDescription("Updated description")
                                 .tiles(testTiles)
@@ -381,11 +376,11 @@ class GameServiceImplTest {
                 when(userRepository.findByEmail("test@example.com")).thenReturn(Optional.of(testUser));
                 when(gameRepository.findById(1L)).thenReturn(Optional.of(testGame));
                 when(gameSessionRepository.findByGame_IdAndStatusIn(any(), any()))
-                                .thenReturn(Arrays.asList(activeSession));
+                                .thenReturn(Collections.singletonList(activeSession));
 
                 // When & Then
                 IllegalStateException exception = assertThrows(IllegalStateException.class,
-                                () -> gameService.updateGame(request));
+                                () -> gameService.updateGame(gameId, request));
 
                 assertTrue(exception.getMessage().contains("Cannot update game while active game sessions exist"));
         }

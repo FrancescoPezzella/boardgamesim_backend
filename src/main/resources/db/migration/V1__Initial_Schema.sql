@@ -19,6 +19,7 @@ CREATE TABLE games (
     description TEXT,
     creator_id BIGINT NOT NULL,
     win_condition_type VARCHAR(50) NOT NULL DEFAULT 'REACH_END',
+    dice_type VARCHAR(25) NOT NULL DEFAULT 'D6',
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (creator_id) REFERENCES users(id) ON DELETE CASCADE,
     INDEX idx_creator (creator_id),
@@ -55,8 +56,6 @@ CREATE TABLE game_sessions (
     host_user_id BIGINT NOT NULL,
     session_name VARCHAR(100) NOT NULL,
     status VARCHAR(50) NOT NULL DEFAULT 'NOT_STARTED',
-    current_turn_user_id BIGINT NULL,
-    turn_number INT NOT NULL DEFAULT 0,
     min_players INT NOT NULL,
     max_players INT NOT NULL,
     winner_user_id BIGINT NULL,
@@ -73,10 +72,6 @@ CREATE TABLE game_sessions (
         FOREIGN KEY (host_user_id) REFERENCES users(id)
         ON DELETE CASCADE,
 
-    CONSTRAINT fk_game_sessions_current_turn_user_id
-        FOREIGN KEY (current_turn_user_id) REFERENCES users(id)
-        ON DELETE SET NULL,
-
     CONSTRAINT fk_game_sessions_winner_user_id
         FOREIGN KEY (winner_user_id) REFERENCES users(id)
         ON DELETE SET NULL
@@ -86,7 +81,6 @@ CREATE TABLE game_sessions (
 CREATE INDEX idx_game_sessions_game_id ON game_sessions(game_id);
 CREATE INDEX idx_game_sessions_host_user_id ON game_sessions(host_user_id);
 CREATE INDEX idx_game_sessions_status ON game_sessions(status);
-CREATE INDEX idx_game_sessions_current_turn_user_id ON game_sessions(current_turn_user_id);
 CREATE INDEX idx_game_sessions_created_at ON game_sessions(created_at);
 
 -- Create game_session_players table
@@ -121,3 +115,33 @@ CREATE INDEX idx_game_session_players_session_id ON game_session_players(session
 CREATE INDEX idx_game_session_players_user_id ON game_session_players(user_id);
 CREATE INDEX idx_game_session_players_player_order ON game_session_players(player_order);
 CREATE INDEX idx_game_session_players_placement ON game_session_players(placement);
+
+-- Create game_states table
+CREATE TABLE game_states (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    session_id BIGINT NOT NULL,
+    current_turn_player_id BIGINT NULL,
+    current_turn_number INT NOT NULL DEFAULT 1,
+    game_phase VARCHAR(50) NULL,
+    pending_action_value INT NULL,
+    current_dice_roll INT NULL,
+    last_updated TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+
+    -- Foreign key constraints
+    CONSTRAINT fk_game_states_session_id
+        FOREIGN KEY (session_id) REFERENCES game_sessions(id)
+        ON DELETE CASCADE,
+
+    CONSTRAINT fk_game_states_current_turn_player_id
+        FOREIGN KEY (current_turn_player_id) REFERENCES game_session_players(id)
+        ON DELETE SET NULL,
+
+    -- Unique constraint: one game state per session
+    CONSTRAINT uk_game_states_session_id
+        UNIQUE (session_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Create indexes for game_states
+CREATE INDEX idx_game_states_session_id ON game_states(session_id);
+CREATE INDEX idx_game_states_current_turn_player_id ON game_states(current_turn_player_id);
+CREATE INDEX idx_game_states_game_phase ON game_states(game_phase);

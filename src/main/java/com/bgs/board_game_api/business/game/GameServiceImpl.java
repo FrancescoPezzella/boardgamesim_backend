@@ -1,20 +1,20 @@
 package com.bgs.board_game_api.business.game;
 
-import com.bgs.board_game_api.domain.gameDTO.*;
+import com.bgs.board_game_api.business.util.GetUserEmail;
+import com.bgs.board_game_api.common.enums.GameStatus;
 import com.bgs.board_game_api.common.enums.TileActionType;
 import com.bgs.board_game_api.common.enums.WinConditionType;
-import com.bgs.board_game_api.common.enums.GameStatus;
 import com.bgs.board_game_api.common.exception.ForbiddenException;
 import com.bgs.board_game_api.common.exception.GameNotFoundException;
+import com.bgs.board_game_api.domain.gameDTO.*;
 import com.bgs.board_game_api.persistence.GameRepository;
-import com.bgs.board_game_api.persistence.GameTileRepository;
 import com.bgs.board_game_api.persistence.GameSessionRepository;
+import com.bgs.board_game_api.persistence.GameTileRepository;
 import com.bgs.board_game_api.persistence.UserRepository;
 import com.bgs.board_game_api.persistence.entity.GameEntity;
-import com.bgs.board_game_api.persistence.entity.GameTileEntity;
 import com.bgs.board_game_api.persistence.entity.GameSessionEntity;
+import com.bgs.board_game_api.persistence.entity.GameTileEntity;
 import com.bgs.board_game_api.persistence.entity.UserEntity;
-import com.bgs.board_game_api.business.user.LoginRateLimiter;
 import lombok.AllArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -27,10 +27,10 @@ import java.util.stream.Collectors;
 @Service
 @AllArgsConstructor
 public class GameServiceImpl implements GameService {
+    private final UserRepository userRepository;
     private final GameRepository gameRepository;
     private final GameTileRepository gameTileRepository;
     private final GameSessionRepository gameSessionRepository;
-    private final UserRepository userRepository;
 
     @Override
     public GameData getGame(long gameId) {
@@ -54,9 +54,9 @@ public class GameServiceImpl implements GameService {
 
     @Override
     @Transactional
-    public CreateGameResponse createGame(CreateGameRequest request) {
+    public CreateGameResponse createGame(GameRequest request) {
         // Get current authenticated user
-        String currentUserEmail = LoginRateLimiter.getCurrentUserEmail();
+        String currentUserEmail = GetUserEmail.getCurrentUserEmail();
         UserEntity currentUser = userRepository.findByEmail(currentUserEmail)
                 .orElseThrow(() -> new IllegalStateException("Authenticated user not found in database"));
 
@@ -69,6 +69,7 @@ public class GameServiceImpl implements GameService {
                 .description(request.getGameDescription())
                 .creator(currentUser)
                 .winConditionType(WinConditionType.REACH_END) // Default win condition
+                .diceType(request.getDiceType())
                 .build();
 
         GameEntity savedGame = gameRepository.save(gameEntity);
@@ -89,15 +90,15 @@ public class GameServiceImpl implements GameService {
 
     @Override
     @Transactional
-    public void updateGame(UpdateGameRequest request) {
+    public void updateGame(long gameId, GameRequest request) {
         // Get current authenticated user
-        String currentUserEmail = LoginRateLimiter.getCurrentUserEmail();
+        String currentUserEmail = GetUserEmail.getCurrentUserEmail();
         UserEntity currentUser = userRepository.findByEmail(currentUserEmail)
                 .orElseThrow(() -> new IllegalStateException("Authenticated user not found in database"));
 
         // Load existing game
-        GameEntity existingGame = gameRepository.findById(request.getId())
-                .orElseThrow(() -> new GameNotFoundException(request.getId()));
+        GameEntity existingGame = gameRepository.findById(gameId)
+                .orElseThrow(() -> new GameNotFoundException(gameId));
 
         // Verify ownership
         if (!existingGame.getCreator().getId().equals(currentUser.getId())) {
@@ -106,7 +107,7 @@ public class GameServiceImpl implements GameService {
 
         // Check if there are any active sessions for this game
         List<GameSessionEntity> activeSessions = gameSessionRepository
-                .findByGame_IdAndStatusIn(request.getId(),
+                .findByGame_IdAndStatusIn(gameId,
                         Arrays.asList(GameStatus.NOT_STARTED, GameStatus.IN_PROGRESS));
 
         if (!activeSessions.isEmpty()) {
@@ -121,6 +122,7 @@ public class GameServiceImpl implements GameService {
         // Update game fields (but NOT creator)
         existingGame.setGameName(request.getGameName());
         existingGame.setDescription(request.getGameDescription());
+        existingGame.setDiceType(request.getDiceType());
 
         // Delete existing tiles and create new ones
         gameTileRepository.deleteAll(existingGame.getTiles());
@@ -136,7 +138,7 @@ public class GameServiceImpl implements GameService {
     @Transactional
     public void deleteGame(long gameId) {
         // Get current authenticated user
-        String currentUserEmail = LoginRateLimiter.getCurrentUserEmail();
+        String currentUserEmail = GetUserEmail.getCurrentUserEmail();
         UserEntity currentUser = userRepository.findByEmail(currentUserEmail)
                 .orElseThrow(() -> new IllegalStateException("Authenticated user not found in database"));
 

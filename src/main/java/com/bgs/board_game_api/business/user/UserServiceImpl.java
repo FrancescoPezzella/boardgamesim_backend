@@ -1,9 +1,10 @@
 package com.bgs.board_game_api.business.user;
 
-import com.bgs.board_game_api.domain.userDTO.*;
+import com.bgs.board_game_api.business.util.LoginRateLimiter;
 import com.bgs.board_game_api.common.exception.AuthenticationFailedException;
 import com.bgs.board_game_api.common.exception.UserAlreadyExistsException;
 import com.bgs.board_game_api.common.exception.UserNotFoundException;
+import com.bgs.board_game_api.domain.userDTO.*;
 import com.bgs.board_game_api.persistence.UserRepository;
 import com.bgs.board_game_api.persistence.entity.UserEntity;
 import com.bgs.board_game_api.common.security.JwtTokenProvider;
@@ -128,10 +129,11 @@ public class UserServiceImpl implements UserService, UserDetailsService {
                     .accessToken(accessToken)
                     .tokenType("Bearer")
                     .expiresIn(jwtTokenProvider.getTokenExpirationTime())
-                    .user(LogInResponse.UserInfo.builder()
+                    .user(UserData.builder()
                             .id(user.getId())
                             .email(user.getEmail())
                             .username(user.getUsername())
+                            .lastLogin(user.getLastLogin())
                             .build())
                     .build();
 

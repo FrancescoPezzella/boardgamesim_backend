@@ -30,10 +30,6 @@ final class GameSessionDataConverter {
                 .hostUserId(entity.getHost().getId())
                 .hostUsername(entity.getHost().getUsername())
                 .status(entity.getStatus())
-                .turnNumber(entity.getTurnNumber())
-                .currentTurnUserId(entity.getCurrentTurnUser() != null ? entity.getCurrentTurnUser().getId() : null)
-                .currentTurnUsername(
-                        entity.getCurrentTurnUser() != null ? entity.getCurrentTurnUser().getUsername() : null)
                 .minPlayers(entity.getMinPlayers())
                 .maxPlayers(entity.getMaxPlayers())
                 .currentPlayerCount(players.size())

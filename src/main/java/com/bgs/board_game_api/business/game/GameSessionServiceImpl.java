@@ -1,18 +1,15 @@
 package com.bgs.board_game_api.business.game;
 
-import com.bgs.board_game_api.business.user.LoginRateLimiter;
+import com.bgs.board_game_api.business.util.GetUserEmail;
 import com.bgs.board_game_api.common.enums.GameStatus;
 import com.bgs.board_game_api.common.exception.ForbiddenException;
 import com.bgs.board_game_api.common.exception.GameNotFoundException;
-import com.bgs.board_game_api.domain.sessionDTO.*;
-import com.bgs.board_game_api.persistence.GameRepository;
-import com.bgs.board_game_api.persistence.GameSessionPlayerRepository;
-import com.bgs.board_game_api.persistence.GameSessionRepository;
-import com.bgs.board_game_api.persistence.UserRepository;
-import com.bgs.board_game_api.persistence.entity.GameEntity;
-import com.bgs.board_game_api.persistence.entity.GameSessionEntity;
-import com.bgs.board_game_api.persistence.entity.GameSessionPlayerEntity;
-import com.bgs.board_game_api.persistence.entity.UserEntity;
+import com.bgs.board_game_api.domain.sessionDTO.CreateSessionRequest;
+import com.bgs.board_game_api.domain.sessionDTO.CreateSessionResponse;
+import com.bgs.board_game_api.domain.sessionDTO.JoinSessionResponse;
+import com.bgs.board_game_api.domain.sessionDTO.SessionData;
+import com.bgs.board_game_api.persistence.*;
+import com.bgs.board_game_api.persistence.entity.*;
 import lombok.AllArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -27,10 +24,11 @@ import java.util.stream.Collectors;
 @Service
 @AllArgsConstructor
 public class GameSessionServiceImpl implements GameSessionService {
+    private final UserRepository userRepository;
+    private final GameRepository gameRepository;
     private final GameSessionRepository sessionRepository;
     private final GameSessionPlayerRepository playerRepository;
-    private final GameRepository gameRepository;
-    private final UserRepository userRepository;
+    private final GameStateRepository gameStateRepository;
 
     @PersistenceContext
     private EntityManager entityManager;
@@ -61,14 +59,14 @@ public class GameSessionServiceImpl implements GameSessionService {
 
     @Override
     public List<SessionData> getUserSessions() {
-        String currentUserEmail = LoginRateLimiter.getCurrentUserEmail();
+        String currentUserEmail = GetUserEmail.getCurrentUserEmail();
         UserEntity currentUser = userRepository.findByEmail(currentUserEmail)
                 .orElseThrow(() -> new IllegalStateException("Authenticated user not found in database"));
 
         List<GameSessionPlayerEntity> playerSessions = playerRepository.findByUser_Id(currentUser.getId());
 
         return playerSessions.stream()
-                .map(player -> player.getSession())
+                .map(GameSessionPlayerEntity::getSession)
                 .map(GameSessionDataConverter::convert)
                 .collect(Collectors.toList());
     }
@@ -76,7 +74,7 @@ public class GameSessionServiceImpl implements GameSessionService {
     @Override
     @Transactional
     public CreateSessionResponse createSession(CreateSessionRequest request) {
-        String currentUserEmail = LoginRateLimiter.getCurrentUserEmail();
+        String currentUserEmail = GetUserEmail.getCurrentUserEmail();
         UserEntity currentUser = userRepository.findByEmail(currentUserEmail)
                 .orElseThrow(() -> new IllegalStateException("Authenticated user not found in database"));
 
@@ -109,7 +107,7 @@ public class GameSessionServiceImpl implements GameSessionService {
         GameSessionPlayerEntity hostPlayer = GameSessionPlayerEntity.builder()
                 .session(savedSession)
                 .user(currentUser)
-                .currentTilePosition(0)
+                .currentTilePosition(null) // No position until a game is entered
                 .playerOrder(null) // Order will be assigned later
                 .build();
 
@@ -131,7 +129,7 @@ public class GameSessionServiceImpl implements GameSessionService {
     @Override
     @Transactional
     public JoinSessionResponse joinSession(long sessionId) {
-        String currentUserEmail = LoginRateLimiter.getCurrentUserEmail();
+        String currentUserEmail = GetUserEmail.getCurrentUserEmail();
         UserEntity currentUser = userRepository.findByEmail(currentUserEmail)
                 .orElseThrow(() -> new IllegalStateException("Authenticated user not found in database"));
 
@@ -158,8 +156,8 @@ public class GameSessionServiceImpl implements GameSessionService {
         GameSessionPlayerEntity player = GameSessionPlayerEntity.builder()
                 .session(session)
                 .user(currentUser)
-                .currentTilePosition(0)
-                .playerOrder(null)
+                .currentTilePosition(null) // No position until a game is entered
+                .playerOrder(null) // Order will be assigned later
                 .build();
 
         playerRepository.save(player);
@@ -179,7 +177,7 @@ public class GameSessionServiceImpl implements GameSessionService {
     @Override
     @Transactional
     public void leaveSession(long sessionId) {
-        String currentUserEmail = LoginRateLimiter.getCurrentUserEmail();
+        String currentUserEmail = GetUserEmail.getCurrentUserEmail();
         UserEntity currentUser = userRepository.findByEmail(currentUserEmail)
                 .orElseThrow(() -> new IllegalStateException("Authenticated user not found in database"));
 
@@ -203,13 +201,12 @@ public class GameSessionServiceImpl implements GameSessionService {
         List<GameSessionPlayerEntity> players = playerRepository.findBySession_Id(sessionId);
         //  Clear all existing player orders when someone joins/leaves
         clearAllTurnOrders(sessionId, players);
-
     }
 
     @Override
     @Transactional
     public void randomizeTurnOrder(long sessionId) {
-        String currentUserEmail = LoginRateLimiter.getCurrentUserEmail();
+        String currentUserEmail = GetUserEmail.getCurrentUserEmail();
         UserEntity currentUser = userRepository.findByEmail(currentUserEmail)
                 .orElseThrow(() -> new IllegalStateException("Authenticated user not found in database"));
 
@@ -252,7 +249,7 @@ public class GameSessionServiceImpl implements GameSessionService {
     @Override
     @Transactional
     public void startSession(long sessionId) {
-        String currentUserEmail = LoginRateLimiter.getCurrentUserEmail();
+        String currentUserEmail = GetUserEmail.getCurrentUserEmail();
         UserEntity currentUser = userRepository.findByEmail(currentUserEmail)
                 .orElseThrow(() -> new IllegalStateException("Authenticated user not found in database"));
 
@@ -291,13 +288,20 @@ public class GameSessionServiceImpl implements GameSessionService {
                 .findFirst()
                 .orElseThrow(() -> new IllegalStateException("No player assigned to order 1"));
 
-        // Start the session
+        // Start the game session
         session.setStatus(GameStatus.IN_PROGRESS);
         session.setStartedAt(LocalDateTime.now());
-        session.setTurnNumber(1);
-        session.setCurrentTurnUser(firstPlayer.getUser());
+
+        // Create the game state
+        GameStateEntity gameState = GameStateEntity.builder()
+                .session(session)
+                .currentTurnPlayer(firstPlayer)
+                .currentTurnNumber(1)
+                .build();
 
         sessionRepository.save(session);
+        gameStateRepository.save(gameState);
+
     }
 
     @Override

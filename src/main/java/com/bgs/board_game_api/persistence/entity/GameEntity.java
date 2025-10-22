@@ -1,5 +1,6 @@
 package com.bgs.board_game_api.persistence.entity;
 
+import com.bgs.board_game_api.common.enums.DiceType;
 import com.bgs.board_game_api.common.enums.WinConditionType;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
@@ -38,7 +39,11 @@ public class GameEntity {
 
     @Column(name = "win_condition_type", nullable = false)
     @Enumerated(EnumType.STRING)
-    private WinConditionType winConditionType; // Reach end of the board, gain the most amount of points etc
+    private WinConditionType winConditionType; // Reach the end of the board, gain the most amount of points etc
+
+    @Column(name = "dice_type", nullable = false)
+    @Enumerated(EnumType.STRING)
+    private DiceType diceType; // "D6", "D20"
 
     // This column does NOT exist in games, it is owned by game_tiles
     @OneToMany(mappedBy = "game", cascade = CascadeType.ALL, orphanRemoval = true)

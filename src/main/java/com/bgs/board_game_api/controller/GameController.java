@@ -1,12 +1,7 @@
 package com.bgs.board_game_api.controller;
 
 import com.bgs.board_game_api.business.game.GameService;
-import com.bgs.board_game_api.domain.gameDTO.GameData;
-import com.bgs.board_game_api.domain.gameDTO.GetAllGamesRequest;
-import com.bgs.board_game_api.domain.gameDTO.GetAllGamesResponse;
-import com.bgs.board_game_api.domain.gameDTO.CreateGameRequest;
-import com.bgs.board_game_api.domain.gameDTO.CreateGameResponse;
-import com.bgs.board_game_api.domain.gameDTO.UpdateGameRequest;
+import com.bgs.board_game_api.domain.gameDTO.*;
 import jakarta.validation.Valid;
 import lombok.AllArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -34,16 +29,15 @@ public class GameController {
     }
 
     @PostMapping
-    public ResponseEntity<CreateGameResponse> createGame(@RequestBody @Valid CreateGameRequest request) {
+    public ResponseEntity<CreateGameResponse> createGame(@RequestBody @Valid GameRequest request) {
         CreateGameResponse response = gameService.createGame(request);
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
     @PutMapping("{id}")
     public ResponseEntity<Void> updateGame(@PathVariable("id") long id,
-            @RequestBody @Valid UpdateGameRequest request) {
-        request.setId(id);
-        gameService.updateGame(request);
+            @RequestBody @Valid GameRequest request) {
+        gameService.updateGame(id, request);
         return ResponseEntity.noContent().build();
     }
 

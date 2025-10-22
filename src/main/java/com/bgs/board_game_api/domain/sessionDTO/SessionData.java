@@ -21,9 +21,6 @@ public class SessionData {
     private Long hostUserId;
     private String hostUsername;
     private GameStatus status;
-    private Integer turnNumber;
-    private Long currentTurnUserId;
-    private String currentTurnUsername;
     private Integer minPlayers;
     private Integer maxPlayers;
     private Integer currentPlayerCount;

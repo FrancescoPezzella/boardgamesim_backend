@@ -1,19 +1,14 @@
-package com.bgs.board_game_api.business.user;
+package com.bgs.board_game_api.business.util;
 
 import com.bgs.board_game_api.common.exception.AuthenticationFailedException;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Component;
 
 import java.time.LocalDateTime;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
 
-
 // Handles login rate limiting to prevent brute-force attacks.
-// Also provides utility for getting the current authenticated user.
 @Component
 @Slf4j
 public class LoginRateLimiter {
@@ -58,20 +53,5 @@ public class LoginRateLimiter {
         loginAttempts.remove(email);
         lockedAccounts.remove(email);
         log.debug("Login attempts reset for email: {}", email);
-    }
-
-    // Gets the email of the currently authenticated user from SecurityContext.
-    public static String getCurrentUserEmail() {
-        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-        if (authentication == null || !authentication.isAuthenticated()) {
-            throw new AuthenticationFailedException("No authenticated user found");
-        }
-
-        Object principal = authentication.getPrincipal();
-        if (principal instanceof UserDetails) {
-            return ((UserDetails) principal).getUsername();
-        } else {
-            return principal.toString();
-        }
     }
 }

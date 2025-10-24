@@ -1,5 +1,3 @@
-# syntax=docker/dockerfile:1
-
 # Build stage
 FROM openjdk:21-jdk-slim AS builder
 WORKDIR /app

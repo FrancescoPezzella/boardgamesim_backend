@@ -69,8 +69,11 @@ class UserServiceImplTest {
         RegisterResponse response = userService.registerUser(request);
 
         // Then
-        assertEquals(1L, response.getUserId());
-        assertEquals("testuser", response.getUsername());
+        assertEquals("User successfully registered", response.getMessage());
+        assertNotNull(response.getUser());
+        assertEquals(1L, response.getUser().getId());
+        assertEquals("testuser", response.getUser().getUsername());
+        assertEquals("test@example.com", response.getUser().getEmail());
         verify(userRepository).save(any(UserEntity.class));
     }
 

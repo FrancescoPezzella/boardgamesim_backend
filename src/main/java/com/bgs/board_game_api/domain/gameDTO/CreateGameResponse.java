@@ -21,5 +21,3 @@ public class CreateGameResponse {
     private LocalDateTime createdAt;
     private String message;
 }
-
-

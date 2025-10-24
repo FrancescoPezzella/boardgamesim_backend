@@ -5,7 +5,7 @@ import com.bgs.board_game_api.domain.userDTO.*;
 public interface UserService {
     // Get user implementations
     UserData getUser(long userId);
-    GetAllUsersResponse getUsers(GetAllUsersRequest request);
+    GetAllUsersResponse getUsers(BaseUserRequest request);
 
     // Create account and log in
     RegisterResponse registerUser(RegisterRequest request);

@@ -3,18 +3,15 @@ package com.bgs.board_game_api.domain.userDTO;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
-import lombok.AllArgsConstructor;
-import lombok.Builder;
-import lombok.Data;
-import lombok.NoArgsConstructor;
+import lombok.*;
+import lombok.experimental.SuperBuilder;
 
 @Data
-@Builder
+@EqualsAndHashCode(callSuper = true)
+@SuperBuilder
 @NoArgsConstructor
 @AllArgsConstructor
-public class UpdateUserPasswordRequest {
-    private Long id;
-
+public class UpdateUserPasswordRequest extends BaseUserRequest {
     @NotBlank(message = "Current password is required")
     private String currentPassword;
 

@@ -8,6 +8,7 @@ import com.bgs.board_game_api.common.exception.GameNotFoundException;
 import com.bgs.board_game_api.domain.sessionDTO.*;
 import com.bgs.board_game_api.persistence.*;
 import com.bgs.board_game_api.persistence.entity.*;
+import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -38,6 +39,8 @@ class GameSessionServiceImplTest {
     private GameSessionPlayerRepository playerRepository;
     @Mock
     private GameStateRepository gameStateRepository;
+    @Mock
+    private EntityManager entityManager;
     @Mock
     private SecurityContext securityContext;
     @Mock
@@ -339,6 +342,7 @@ class GameSessionServiceImplTest {
         when(playerRepository.existsBySession_IdAndUser_Id(1L, 2L)).thenReturn(false);
         when(playerRepository.countBySession_Id(1L)).thenReturn(1L);
         when(playerRepository.save(any(GameSessionPlayerEntity.class))).thenReturn(testPlayer2);
+        doNothing().when(entityManager).flush();
 
         // When
         JoinSessionResponse response = sessionService.joinSession(1L);
@@ -347,6 +351,7 @@ class GameSessionServiceImplTest {
         assertEquals(1L, response.getSessionId());
         assertEquals(2, response.getCurrentPlayerCount());
         verify(playerRepository).save(any(GameSessionPlayerEntity.class));
+        verify(entityManager).flush();
     }
 
     @Test
@@ -414,6 +419,7 @@ class GameSessionServiceImplTest {
         when(userRepository.findByEmail("player2@test.com")).thenReturn(Optional.of(player2));
         when(sessionRepository.findById(1L)).thenReturn(Optional.of(testSession));
         when(playerRepository.findBySession_IdAndUser_Id(1L, 2L)).thenReturn(Optional.of(testPlayer2));
+        doNothing().when(entityManager).flush();
 
         // When
         sessionService.leaveSession(1L);
@@ -421,6 +427,7 @@ class GameSessionServiceImplTest {
         // Then
         verify(playerRepository).delete(testPlayer2);
         verify(sessionRepository, never()).delete(any());
+        verify(entityManager).flush();
     }
 
     @Test

@@ -88,7 +88,7 @@ CREATE TABLE game_session_players (
     id BIGINT AUTO_INCREMENT PRIMARY KEY,
     session_id BIGINT NOT NULL,
     user_id BIGINT NOT NULL,
-    current_tile_position INT NOT NULL,
+    current_tile_position INT NULL,
     player_order INT NULL,
     placement INT NULL,
 

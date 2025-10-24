@@ -25,7 +25,7 @@ public class GameRequest {
     @Size(min = 1, max = 500, message = "Game description must be between 1 and 500 characters")
     private String gameDescription;
 
-    @NotBlank(message = "You must choose which dice to use")
+    @NotNull(message = "You must choose which dice to use")
     private DiceType diceType;
 
     @NotNull(message = "Tiles list is required")

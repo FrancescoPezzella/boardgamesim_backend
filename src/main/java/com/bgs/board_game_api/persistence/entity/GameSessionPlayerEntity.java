@@ -26,7 +26,7 @@ public class GameSessionPlayerEntity {
     @JoinColumn(name = "user_id", nullable = false)
     private UserEntity user;
 
-    @Column(name = "current_tile_position", nullable = false)
+    @Column(name = "current_tile_position")
     private Integer currentTilePosition;
 
     @Column(name = "player_order")

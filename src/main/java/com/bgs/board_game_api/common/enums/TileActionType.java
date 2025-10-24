@@ -7,6 +7,5 @@ public enum TileActionType {
     SKIP_TURN,
     DRAW_CARD,
     ROLL_AGAIN,
-    TELEPORT,
-    BACK_TO_BEGINNING
+    TELEPORT
 }

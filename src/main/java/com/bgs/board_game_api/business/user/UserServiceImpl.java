@@ -1,9 +1,10 @@
 package com.bgs.board_game_api.business.user;
 
-import com.bgs.board_game_api.domain.userDTO.*;
+import com.bgs.board_game_api.business.util.LoginRateLimiter;
 import com.bgs.board_game_api.common.exception.AuthenticationFailedException;
 import com.bgs.board_game_api.common.exception.UserAlreadyExistsException;
 import com.bgs.board_game_api.common.exception.UserNotFoundException;
+import com.bgs.board_game_api.domain.userDTO.*;
 import com.bgs.board_game_api.persistence.UserRepository;
 import com.bgs.board_game_api.persistence.entity.UserEntity;
 import com.bgs.board_game_api.common.security.JwtTokenProvider;
@@ -42,7 +43,7 @@ public class UserServiceImpl implements UserService, UserDetailsService {
     }
 
     @Override
-    public GetAllUsersResponse getUsers(GetAllUsersRequest request) {
+    public GetAllUsersResponse getUsers(BaseUserRequest request) {
         List<UserData> users = userRepository.findAll()
                 .stream()
                 .map(UserDataConverter::convert)
@@ -82,12 +83,16 @@ public class UserServiceImpl implements UserService, UserDetailsService {
 
         log.info("User registered successfully: {}", savedUser.getUsername());
 
-        return RegisterResponse.builder()
-                .userId(savedUser.getId())
+        UserData userData = UserData.builder()
+                .id(savedUser.getId())
                 .username(savedUser.getUsername())
                 .email(savedUser.getEmail())
                 .lastLogin(savedUser.getLastLogin())
+                .build();
+
+        return RegisterResponse.builder()
                 .message("User successfully registered")
+                .user(userData)
                 .build();
     }
 
@@ -128,10 +133,11 @@ public class UserServiceImpl implements UserService, UserDetailsService {
                     .accessToken(accessToken)
                     .tokenType("Bearer")
                     .expiresIn(jwtTokenProvider.getTokenExpirationTime())
-                    .user(LogInResponse.UserInfo.builder()
+                    .user(UserData.builder()
                             .id(user.getId())
                             .email(user.getEmail())
                             .username(user.getUsername())
+                            .lastLogin(user.getLastLogin())
                             .build())
                     .build();
 

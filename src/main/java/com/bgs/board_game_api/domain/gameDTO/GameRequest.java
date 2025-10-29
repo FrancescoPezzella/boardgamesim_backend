@@ -1,5 +1,6 @@
 package com.bgs.board_game_api.domain.gameDTO;
 
+import com.bgs.board_game_api.common.enums.DiceType;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -15,9 +16,7 @@ import java.util.List;
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-public class UpdateGameRequest {
-    private Long id;
-
+public class GameRequest {
     @NotBlank(message = "Game name is required")
     @Size(min = 1, max = 100, message = "Game name must be between 1 and 100 characters")
     private String gameName;
@@ -26,7 +25,11 @@ public class UpdateGameRequest {
     @Size(min = 1, max = 500, message = "Game description must be between 1 and 500 characters")
     private String gameDescription;
 
-    @NotNull(message = "Tiles are required")
+    @NotNull(message = "You must choose which dice to use")
+    private DiceType diceType;
+
+    @NotNull(message = "Tiles list is required")
+    @Size(min = 5, message = "Game must have at least 5 tiles")
     @Valid
     private List<GameTileRequest> tiles;
 }

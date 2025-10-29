@@ -1,7 +1,7 @@
 package com.bgs.board_game_api.controller;
 
 import com.bgs.board_game_api.business.user.UserService;
-import com.bgs.board_game_api.domain.userDTO.GetAllUsersRequest;
+import com.bgs.board_game_api.domain.userDTO.BaseUserRequest;
 import com.bgs.board_game_api.domain.userDTO.GetAllUsersResponse;
 import com.bgs.board_game_api.domain.userDTO.UpdateUserEmailRequest;
 import com.bgs.board_game_api.domain.userDTO.UpdateUserPasswordRequest;
@@ -27,7 +27,9 @@ public class UserController {
     @GetMapping
     public ResponseEntity<GetAllUsersResponse> getAllUsers(
             @RequestParam(value = "userId", required = false) Long userId) {
-        GetAllUsersRequest request = GetAllUsersRequest.builder().userId(userId).build();
+        BaseUserRequest request = BaseUserRequest.builder()
+                .id(userId)
+                .build();
         GetAllUsersResponse response = userService.getUsers(request);
         return ResponseEntity.ok(response);
     }

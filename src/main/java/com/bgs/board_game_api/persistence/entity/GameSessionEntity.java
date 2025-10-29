@@ -38,13 +38,6 @@ public class GameSessionEntity {
     @Enumerated(EnumType.STRING)
     private GameStatus status;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "current_turn_user_id")
-    private UserEntity currentTurnUser;
-
-    @Column(name = "turn_number", nullable = false)
-    private Integer turnNumber;
-
     @Column(name = "min_players", nullable = false)
     private Integer minPlayers;
 
@@ -71,11 +64,10 @@ public class GameSessionEntity {
     @PrePersist
     protected void onCreate() {
         createdAt = LocalDateTime.now();
-        if (turnNumber == null) {
-            turnNumber = 0;
-        }
+
         if (status == null) {
             status = GameStatus.NOT_STARTED;
         }
     }
+
 }

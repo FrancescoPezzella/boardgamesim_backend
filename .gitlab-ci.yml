@@ -17,7 +17,7 @@ build:
     - .\mvnw.cmd clean install -DskipTests -B --no-transfer-progress
   artifacts:
     paths:
-      - backend/board-game-api/target/*.jar
+      - board-game-api/target/*.jar
     expire_in: 1 hour
 
 test:
@@ -40,7 +40,7 @@ sonarqube-check:
   artifacts:
     when: always
     paths:
-      - backend/board-game-api/target/**/*spotbugs*
+      - board-game-api/target/**/*spotbugs*
     expire_in: 1 week
 
 deploy:

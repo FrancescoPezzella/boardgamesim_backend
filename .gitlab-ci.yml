@@ -46,7 +46,7 @@ sonarqube-check:
 deploy:
   stage: deploy
   script:
-    - docker build -t bgs:$CI_COMMIT_SHA -f
+    - docker build -t bgs:$CI_COMMIT_SHA .
     - if (docker ps -a -q -f name=bgs) { docker stop bgs }
     - if (docker ps -a -q -f name=bgs) { docker rm bgs }
     - docker run -d --name bgs -p 8081:8081 bgs:$CI_COMMIT_SHA

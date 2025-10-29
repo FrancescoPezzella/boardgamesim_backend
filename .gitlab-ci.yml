@@ -52,9 +52,8 @@ deploy:
     - if (docker ps -a -q -f name=bgs) { docker stop bgs }
     - if (docker ps -a -q -f name=bgs) { docker rm bgs }
     - docker run -d --name bgs -p 8081:8081 bgs:$CI_COMMIT_SHA
-#   It's broken and don't know why :C
-    - sleep 15
-    - curl -f http://localhost:8081/actuator/health
+    - sleep 20
+    - Invoke-WebRequest -Uri "http://localhost:8081/actuator/health" -UseBasicParsing
     - echo "🚀 Deployment successful! App is running on http://localhost:8081"
     - echo "📋 Deployed commit - $CI_COMMIT_SHA"
     - echo "👤 Deployed by $GITLAB_USER_NAME"

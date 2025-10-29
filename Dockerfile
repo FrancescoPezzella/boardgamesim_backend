@@ -7,15 +7,14 @@ WORKDIR /app
 COPY pom.xml .
 COPY mvnw .
 COPY .mvn .mvn
-COPY board-game-api/pom.xml board-game-api/
-COPY board-game-api/src board-game-api/src
+COPY src src
 
-# Build the specific part of the application
-RUN ./mvnw clean package -DskipTests -pl board-game-api
+# Build the application
+RUN ./mvnw clean package -DskipTests
 
 # Runtime stage
 FROM openjdk:21-jdk-slim
 WORKDIR /app
-COPY --from=builder /app/board-game-api/target/*.jar app.jar
+COPY --from=builder /app/target/*.jar app.jar
 EXPOSE 8081
 ENTRYPOINT ["java", "-jar", "app.jar"]

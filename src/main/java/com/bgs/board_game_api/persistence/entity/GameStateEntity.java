@@ -50,4 +50,5 @@ public class GameStateEntity {
     protected void onUpdate() {
         lastUpdated = LocalDateTime.now();
     }
+
 }

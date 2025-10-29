@@ -69,4 +69,5 @@ public class GameSessionEntity {
             status = GameStatus.NOT_STARTED;
         }
     }
+
 }

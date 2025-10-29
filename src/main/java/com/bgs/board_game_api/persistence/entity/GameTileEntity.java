@@ -31,4 +31,5 @@ public class GameTileEntity {
 
     @Column(name = "action_value")
     private Integer actionValue; // If (Move_Forward) then how many tiles 1, 2, ... 5 etc
+
 }

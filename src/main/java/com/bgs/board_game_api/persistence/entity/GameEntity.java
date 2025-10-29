@@ -55,4 +55,5 @@ public class GameEntity {
     protected void onCreate() {
         createdAt = LocalDateTime.now();
     }
+
 }

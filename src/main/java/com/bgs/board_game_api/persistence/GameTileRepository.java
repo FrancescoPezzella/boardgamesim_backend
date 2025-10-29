@@ -8,8 +8,10 @@ import java.util.List;
 
 @Repository
 public interface GameTileRepository extends JpaRepository<GameTileEntity, Long> {
+
     List<GameTileEntity> findByGameIdOrderByPosition(Long gameId);
 
     void deleteByGameId(Long gameId);
+
 }
 

@@ -9,6 +9,7 @@ import java.util.Optional;
 
 @Repository
 public interface GameSessionPlayerRepository extends JpaRepository<GameSessionPlayerEntity, Long> {
+
     // Find all players in a specific session
     List<GameSessionPlayerEntity> findBySession_Id(Long sessionId);
 
@@ -26,4 +27,5 @@ public interface GameSessionPlayerRepository extends JpaRepository<GameSessionPl
 
     // Find players ordered by their player_order
     List<GameSessionPlayerEntity> findBySession_IdOrderByPlayerOrderAsc(Long sessionId);
+
 }

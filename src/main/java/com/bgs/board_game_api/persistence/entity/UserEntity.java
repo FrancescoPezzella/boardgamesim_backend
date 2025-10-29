@@ -38,4 +38,5 @@ public class UserEntity {
     protected void onCreate() {
         createdAt = LocalDateTime.now();
     }
+
 }

@@ -32,7 +32,7 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/auth/register", "/auth/login").permitAll()
                         .requestMatchers("/swagger-ui/**", "/actuator/health").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/games", "/games/{id}", "/sessions", "sessions/{id}").permitAll() // Only GET requests are public
+                        .requestMatchers(HttpMethod.GET, "/games", "/games/{id}", "/sessions", "/sessions/{id}").permitAll() // Only GET requests are public
                         .anyRequest().authenticated());
 
         http.addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);

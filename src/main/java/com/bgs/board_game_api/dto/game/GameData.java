@@ -1,4 +1,4 @@
-package com.bgs.board_game_api.domain.gameDTO;
+package com.bgs.board_game_api.dto.game;
 
 import lombok.AllArgsConstructor;
 import lombok.Builder;

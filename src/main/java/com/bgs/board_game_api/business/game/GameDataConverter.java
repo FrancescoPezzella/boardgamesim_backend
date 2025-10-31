@@ -1,7 +1,7 @@
 package com.bgs.board_game_api.business.game;
 
-import com.bgs.board_game_api.domain.gameDTO.GameData;
-import com.bgs.board_game_api.domain.gameDTO.GameTileRequest;
+import com.bgs.board_game_api.dto.game.GameData;
+import com.bgs.board_game_api.dto.game.GameTileRequest;
 import com.bgs.board_game_api.persistence.entity.GameEntity;
 import com.bgs.board_game_api.persistence.entity.GameTileEntity;
 

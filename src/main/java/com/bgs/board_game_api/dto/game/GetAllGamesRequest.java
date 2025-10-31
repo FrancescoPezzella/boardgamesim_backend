@@ -1,4 +1,4 @@
-package com.bgs.board_game_api.domain.sessionDTO;
+package com.bgs.board_game_api.dto.game;
 
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -9,9 +9,6 @@ import lombok.NoArgsConstructor;
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-public class CreateSessionRequest {
+public class GetAllGamesRequest {
     private Long gameId;
-    private String sessionName;
-    private Integer minPlayers;
-    private Integer maxPlayers;
 }

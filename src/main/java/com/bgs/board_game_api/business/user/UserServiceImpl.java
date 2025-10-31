@@ -4,7 +4,7 @@ import com.bgs.board_game_api.business.util.LoginRateLimiter;
 import com.bgs.board_game_api.common.exception.AuthenticationFailedException;
 import com.bgs.board_game_api.common.exception.UserAlreadyExistsException;
 import com.bgs.board_game_api.common.exception.UserNotFoundException;
-import com.bgs.board_game_api.domain.userDTO.*;
+import com.bgs.board_game_api.dto.user.*;
 import com.bgs.board_game_api.persistence.UserRepository;
 import com.bgs.board_game_api.persistence.entity.UserEntity;
 import com.bgs.board_game_api.common.security.JwtTokenProvider;

@@ -6,7 +6,7 @@ import com.bgs.board_game_api.common.enums.TileActionType;
 import com.bgs.board_game_api.common.enums.WinConditionType;
 import com.bgs.board_game_api.common.exception.ForbiddenException;
 import com.bgs.board_game_api.common.exception.GameNotFoundException;
-import com.bgs.board_game_api.domain.gameDTO.*;
+import com.bgs.board_game_api.dto.game.*;
 import com.bgs.board_game_api.persistence.GameRepository;
 import com.bgs.board_game_api.persistence.GameSessionRepository;
 import com.bgs.board_game_api.persistence.GameTileRepository;

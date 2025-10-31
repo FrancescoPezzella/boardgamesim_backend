@@ -1,7 +1,7 @@
 package com.bgs.board_game_api.business;
 
 import com.bgs.board_game_api.business.game.GameServiceImpl;
-import com.bgs.board_game_api.domain.gameDTO.*;
+import com.bgs.board_game_api.dto.game.*;
 import com.bgs.board_game_api.common.enums.TileActionType;
 import com.bgs.board_game_api.common.exception.ForbiddenException;
 import com.bgs.board_game_api.common.exception.GameNotFoundException;

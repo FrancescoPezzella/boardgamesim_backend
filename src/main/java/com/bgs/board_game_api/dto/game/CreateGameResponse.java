@@ -1,4 +1,4 @@
-package com.bgs.board_game_api.domain.gameDTO;
+package com.bgs.board_game_api.dto.game;
 
 import com.bgs.board_game_api.common.enums.DiceType;
 import lombok.AllArgsConstructor;

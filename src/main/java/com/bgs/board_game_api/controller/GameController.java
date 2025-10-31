@@ -1,7 +1,7 @@
 package com.bgs.board_game_api.controller;
 
 import com.bgs.board_game_api.business.game.GameService;
-import com.bgs.board_game_api.domain.gameDTO.*;
+import com.bgs.board_game_api.dto.game.*;
 import jakarta.validation.Valid;
 import lombok.AllArgsConstructor;
 import org.springframework.http.HttpStatus;

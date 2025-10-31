@@ -1,4 +1,4 @@
-package com.bgs.board_game_api.domain.userDTO;
+package com.bgs.board_game_api.dto.user;
 
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;

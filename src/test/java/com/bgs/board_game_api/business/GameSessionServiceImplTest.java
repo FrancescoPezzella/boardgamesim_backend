@@ -5,7 +5,7 @@ import com.bgs.board_game_api.common.enums.GameStatus;
 import com.bgs.board_game_api.common.enums.WinConditionType;
 import com.bgs.board_game_api.common.exception.ForbiddenException;
 import com.bgs.board_game_api.common.exception.GameNotFoundException;
-import com.bgs.board_game_api.domain.sessionDTO.*;
+import com.bgs.board_game_api.dto.session.*;
 import com.bgs.board_game_api.persistence.*;
 import com.bgs.board_game_api.persistence.entity.*;
 import jakarta.persistence.EntityManager;

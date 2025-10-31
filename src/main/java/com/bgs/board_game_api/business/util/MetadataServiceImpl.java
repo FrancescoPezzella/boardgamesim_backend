@@ -1,8 +1,8 @@
 package com.bgs.board_game_api.business.util;
 
 import com.bgs.board_game_api.common.enums.*;
-import com.bgs.board_game_api.domain.MetadataDto;
-import com.bgs.board_game_api.domain.MetadataListDto;
+import com.bgs.board_game_api.dto.util.MetadataDto;
+import com.bgs.board_game_api.dto.util.MetadataListDto;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 

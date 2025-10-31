@@ -1,12 +1,12 @@
 package com.bgs.board_game_api.controller;
 
 import com.bgs.board_game_api.business.user.UserService;
-import com.bgs.board_game_api.domain.userDTO.BaseUserRequest;
-import com.bgs.board_game_api.domain.userDTO.GetAllUsersResponse;
-import com.bgs.board_game_api.domain.userDTO.UpdateUserEmailRequest;
-import com.bgs.board_game_api.domain.userDTO.UpdateUserPasswordRequest;
-import com.bgs.board_game_api.domain.userDTO.UpdateUsernameRequest;
-import com.bgs.board_game_api.domain.userDTO.UserData;
+import com.bgs.board_game_api.dto.user.BaseUserRequest;
+import com.bgs.board_game_api.dto.user.GetAllUsersResponse;
+import com.bgs.board_game_api.dto.user.UpdateUserEmailRequest;
+import com.bgs.board_game_api.dto.user.UpdateUserPasswordRequest;
+import com.bgs.board_game_api.dto.user.UpdateUsernameRequest;
+import com.bgs.board_game_api.dto.user.UserData;
 import jakarta.validation.Valid;
 import lombok.AllArgsConstructor;
 import org.springframework.http.ResponseEntity;

@@ -1,6 +1,6 @@
 package com.bgs.board_game_api.business.user;
 
-import com.bgs.board_game_api.domain.userDTO.UserData;
+import com.bgs.board_game_api.dto.user.UserData;
 import com.bgs.board_game_api.persistence.entity.UserEntity;
 
 final class UserDataConverter {

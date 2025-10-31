@@ -1,7 +1,7 @@
 package com.bgs.board_game_api.business;
 
 import com.bgs.board_game_api.business.user.UserServiceImpl;
-import com.bgs.board_game_api.domain.userDTO.*;
+import com.bgs.board_game_api.dto.user.*;
 import com.bgs.board_game_api.common.exception.AuthenticationFailedException;
 import com.bgs.board_game_api.common.exception.UserAlreadyExistsException;
 import com.bgs.board_game_api.common.exception.UserNotFoundException;

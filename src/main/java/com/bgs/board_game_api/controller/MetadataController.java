@@ -1,7 +1,7 @@
 package com.bgs.board_game_api.controller;
 
 import com.bgs.board_game_api.business.util.MetadataService;
-import com.bgs.board_game_api.domain.MetadataListDto;
+import com.bgs.board_game_api.dto.util.MetadataListDto;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;

@@ -1,6 +1,6 @@
 package com.bgs.board_game_api.business.user;
 
-import com.bgs.board_game_api.domain.userDTO.*;
+import com.bgs.board_game_api.dto.user.*;
 
 public interface UserService {
     // Get user implementations

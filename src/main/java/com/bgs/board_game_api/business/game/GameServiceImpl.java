@@ -6,7 +6,7 @@ import com.bgs.board_game_api.common.enums.TileActionType;
 import com.bgs.board_game_api.common.enums.WinConditionType;
 import com.bgs.board_game_api.common.exception.ForbiddenException;
 import com.bgs.board_game_api.common.exception.GameNotFoundException;
-import com.bgs.board_game_api.domain.gameDTO.*;
+import com.bgs.board_game_api.dto.game.*;
 import com.bgs.board_game_api.persistence.GameRepository;
 import com.bgs.board_game_api.persistence.GameSessionRepository;
 import com.bgs.board_game_api.persistence.GameTileRepository;
@@ -166,7 +166,7 @@ public class GameServiceImpl implements GameService {
     }
 
     // Validates tile positions and teleport targets
-    private void validateTiles(List<GameTileRequest> tiles) {
+    private void validateTiles(List<GameTileDto> tiles) {
         if (tiles == null || tiles.isEmpty()) {
             throw new IllegalArgumentException("Game must have at least one tile");
         }
@@ -175,23 +175,27 @@ public class GameServiceImpl implements GameService {
 
         // Validate positions are sequential starting from 0
         // Sort tiles by position first, then validate
-        List<GameTileRequest> sortedTiles = tiles.stream()
-                .sorted(Comparator.comparingInt(GameTileRequest::getPosition))
+        List<GameTileDto> sortedTiles = tiles.stream()
+                .sorted(Comparator.comparingInt(GameTileDto::getPosition))
                 .toList();
 
         for (int i = 0; i < totalTiles; i++) {
-            GameTileRequest tile = sortedTiles.get(i);
+            GameTileDto tile = sortedTiles.get(i);
             if (tile.getPosition() == null || tile.getPosition() != i) {
                 throw new IllegalArgumentException("Tile positions must be sequential starting from 0");
             }
         }
 
         // Validate teleport targets
-        for (GameTileRequest tile : tiles) {
+        for (GameTileDto tile : tiles) {
             if (tile.getActionType() == TileActionType.TELEPORT) {
                 if (tile.getActionValue() == null || tile.getActionValue() < 0 || tile.getActionValue() >= totalTiles) {
                     throw new IllegalArgumentException(
                             "Teleport target must be a valid tile position (0 to " + (totalTiles - 1) + ")");
+                }
+                else if (tile.getActionValue().equals(tile.getPosition())) {
+                    throw new IllegalArgumentException(
+                            "Teleport target can't be itself");
                 }
             }
         }

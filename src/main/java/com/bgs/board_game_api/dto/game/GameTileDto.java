@@ -1,4 +1,4 @@
-package com.bgs.board_game_api.domain.gameDTO;
+package com.bgs.board_game_api.dto.game;
 
 import com.bgs.board_game_api.common.enums.TileActionType;
 import jakarta.validation.constraints.NotNull;
@@ -12,7 +12,7 @@ import lombok.NoArgsConstructor;
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-public class GameTileRequest {
+public class GameTileDto {
 
     @NotNull(message = "Position is required")
     @Min(value = 0, message = "Position must be non-negative")
@@ -22,5 +22,6 @@ public class GameTileRequest {
     private TileActionType actionType;
 
     private Integer actionValue;
+
 }
 

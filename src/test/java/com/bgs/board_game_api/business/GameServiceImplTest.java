@@ -1,7 +1,7 @@
 package com.bgs.board_game_api.business;
 
 import com.bgs.board_game_api.business.game.GameServiceImpl;
-import com.bgs.board_game_api.domain.gameDTO.*;
+import com.bgs.board_game_api.dto.game.*;
 import com.bgs.board_game_api.common.enums.TileActionType;
 import com.bgs.board_game_api.common.exception.ForbiddenException;
 import com.bgs.board_game_api.common.exception.GameNotFoundException;
@@ -51,7 +51,7 @@ class GameServiceImplTest {
 
         private GameEntity testGame;
         private UserEntity testUser;
-        private List<GameTileRequest> testTiles;
+        private List<GameTileDto> testTiles;
 
         @BeforeEach
         void setUp() {
@@ -72,23 +72,23 @@ class GameServiceImplTest {
                                 .build();
 
                 testTiles = Arrays.asList(
-                                GameTileRequest.builder()
+                                GameTileDto.builder()
                                                 .position(0)
                                                 .actionType(TileActionType.DEFAULT)
                                                 .build(),
-                                GameTileRequest.builder()
+                                GameTileDto.builder()
                                                 .position(1)
                                                 .actionType(TileActionType.DEFAULT)
                                                 .build(),
-                                GameTileRequest.builder()
+                                GameTileDto.builder()
                                                 .position(2)
                                                 .actionType(TileActionType.DEFAULT)
                                                 .build(),
-                                GameTileRequest.builder()
+                                GameTileDto.builder()
                                                 .position(3)
                                                 .actionType(TileActionType.DEFAULT)
                                                 .build(),
-                                GameTileRequest.builder()
+                                GameTileDto.builder()
                                                 .position(4)
                                                 .actionType(TileActionType.DEFAULT)
                                                 .build());

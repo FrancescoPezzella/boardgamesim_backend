@@ -1,6 +1,6 @@
 package com.bgs.board_game_api.business.game;
 
-import com.bgs.board_game_api.domain.sessionDTO.*;
+import com.bgs.board_game_api.dto.session.*;
 import com.bgs.board_game_api.persistence.entity.GameSessionPlayerEntity;
 
 import java.util.List;

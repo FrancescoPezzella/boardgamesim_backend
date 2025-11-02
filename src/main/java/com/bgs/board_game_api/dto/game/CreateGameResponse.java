@@ -1,4 +1,4 @@
-package com.bgs.board_game_api.domain.gameDTO;
+package com.bgs.board_game_api.dto.game;
 
 import com.bgs.board_game_api.common.enums.DiceType;
 import lombok.AllArgsConstructor;
@@ -13,6 +13,7 @@ import java.time.LocalDateTime;
 @NoArgsConstructor
 @AllArgsConstructor
 public class CreateGameResponse {
+
     private Long gameId;
     private String gameName;
     private String gameDescription;
@@ -20,4 +21,5 @@ public class CreateGameResponse {
     private Long creatorId;
     private LocalDateTime createdAt;
     private String message;
+
 }

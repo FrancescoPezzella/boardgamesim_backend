@@ -193,6 +193,10 @@ public class GameServiceImpl implements GameService {
                     throw new IllegalArgumentException(
                             "Teleport target must be a valid tile position (0 to " + (totalTiles - 1) + ")");
                 }
+                else if (tile.getActionValue().equals(tile.getPosition())) {
+                    throw new IllegalArgumentException(
+                            "Teleport target can't be itself");
+                }
             }
         }
     }

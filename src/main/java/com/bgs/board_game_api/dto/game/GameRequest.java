@@ -17,6 +17,7 @@ import java.util.List;
 @NoArgsConstructor
 @AllArgsConstructor
 public class GameRequest {
+
     @NotBlank(message = "Game name is required")
     @Size(min = 1, max = 100, message = "Game name must be between 1 and 100 characters")
     private String gameName;
@@ -31,5 +32,6 @@ public class GameRequest {
     @NotNull(message = "Tiles list is required")
     @Size(min = 5, message = "Game must have at least 5 tiles")
     @Valid
-    private List<GameTileRequest> tiles;
+    private List<GameTileDto> tiles;
+
 }

@@ -12,8 +12,10 @@ import java.util.List;
 @NoArgsConstructor
 @AllArgsConstructor
 public class GetAllGamesResponse {
+
     private List<GameData> games;
     private long totalCount;
+
 }
 
 

@@ -12,7 +12,7 @@ import lombok.NoArgsConstructor;
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-public class GameTileRequest {
+public class GameTileDto {
 
     @NotNull(message = "Position is required")
     @Min(value = 0, message = "Position must be non-negative")
@@ -22,5 +22,6 @@ public class GameTileRequest {
     private TileActionType actionType;
 
     private Integer actionValue;
+
 }
 

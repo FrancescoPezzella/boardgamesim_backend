@@ -12,9 +12,11 @@ import java.util.List;
 @NoArgsConstructor
 @AllArgsConstructor
 public class GameData {
+
     private Long gameId;
     private String gameName;
     private String gameDescription;
     private Long creatorId;
-    private List<GameTileRequest> tiles;
+    private List<GameTileDto> tiles;
+
 }

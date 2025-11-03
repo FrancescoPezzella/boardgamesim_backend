@@ -8,7 +8,7 @@ import com.bgs.board_game_api.common.exception.GameNotFoundException;
 import com.bgs.board_game_api.dto.session.CreateSessionRequest;
 import com.bgs.board_game_api.dto.session.CreateSessionResponse;
 import com.bgs.board_game_api.dto.session.JoinSessionResponse;
-import com.bgs.board_game_api.dto.session.SessionData;
+import com.bgs.board_game_api.dto.session.SessionDto;
 import com.bgs.board_game_api.persistence.*;
 import com.bgs.board_game_api.persistence.entity.*;
 import lombok.AllArgsConstructor;
@@ -25,6 +25,7 @@ import java.util.stream.Collectors;
 @Service
 @AllArgsConstructor
 public class GameSessionServiceImpl implements GameSessionService {
+
     private final UserRepository userRepository;
     private final GameRepository gameRepository;
     private final GameSessionRepository sessionRepository;
@@ -35,7 +36,7 @@ public class GameSessionServiceImpl implements GameSessionService {
     private EntityManager entityManager;
 
     @Override
-    public List<SessionData> getAvailableSessions(Long gameId) {
+    public List<SessionDto> getAvailableSessions(Long gameId) {
         List<GameSessionEntity> sessions;
 
         if (gameId != null) {
@@ -51,7 +52,7 @@ public class GameSessionServiceImpl implements GameSessionService {
     }
 
     @Override
-    public SessionData getSession(long sessionId) {
+    public SessionDto getSession(long sessionId) {
         GameSessionEntity session = sessionRepository.findById(sessionId)
                 .orElseThrow(() -> new IllegalArgumentException("Session not found with id: " + sessionId));
 
@@ -59,7 +60,7 @@ public class GameSessionServiceImpl implements GameSessionService {
     }
 
     @Override
-    public List<SessionData> getUserSessions() {
+    public List<SessionDto> getUserSessions() {
         String currentUserEmail = GetUserEmail.getCurrentUserEmail();
         UserEntity currentUser = userRepository.findByEmail(currentUserEmail)
                 .orElseThrow(() -> new IllegalStateException("Authenticated user not found in database"));
@@ -322,4 +323,5 @@ public class GameSessionServiceImpl implements GameSessionService {
         // Force Hibernate to execute all pending updates immediately
         entityManager.flush();
     }
+
 }

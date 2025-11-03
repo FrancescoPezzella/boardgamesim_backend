@@ -12,5 +12,7 @@ import lombok.experimental.SuperBuilder;
 @NoArgsConstructor
 @AllArgsConstructor
 public class BaseUserRequest {
+
     private Long id;
+
 }

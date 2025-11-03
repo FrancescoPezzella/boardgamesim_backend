@@ -150,11 +150,11 @@ class GameServiceImplTest {
                 when(gameRepository.findById(1L)).thenReturn(Optional.of(testGame));
 
                 // When
-                GameData gameData = gameService.getGame(1L);
+                GameDto gameDto = gameService.getGame(1L);
 
                 // Then
-                assertEquals(1L, gameData.getGameId());
-                assertEquals("Test Game", gameData.getGameName());
+                assertEquals(1L, gameDto.getGameId());
+                assertEquals("Test Game", gameDto.getGameName());
         }
 
         @Test

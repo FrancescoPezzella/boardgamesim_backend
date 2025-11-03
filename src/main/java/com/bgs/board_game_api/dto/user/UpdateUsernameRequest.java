@@ -11,7 +11,9 @@ import lombok.experimental.SuperBuilder;
 @NoArgsConstructor
 @AllArgsConstructor
 public class UpdateUsernameRequest extends BaseUserRequest {
+
     @NotBlank(message = "Username is required")
     @Size(min = 1, max = 25, message = "Username must be between 1 and 25 characters")
     private String username;
+
 }

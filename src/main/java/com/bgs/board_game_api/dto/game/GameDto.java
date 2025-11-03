@@ -11,7 +11,7 @@ import java.util.List;
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-public class GameData {
+public class GameDto {
 
     private Long gameId;
     private String gameName;

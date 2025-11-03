@@ -12,6 +12,7 @@ import lombok.experimental.SuperBuilder;
 @NoArgsConstructor
 @AllArgsConstructor
 public class UpdateUserPasswordRequest extends BaseUserRequest {
+
     @NotBlank(message = "Current password is required")
     private String currentPassword;
 
@@ -19,4 +20,5 @@ public class UpdateUserPasswordRequest extends BaseUserRequest {
     @Size(min = 8, max = 100, message = "New password must be between 8 and 100 characters")
     @Pattern(regexp = "^(?=.*[a-z])(?=.*[A-Z])(?=.*\\d).*$", message = "Password must contain at least one uppercase letter, one lowercase letter, and one digit")
     private String newPassword;
+
 }

@@ -98,11 +98,11 @@ class UserServiceImplTest {
         when(userRepository.findById(1L)).thenReturn(Optional.of(testUser));
 
         // When
-        UserData userData = userService.getUser(1L);
+        UserDto userDto = userService.getUser(1L);
 
         // Then
-        assertEquals(1L, userData.getId());
-        assertEquals("testuser", userData.getUsername());
+        assertEquals(1L, userDto.getId());
+        assertEquals("testuser", userDto.getUsername());
     }
 
     @Test

@@ -35,7 +35,7 @@ public class UserServiceImpl implements UserService, UserDetailsService {
 
     // Get user implementations
     @Override
-    public UserData getUser(long userId) {
+    public UserDto getUser(long userId) {
         return userRepository.findById(userId)
                 .map(UserDataConverter::convert)
                 .orElseThrow(() -> new UserNotFoundException(userId));
@@ -43,7 +43,7 @@ public class UserServiceImpl implements UserService, UserDetailsService {
 
     @Override
     public GetAllUsersResponse getUsers(BaseUserRequest request) {
-        List<UserData> users = userRepository.findAll()
+        List<UserDto> users = userRepository.findAll()
                 .stream()
                 .map(UserDataConverter::convert)
                 .collect(Collectors.toList());
@@ -82,7 +82,7 @@ public class UserServiceImpl implements UserService, UserDetailsService {
 
         log.info("User registered successfully: {}", savedUser.getUsername());
 
-        UserData userData = UserData.builder()
+        UserDto userDto = UserDto.builder()
                 .id(savedUser.getId())
                 .username(savedUser.getUsername())
                 .email(savedUser.getEmail())
@@ -91,7 +91,7 @@ public class UserServiceImpl implements UserService, UserDetailsService {
 
         return RegisterResponse.builder()
                 .message("User successfully registered")
-                .user(userData)
+                .user(userDto)
                 .build();
     }
 
@@ -132,7 +132,7 @@ public class UserServiceImpl implements UserService, UserDetailsService {
                     .accessToken(accessToken)
                     .tokenType("Bearer")
                     .expiresIn(jwtTokenProvider.getTokenExpirationTime())
-                    .user(UserData.builder()
+                    .user(UserDto.builder()
                             .id(user.getId())
                             .email(user.getEmail())
                             .username(user.getUsername())

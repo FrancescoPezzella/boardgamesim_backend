@@ -27,13 +27,14 @@ import java.util.stream.Collectors;
 @Service
 @AllArgsConstructor
 public class GameServiceImpl implements GameService {
+
     private final UserRepository userRepository;
     private final GameRepository gameRepository;
     private final GameTileRepository gameTileRepository;
     private final GameSessionRepository gameSessionRepository;
 
     @Override
-    public GameData getGame(long gameId) {
+    public GameDto getGame(long gameId) {
         return gameRepository.findById(gameId)
                 .map(GameDataConverter::convert)
                 .orElseThrow(() -> new GameNotFoundException(gameId));
@@ -41,7 +42,7 @@ public class GameServiceImpl implements GameService {
 
     @Override
     public GetAllGamesResponse getGames(GetAllGamesRequest request) {
-        List<GameData> games = gameRepository.findAll()
+        List<GameDto> games = gameRepository.findAll()
                 .stream()
                 .map(GameDataConverter::convert)
                 .collect(Collectors.toList());
@@ -70,6 +71,7 @@ public class GameServiceImpl implements GameService {
                 .creator(currentUser)
                 .winConditionType(WinConditionType.REACH_END) // Default win condition
                 .diceType(request.getDiceType())
+                .deckId(request.getDeckId())
                 .build();
 
         GameEntity savedGame = gameRepository.save(gameEntity);
@@ -123,6 +125,7 @@ public class GameServiceImpl implements GameService {
         existingGame.setGameName(request.getGameName());
         existingGame.setDescription(request.getGameDescription());
         existingGame.setDiceType(request.getDiceType());
+        existingGame.setDeckId(request.getDeckId());
 
         // Delete existing tiles and create new ones
         gameTileRepository.deleteAll(existingGame.getTiles());

@@ -4,7 +4,7 @@ import com.bgs.board_game_api.business.game.GameSessionService;
 import com.bgs.board_game_api.dto.session.CreateSessionRequest;
 import com.bgs.board_game_api.dto.session.CreateSessionResponse;
 import com.bgs.board_game_api.dto.session.JoinSessionResponse;
-import com.bgs.board_game_api.dto.session.SessionData;
+import com.bgs.board_game_api.dto.session.SessionDto;
 import jakarta.validation.Valid;
 import lombok.AllArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -20,21 +20,21 @@ public class GameSessionController {
     private final GameSessionService sessionService;
 
     @GetMapping("/available")
-    public ResponseEntity<List<SessionData>> getAvailableSessions(
+    public ResponseEntity<List<SessionDto>> getAvailableSessions(
             @RequestParam(value = "gameId", required = false) Long gameId) {
-        List<SessionData> sessions = sessionService.getAvailableSessions(gameId);
+        List<SessionDto> sessions = sessionService.getAvailableSessions(gameId);
         return ResponseEntity.ok(sessions);
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<SessionData> getSession(@PathVariable long id) {
-        SessionData session = sessionService.getSession(id);
+    public ResponseEntity<SessionDto> getSession(@PathVariable long id) {
+        SessionDto session = sessionService.getSession(id);
         return ResponseEntity.ok(session);
     }
 
     @GetMapping("/my-sessions")
-    public ResponseEntity<List<SessionData>> getUserSessions() {
-        List<SessionData> sessions = sessionService.getUserSessions();
+    public ResponseEntity<List<SessionDto>> getUserSessions() {
+        List<SessionDto> sessions = sessionService.getUserSessions();
         return ResponseEntity.ok(sessions);
     }
 

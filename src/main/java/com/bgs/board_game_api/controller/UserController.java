@@ -6,7 +6,7 @@ import com.bgs.board_game_api.dto.user.GetAllUsersResponse;
 import com.bgs.board_game_api.dto.user.UpdateUserEmailRequest;
 import com.bgs.board_game_api.dto.user.UpdateUserPasswordRequest;
 import com.bgs.board_game_api.dto.user.UpdateUsernameRequest;
-import com.bgs.board_game_api.dto.user.UserData;
+import com.bgs.board_game_api.dto.user.UserDto;
 import jakarta.validation.Valid;
 import lombok.AllArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -19,9 +19,9 @@ public class UserController {
     private final UserService userService;
 
     @GetMapping("{id}")
-    public ResponseEntity<UserData> getUser(@PathVariable long id) {
-        UserData userData = userService.getUser(id);
-        return ResponseEntity.ok(userData);
+    public ResponseEntity<UserDto> getUser(@PathVariable long id) {
+        UserDto userDto = userService.getUser(id);
+        return ResponseEntity.ok(userDto);
     }
 
     @GetMapping

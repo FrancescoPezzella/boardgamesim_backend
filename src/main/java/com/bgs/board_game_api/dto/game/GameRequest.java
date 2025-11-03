@@ -34,4 +34,6 @@ public class GameRequest {
     @Valid
     private List<GameTileDto> tiles;
 
+    private Integer deckId;
+
 }

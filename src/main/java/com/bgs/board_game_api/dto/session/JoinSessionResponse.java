@@ -10,7 +10,9 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 public class JoinSessionResponse {
+
     private Long sessionId;
     private Integer currentPlayerCount;
     private String message;
+
 }

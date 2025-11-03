@@ -13,7 +13,7 @@ import java.util.List;
 @AllArgsConstructor
 public class GetAllGamesResponse {
 
-    private List<GameData> games;
+    private List<GameDto> games;
     private long totalCount;
 
 }

@@ -1,6 +1,6 @@
 package com.bgs.board_game_api.business.game;
 
-import com.bgs.board_game_api.dto.game.GameData;
+import com.bgs.board_game_api.dto.game.GameDto;
 import com.bgs.board_game_api.dto.game.GameTileDto;
 import com.bgs.board_game_api.persistence.entity.GameEntity;
 import com.bgs.board_game_api.persistence.entity.GameTileEntity;
@@ -10,17 +10,18 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 final class GameDataConverter {
+
         private GameDataConverter() {
         }
 
-        public static GameData convert(GameEntity entity) {
+        public static GameDto convert(GameEntity entity) {
                 List<GameTileDto> tiles = entity.getTiles() != null
                                 ? entity.getTiles().stream()
                                                 .map(GameDataConverter::convertTile)
                                                 .collect(Collectors.toList())
                                 : List.of();
 
-                return GameData.builder()
+                return GameDto.builder()
                                 .gameId(entity.getId())
                                 .gameName(entity.getGameName())
                                 .gameDescription(entity.getDescription())
@@ -48,4 +49,5 @@ final class GameDataConverter {
                                                 .build())
                                 .collect(Collectors.toList());
         }
+
 }

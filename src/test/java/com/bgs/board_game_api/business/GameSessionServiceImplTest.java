@@ -259,7 +259,7 @@ class GameSessionServiceImplTest {
         when(playerRepository.countBySession_Id(2L)).thenReturn(2L); // Full
 
         // When
-        List<SessionData> sessions = sessionService.getAvailableSessions(null);
+        List<SessionDto> sessions = sessionService.getAvailableSessions(null);
 
         // Then
         assertEquals(1, sessions.size());
@@ -274,7 +274,7 @@ class GameSessionServiceImplTest {
         when(playerRepository.countBySession_Id(1L)).thenReturn(1L);
 
         // When
-        List<SessionData> sessions = sessionService.getAvailableSessions(1L);
+        List<SessionDto> sessions = sessionService.getAvailableSessions(1L);
 
         // Then
         assertEquals(1, sessions.size());
@@ -289,12 +289,12 @@ class GameSessionServiceImplTest {
         when(sessionRepository.findById(1L)).thenReturn(Optional.of(testSession));
 
         // When
-        SessionData sessionData = sessionService.getSession(1L);
+        SessionDto sessionDto = sessionService.getSession(1L);
 
         // Then
-        assertEquals(1L, sessionData.getSessionId());
-        assertEquals("Test Session", sessionData.getSessionName());
-        assertEquals(GameStatus.NOT_STARTED, sessionData.getStatus());
+        assertEquals(1L, sessionDto.getSessionId());
+        assertEquals("Test Session", sessionDto.getSessionName());
+        assertEquals(GameStatus.NOT_STARTED, sessionDto.getStatus());
     }
 
     @Test
@@ -320,7 +320,7 @@ class GameSessionServiceImplTest {
         when(playerRepository.findByUser_Id(1L)).thenReturn(Collections.singletonList(hostPlayer));
 
         // When
-        List<SessionData> sessions = sessionService.getUserSessions();
+        List<SessionDto> sessions = sessionService.getUserSessions();
 
         // Then
         assertEquals(1, sessions.size());

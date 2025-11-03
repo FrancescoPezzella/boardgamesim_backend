@@ -15,9 +15,9 @@ public class GameController {
     private final GameService gameService;
 
     @GetMapping("{id}")
-    public ResponseEntity<GameData> getGame(@PathVariable long id) {
-        GameData gameData = gameService.getGame(id);
-        return ResponseEntity.ok(gameData);
+    public ResponseEntity<GameDto> getGame(@PathVariable long id) {
+        GameDto gameDto = gameService.getGame(id);
+        return ResponseEntity.ok(gameDto);
     }
 
     @GetMapping

@@ -10,8 +10,10 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 public class CreateSessionRequest {
+
     private Long gameId;
     private String sessionName;
     private Integer minPlayers;
     private Integer maxPlayers;
+
 }

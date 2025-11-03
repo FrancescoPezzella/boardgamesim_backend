@@ -1,6 +1,6 @@
 package com.bgs.board_game_api.business.game;
 
-import com.bgs.board_game_api.dto.session.SessionData;
+import com.bgs.board_game_api.dto.session.SessionDto;
 import com.bgs.board_game_api.dto.session.SessionPlayerData;
 import com.bgs.board_game_api.persistence.entity.GameSessionEntity;
 import com.bgs.board_game_api.persistence.entity.GameSessionPlayerEntity;
@@ -10,10 +10,11 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 final class GameSessionDataConverter {
+
     private GameSessionDataConverter() {
     }
 
-    public static SessionData convert(GameSessionEntity entity) {
+    public static SessionDto convert(GameSessionEntity entity) {
         List<SessionPlayerData> players = entity.getPlayers() != null
                 ? entity.getPlayers().stream()
                         .map(GameSessionDataConverter::convertPlayer)
@@ -22,7 +23,7 @@ final class GameSessionDataConverter {
                         .collect(Collectors.toList())
                 : List.of();
 
-        return SessionData.builder()
+        return SessionDto.builder()
                 .sessionId(entity.getId())
                 .sessionName(entity.getSessionName())
                 .gameId(entity.getGame().getId())
@@ -51,4 +52,5 @@ final class GameSessionDataConverter {
                 .placement(playerEntity.getPlacement())
                 .build();
     }
+
 }

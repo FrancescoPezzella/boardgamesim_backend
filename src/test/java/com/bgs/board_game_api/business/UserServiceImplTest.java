@@ -8,7 +8,7 @@ import com.bgs.board_game_api.common.exception.UserNotFoundException;
 import com.bgs.board_game_api.persistence.UserRepository;
 import com.bgs.board_game_api.persistence.entity.UserEntity;
 import com.bgs.board_game_api.common.security.JwtTokenProvider;
-import com.bgs.board_game_api.business.util.LoginRateLimiter;
+import com.bgs.board_game_api.business.user.LoginRateLimiter;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -192,4 +192,5 @@ class UserServiceImplTest {
         // When & Then
         assertThrows(AuthenticationFailedException.class, () -> userService.updateUserPassword(request));
     }
+
 }

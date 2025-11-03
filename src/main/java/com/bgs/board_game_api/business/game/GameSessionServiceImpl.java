@@ -1,6 +1,7 @@
 package com.bgs.board_game_api.business.game;
 
-import com.bgs.board_game_api.business.util.GetUserEmail;
+import com.bgs.board_game_api.business.user.GetUserEmail;
+import com.bgs.board_game_api.common.enums.GamePhase;
 import com.bgs.board_game_api.common.enums.GameStatus;
 import com.bgs.board_game_api.common.exception.ForbiddenException;
 import com.bgs.board_game_api.common.exception.GameNotFoundException;
@@ -288,6 +289,12 @@ public class GameSessionServiceImpl implements GameSessionService {
                 .findFirst()
                 .orElseThrow(() -> new IllegalStateException("No player assigned to order 1"));
 
+        // Initialize all players at position 0
+        for (GameSessionPlayerEntity player : players) {
+            player.setCurrentTilePosition(0);
+            playerRepository.save(player);
+        }
+
         // Start the game session
         session.setStatus(GameStatus.IN_PROGRESS);
         session.setStartedAt(LocalDateTime.now());
@@ -297,6 +304,7 @@ public class GameSessionServiceImpl implements GameSessionService {
                 .session(session)
                 .currentTurnPlayer(firstPlayer)
                 .currentTurnNumber(1)
+                .gamePhase(GamePhase.ROLLING)
                 .build();
 
         sessionRepository.save(session);

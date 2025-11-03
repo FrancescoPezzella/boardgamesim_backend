@@ -1,6 +1,6 @@
 package com.bgs.board_game_api.business.game;
 
-import com.bgs.board_game_api.business.util.GetUserEmail;
+import com.bgs.board_game_api.business.user.GetUserEmail;
 import com.bgs.board_game_api.common.enums.GameStatus;
 import com.bgs.board_game_api.common.enums.TileActionType;
 import com.bgs.board_game_api.common.enums.WinConditionType;

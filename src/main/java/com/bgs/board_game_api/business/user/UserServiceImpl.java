@@ -1,6 +1,5 @@
 package com.bgs.board_game_api.business.user;
 
-import com.bgs.board_game_api.business.util.LoginRateLimiter;
 import com.bgs.board_game_api.common.exception.AuthenticationFailedException;
 import com.bgs.board_game_api.common.exception.UserAlreadyExistsException;
 import com.bgs.board_game_api.common.exception.UserNotFoundException;

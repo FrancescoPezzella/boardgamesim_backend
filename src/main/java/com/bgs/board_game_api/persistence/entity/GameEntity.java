@@ -51,6 +51,9 @@ public class GameEntity {
     @Builder.Default
     private List<GameTileEntity> tiles = new ArrayList<>();
 
+    @Column(name = "deck_id") // Nullable, because not all games utilize card tiles
+    private Integer deckId;
+
     @PrePersist
     protected void onCreate() {
         createdAt = LocalDateTime.now();

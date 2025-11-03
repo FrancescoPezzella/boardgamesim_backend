@@ -7,6 +7,7 @@ import com.bgs.board_game_api.common.enums.WinConditionType;
 import com.bgs.board_game_api.common.exception.ForbiddenException;
 import com.bgs.board_game_api.common.exception.GameNotFoundException;
 import com.bgs.board_game_api.dto.game.*;
+import com.bgs.board_game_api.mapper.GameMapper;
 import com.bgs.board_game_api.persistence.GameRepository;
 import com.bgs.board_game_api.persistence.GameSessionRepository;
 import com.bgs.board_game_api.persistence.GameTileRepository;
@@ -36,7 +37,7 @@ public class GameServiceImpl implements GameService {
     @Override
     public GameDto getGame(long gameId) {
         return gameRepository.findById(gameId)
-                .map(GameDataConverter::convert)
+                .map(GameMapper::toDto)
                 .orElseThrow(() -> new GameNotFoundException(gameId));
     }
 
@@ -44,7 +45,7 @@ public class GameServiceImpl implements GameService {
     public GetAllGamesResponse getGames(GetAllGamesRequest request) {
         List<GameDto> games = gameRepository.findAll()
                 .stream()
-                .map(GameDataConverter::convert)
+                .map(GameMapper::toDto)
                 .collect(Collectors.toList());
 
         return GetAllGamesResponse.builder()
@@ -77,7 +78,7 @@ public class GameServiceImpl implements GameService {
         GameEntity savedGame = gameRepository.save(gameEntity);
 
         // Create and save tiles
-        List<GameTileEntity> tileEntities = GameDataConverter.createTileEntities(savedGame, request.getTiles());
+        List<GameTileEntity> tileEntities = GameMapper.toTileEntities(savedGame, request.getTiles());
         gameTileRepository.saveAll(tileEntities);
 
         return CreateGameResponse.builder()
@@ -131,7 +132,7 @@ public class GameServiceImpl implements GameService {
         gameTileRepository.deleteAll(existingGame.getTiles());
         existingGame.getTiles().clear();
 
-        List<GameTileEntity> newTiles = GameDataConverter.createTileEntities(existingGame, request.getTiles());
+        List<GameTileEntity> newTiles = GameMapper.toTileEntities(existingGame, request.getTiles());
         existingGame.getTiles().addAll(newTiles);
 
         gameRepository.save(existingGame);

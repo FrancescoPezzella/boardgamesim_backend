@@ -1,0 +1,195 @@
+package com.bgs.board_game_api.business.util;
+
+import com.bgs.board_game_api.business.game.util.GameContext;
+import com.bgs.board_game_api.business.game.util.GameStateValidator;
+import com.bgs.board_game_api.common.enums.GamePhase;
+import com.bgs.board_game_api.common.enums.GameStatus;
+import com.bgs.board_game_api.persistence.*;
+import com.bgs.board_game_api.persistence.entity.*;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContext;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.core.userdetails.UserDetails;
+
+import java.util.Optional;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
+
+@ExtendWith(MockitoExtension.class)
+class GameStateValidatorTest {
+
+    @Mock
+    private UserRepository userRepository;
+    @Mock
+    private GameSessionRepository sessionRepository;
+    @Mock
+    private GameStateRepository gameStateRepository;
+    @Mock
+    private SecurityContext securityContext;
+    @Mock
+    private Authentication authentication;
+    @Mock
+    private UserDetails userDetails;
+
+    @InjectMocks
+    private GameStateValidator gameStateValidator;
+
+    private UserEntity currentUser;
+    private GameSessionEntity testSession;
+    private GameStateEntity testGameState;
+
+    @BeforeEach
+    void setUp() {
+        currentUser = UserEntity.builder()
+                .id(1L)
+                .username("player1")
+                .email("player1@test.com")
+                .password("password")
+                .build();
+
+        testSession = GameSessionEntity.builder()
+                .id(1L)
+                .status(GameStatus.IN_PROGRESS)
+                .build();
+
+        GameSessionPlayerEntity currentPlayer = GameSessionPlayerEntity.builder()
+                .id(1L)
+                .session(testSession)
+                .user(currentUser)
+                .playerOrder(1)
+                .build();
+
+        testGameState = GameStateEntity.builder()
+                .id(1L)
+                .session(testSession)
+                .currentTurnPlayer(currentPlayer)
+                .gamePhase(GamePhase.ROLLING)
+                .build();
+    }
+
+    @Test
+    void validateAndLoadGameContext_ShouldReturnGameContext() {
+        // Given
+        SecurityContextHolder.setContext(securityContext);
+        when(securityContext.getAuthentication()).thenReturn(authentication);
+        when(authentication.isAuthenticated()).thenReturn(true);
+        when(authentication.getPrincipal()).thenReturn(userDetails);
+        when(userDetails.getUsername()).thenReturn("player1@test.com");
+        when(userRepository.findByEmail("player1@test.com")).thenReturn(Optional.of(currentUser));
+        when(sessionRepository.findById(1L)).thenReturn(Optional.of(testSession));
+        when(gameStateRepository.findBySession_Id(1L)).thenReturn(Optional.of(testGameState));
+
+        // When
+        GameContext context = gameStateValidator.validateAndLoadGameContext(1L, GamePhase.ROLLING);
+
+        // Then
+        assertNotNull(context);
+        assertEquals(testSession, context.session());
+        assertEquals(testGameState, context.gameState());
+    }
+
+    @Test
+    void validateAndLoadGameContext_WhenUserNotFound_ShouldThrowException() {
+        // Given
+        SecurityContextHolder.setContext(securityContext);
+        when(securityContext.getAuthentication()).thenReturn(authentication);
+        when(authentication.isAuthenticated()).thenReturn(true);
+        when(authentication.getPrincipal()).thenReturn(userDetails);
+        when(userDetails.getUsername()).thenReturn("player1@test.com");
+        when(userRepository.findByEmail("player1@test.com")).thenReturn(Optional.empty());
+
+        // When/Then
+        IllegalStateException exception = assertThrows(IllegalStateException.class,
+                () -> gameStateValidator.validateAndLoadGameContext(1L, GamePhase.ROLLING));
+        assertEquals("Authenticated user not found in database", exception.getMessage());
+    }
+
+    @Test
+    void validateAndLoadGameContext_WhenSessionNotFound_ShouldThrowException() {
+        // Given
+        SecurityContextHolder.setContext(securityContext);
+        when(securityContext.getAuthentication()).thenReturn(authentication);
+        when(authentication.isAuthenticated()).thenReturn(true);
+        when(authentication.getPrincipal()).thenReturn(userDetails);
+        when(userDetails.getUsername()).thenReturn("player1@test.com");
+        when(userRepository.findByEmail("player1@test.com")).thenReturn(Optional.of(currentUser));
+        when(sessionRepository.findById(1L)).thenReturn(Optional.empty());
+
+        // When/Then
+        IllegalArgumentException exception = assertThrows(IllegalArgumentException.class,
+                () -> gameStateValidator.validateAndLoadGameContext(1L, GamePhase.ROLLING));
+        assertEquals("Session not found with id: 1", exception.getMessage());
+    }
+
+    @Test
+    void validateAndLoadGameContext_WhenGameFinished_ShouldThrowException() {
+        // Given
+        testSession.setStatus(GameStatus.FINISHED);
+        SecurityContextHolder.setContext(securityContext);
+        when(securityContext.getAuthentication()).thenReturn(authentication);
+        when(authentication.isAuthenticated()).thenReturn(true);
+        when(authentication.getPrincipal()).thenReturn(userDetails);
+        when(userDetails.getUsername()).thenReturn("player1@test.com");
+        when(userRepository.findByEmail("player1@test.com")).thenReturn(Optional.of(currentUser));
+        when(sessionRepository.findById(1L)).thenReturn(Optional.of(testSession));
+
+        // When/Then
+        IllegalStateException exception = assertThrows(IllegalStateException.class,
+                () -> gameStateValidator.validateAndLoadGameContext(1L, GamePhase.ROLLING));
+        assertEquals("Game has already finished", exception.getMessage());
+    }
+
+    @Test
+    void validateAndLoadGameContext_WhenNotPlayersTurn_ShouldThrowException() {
+        // Given
+        UserEntity otherUser = UserEntity.builder().id(2L).username("player2").email("p2@test.com").build();
+        GameSessionPlayerEntity otherPlayer = GameSessionPlayerEntity.builder()
+                .id(2L)
+                .session(testSession)
+                .user(otherUser)
+                .build();
+        testGameState.setCurrentTurnPlayer(otherPlayer);
+
+        SecurityContextHolder.setContext(securityContext);
+        when(securityContext.getAuthentication()).thenReturn(authentication);
+        when(authentication.isAuthenticated()).thenReturn(true);
+        when(authentication.getPrincipal()).thenReturn(userDetails);
+        when(userDetails.getUsername()).thenReturn("player1@test.com");
+        when(userRepository.findByEmail("player1@test.com")).thenReturn(Optional.of(currentUser));
+        when(sessionRepository.findById(1L)).thenReturn(Optional.of(testSession));
+        when(gameStateRepository.findBySession_Id(1L)).thenReturn(Optional.of(testGameState));
+
+        // When/Then
+        IllegalStateException exception = assertThrows(IllegalStateException.class,
+                () -> gameStateValidator.validateAndLoadGameContext(1L, GamePhase.ROLLING));
+        assertEquals("It is not your turn", exception.getMessage());
+    }
+
+    @Test
+    void validateAndLoadGameContext_WhenWrongPhase_ShouldThrowException() {
+        // Given
+        testGameState.setGamePhase(GamePhase.MOVING); // Wrong phase
+        SecurityContextHolder.setContext(securityContext);
+        when(securityContext.getAuthentication()).thenReturn(authentication);
+        when(authentication.isAuthenticated()).thenReturn(true);
+        when(authentication.getPrincipal()).thenReturn(userDetails);
+        when(userDetails.getUsername()).thenReturn("player1@test.com");
+        when(userRepository.findByEmail("player1@test.com")).thenReturn(Optional.of(currentUser));
+        when(sessionRepository.findById(1L)).thenReturn(Optional.of(testSession));
+        when(gameStateRepository.findBySession_Id(1L)).thenReturn(Optional.of(testGameState));
+
+        // When/Then
+        IllegalStateException exception = assertThrows(IllegalStateException.class,
+                () -> gameStateValidator.validateAndLoadGameContext(1L, GamePhase.ROLLING));
+        assertTrue(exception.getMessage().contains("Invalid phase"));
+    }
+
+}
+

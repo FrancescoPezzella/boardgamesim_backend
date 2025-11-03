@@ -10,9 +10,11 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 public class SessionPlayerData {
+
     private Long userId;
     private String username;
     private Integer playerOrder;
     private Integer currentTilePosition;
     private Integer placement;
+
 }

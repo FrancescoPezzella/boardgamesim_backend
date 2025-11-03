@@ -9,6 +9,7 @@ import com.bgs.board_game_api.dto.session.CreateSessionRequest;
 import com.bgs.board_game_api.dto.session.CreateSessionResponse;
 import com.bgs.board_game_api.dto.session.JoinSessionResponse;
 import com.bgs.board_game_api.dto.session.SessionDto;
+import com.bgs.board_game_api.mapper.GameSessionMapper;
 import com.bgs.board_game_api.persistence.*;
 import com.bgs.board_game_api.persistence.entity.*;
 import lombok.AllArgsConstructor;
@@ -47,7 +48,7 @@ public class GameSessionServiceImpl implements GameSessionService {
 
         return sessions.stream()
                 .filter(session -> playerRepository.countBySession_Id(session.getId()) < session.getMaxPlayers())
-                .map(GameSessionDataConverter::convert)
+                .map(GameSessionMapper::toDto)
                 .collect(Collectors.toList());
     }
 
@@ -56,7 +57,7 @@ public class GameSessionServiceImpl implements GameSessionService {
         GameSessionEntity session = sessionRepository.findById(sessionId)
                 .orElseThrow(() -> new IllegalArgumentException("Session not found with id: " + sessionId));
 
-        return GameSessionDataConverter.convert(session);
+        return GameSessionMapper.toDto(session);
     }
 
     @Override
@@ -69,7 +70,7 @@ public class GameSessionServiceImpl implements GameSessionService {
 
         return playerSessions.stream()
                 .map(GameSessionPlayerEntity::getSession)
-                .map(GameSessionDataConverter::convert)
+                .map(GameSessionMapper::toDto)
                 .collect(Collectors.toList());
     }
 
@@ -166,7 +167,7 @@ public class GameSessionServiceImpl implements GameSessionService {
 
         // Move this into another helper method?
         List<GameSessionPlayerEntity> players = playerRepository.findBySession_Id(sessionId);
-        //  Clear all existing player orders when someone joins/leaves
+        // Clear all existing player orders when someone joins/leaves
         clearAllTurnOrders(sessionId, players);
 
         return JoinSessionResponse.builder()
@@ -201,7 +202,7 @@ public class GameSessionServiceImpl implements GameSessionService {
 
         // Move this into another helper method?
         List<GameSessionPlayerEntity> players = playerRepository.findBySession_Id(sessionId);
-        //  Clear all existing player orders when someone joins/leaves
+        // Clear all existing player orders when someone joins/leaves
         clearAllTurnOrders(sessionId, players);
     }
 

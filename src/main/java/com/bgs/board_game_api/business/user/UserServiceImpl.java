@@ -4,6 +4,7 @@ import com.bgs.board_game_api.common.exception.AuthenticationFailedException;
 import com.bgs.board_game_api.common.exception.UserAlreadyExistsException;
 import com.bgs.board_game_api.common.exception.UserNotFoundException;
 import com.bgs.board_game_api.dto.user.*;
+import com.bgs.board_game_api.mapper.UserMapper;
 import com.bgs.board_game_api.persistence.UserRepository;
 import com.bgs.board_game_api.persistence.entity.UserEntity;
 import com.bgs.board_game_api.common.security.JwtTokenProvider;
@@ -37,7 +38,7 @@ public class UserServiceImpl implements UserService, UserDetailsService {
     @Override
     public UserDto getUser(long userId) {
         return userRepository.findById(userId)
-                .map(UserDataConverter::convert)
+                .map(UserMapper::toDto)
                 .orElseThrow(() -> new UserNotFoundException(userId));
     }
 
@@ -45,7 +46,7 @@ public class UserServiceImpl implements UserService, UserDetailsService {
     public GetAllUsersResponse getUsers(BaseUserRequest request) {
         List<UserDto> users = userRepository.findAll()
                 .stream()
-                .map(UserDataConverter::convert)
+                .map(UserMapper::toDto)
                 .collect(Collectors.toList());
 
         return GetAllUsersResponse.builder()

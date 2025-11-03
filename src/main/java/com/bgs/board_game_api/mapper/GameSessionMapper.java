@@ -1,4 +1,4 @@
-package com.bgs.board_game_api.business.game;
+package com.bgs.board_game_api.mapper;
 
 import com.bgs.board_game_api.dto.session.SessionDto;
 import com.bgs.board_game_api.dto.session.SessionPlayerData;
@@ -9,15 +9,15 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.stream.Collectors;
 
-final class GameSessionDataConverter {
+public final class GameSessionMapper {
 
-    private GameSessionDataConverter() {
+    private GameSessionMapper() {
     }
 
-    public static SessionDto convert(GameSessionEntity entity) {
+    public static SessionDto toDto(GameSessionEntity entity) {
         List<SessionPlayerData> players = entity.getPlayers() != null
                 ? entity.getPlayers().stream()
-                        .map(GameSessionDataConverter::convertPlayer)
+                        .map(GameSessionMapper::toPlayerDto)
                         .sorted(Comparator.comparing(SessionPlayerData::getPlayerOrder,
                                 Comparator.nullsLast(Comparator.naturalOrder())))
                         .collect(Collectors.toList())
@@ -43,7 +43,7 @@ final class GameSessionDataConverter {
                 .build();
     }
 
-    public static SessionPlayerData convertPlayer(GameSessionPlayerEntity playerEntity) {
+    public static SessionPlayerData toPlayerDto(GameSessionPlayerEntity playerEntity) {
         return SessionPlayerData.builder()
                 .userId(playerEntity.getUser().getId())
                 .username(playerEntity.getUser().getUsername())

@@ -5,6 +5,7 @@ import com.bgs.board_game_api.business.game.util.*;
 import com.bgs.board_game_api.common.enums.GamePhase;
 import com.bgs.board_game_api.common.enums.TileActionType;
 import com.bgs.board_game_api.dto.gameplay.*;
+import com.bgs.board_game_api.mapper.GameSessionMapper;
 import com.bgs.board_game_api.mapper.GameStateMapper;
 import com.bgs.board_game_api.persistence.*;
 import com.bgs.board_game_api.persistence.entity.*;
@@ -47,6 +48,7 @@ public class GameplayServiceImpl implements GameplayService {
         return RollDiceResponse.builder()
                 .diceRoll(diceRoll)
                 .gameState(GameStateMapper.toDto(gameState))
+                .gameFinishedDto(GameSessionMapper.toFinishedDto(session))
                 .message("Dice rolled: " + diceRoll)
                 .build();
     }
@@ -110,22 +112,18 @@ public class GameplayServiceImpl implements GameplayService {
         gameStateRepository.save(gameState);
 
         // Build response
-        MovePlayerResponse.MovePlayerResponseBuilder responseBuilder = MovePlayerResponse.builder()
+        String message = gameFinished
+                ? "Game finished! Winner: " + currentPlayer.getUser().getUsername()
+                : "Moved to position " + newPosition;
+
+        return MovePlayerResponse.builder()
                 .newPosition(newPosition)
                 .tileActionType(tileActionType)
                 .tileActionValue(tileActionValue)
-                .gameFinished(gameFinished)
-                .gameState(GameStateMapper.toDto(gameState));
-
-        if (gameFinished) {
-            responseBuilder.winnerUserId(currentPlayer.getUser().getId())
-                    .winnerUsername(currentPlayer.getUser().getUsername())
-                    .message("Game finished! Winner: " + currentPlayer.getUser().getUsername());
-        } else {
-            responseBuilder.message("Moved to position " + newPosition);
-        }
-
-        return responseBuilder.build();
+                .gameState(GameStateMapper.toDto(gameState))
+                .gameFinishedDto(GameSessionMapper.toFinishedDto(session))
+                .message(message)
+                .build();
     }
 
     @Override
@@ -227,10 +225,13 @@ public class GameplayServiceImpl implements GameplayService {
 
         gameStateRepository.save(gameState);
 
+        String message = actionResult != null ? "Drew card: " + actionResult : "Action resolved";
+
         return ResolveActionResponse.builder()
                 .actionResult(actionResult)
                 .gameState(GameStateMapper.toDto(gameState))
-                .message(actionResult != null ? "Drew card: " + actionResult : "Action resolved")
+                .gameFinishedDto(GameSessionMapper.toFinishedDto(session))
+                .message(message)
                 .build();
     }
 

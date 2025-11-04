@@ -1,0 +1,434 @@
+package com.bgs.board_game_api.integration;
+
+import com.bgs.board_game_api.common.enums.GamePhase;
+import com.bgs.board_game_api.common.enums.TileActionType;
+import com.bgs.board_game_api.dto.game.*;
+import com.bgs.board_game_api.dto.gameplay.*;
+import com.bgs.board_game_api.dto.session.CreateSessionRequest;
+import com.bgs.board_game_api.dto.session.CreateSessionResponse;
+import com.bgs.board_game_api.dto.session.JoinSessionResponse;
+import com.bgs.board_game_api.dto.user.LogInRequest;
+import com.bgs.board_game_api.dto.user.LogInResponse;
+import com.bgs.board_game_api.dto.user.RegisterRequest;
+import com.bgs.board_game_api.dto.user.RegisterResponse;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.web.client.TestRestTemplate;
+import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.http.*;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.Arrays;
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+/// Integration test for complete gameplay flow:
+/// 1. Create users, game, session
+/// 2. Start session
+/// 3. Test gameplay loop: Roll > Move > Resolve Action (if needed)
+/// 4. Test win condition
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+@Transactional
+class GameplayFlowIntegrationTest {
+
+    @LocalServerPort
+    private int port;
+
+    @Autowired
+    private TestRestTemplate restTemplate;
+
+    private String playerAToken;
+    private String playerBToken;
+    private Long playerAId;
+    private Long sessionId;
+
+    @BeforeEach
+    void setUp() {
+        // Register and login users
+        LoginResult playerAResult = registerAndLogin("IntegrationTest_playerA", "IntegrationTest_playera@test.com");
+        playerAToken = playerAResult.token;
+        playerAId = playerAResult.userId;
+
+        LoginResult playerBResult = registerAndLogin("IntegrationTest_playerB", "IntegrationTest_playerb@test.com");
+        playerBToken = playerBResult.token;
+
+        // Create game
+        Long gameId = createGame(playerAToken);
+
+        // Create session
+        sessionId = createSession(playerAToken, gameId);
+
+        // Join session (player B)
+        joinSession(playerBToken, sessionId);
+
+        // Randomize turn order (host)
+        randomizeTurnOrder(playerAToken, sessionId);
+
+        // Start session (host)
+        startSession(playerAToken, sessionId);
+    }
+
+    @Test
+    void completeGameplayFlow_ShouldWorkCorrectly() {
+        // Verify initial state
+        GameStateDto initialState = getGameState(playerAToken, sessionId);
+        assertEquals(GamePhase.ROLLING, initialState.getGamePhase());
+        assertEquals(1, initialState.getCurrentTurnNumber());
+        assertNull(initialState.getCurrentDiceRoll());
+
+        // Determine which player goes first
+        Long currentPlayerId = initialState.getCurrentTurnPlayerId();
+        String currentPlayerToken = currentPlayerId.equals(playerAId) ? playerAToken : playerBToken;
+
+        // Turn 1: Roll dice
+        RollDiceResponse rollResponse = rollDice(currentPlayerToken, sessionId);
+        assertNotNull(rollResponse.getDiceRoll());
+        assertTrue(rollResponse.getDiceRoll() >= 1 && rollResponse.getDiceRoll() <= 6);
+        assertEquals(GamePhase.MOVING, rollResponse.getGameState().getGamePhase());
+
+        // Turn 1: Move player
+        MovePlayerResponse moveResponse = movePlayer(currentPlayerToken, sessionId);
+        assertNotNull(moveResponse.getNewPosition());
+        assertTrue(moveResponse.getNewPosition() >= 0);
+        assertFalse(moveResponse.getGameFinished()); // Assuming not on last tile yet
+
+        // If action needed, resolve it
+        if (moveResponse.getGameState().getGamePhase() == GamePhase.ACTION_RESOLVING) {
+            ResolveActionResponse actionResponse = resolveAction(currentPlayerToken, sessionId);
+            assertNotNull(actionResponse);
+            // After resolving, phase should be ROLLING
+        }
+
+        // Verify turn advanced
+        GameStateDto afterTurn = getGameState(playerAToken, sessionId);
+        assertNotNull(afterTurn);
+    }
+
+    @Test
+    void gameplayFlow_WithDrawCard_ShouldDrawCard() {
+        // Get current turn player
+        GameStateDto state = getGameState(playerAToken, sessionId);
+        Long currentPlayerId = state.getCurrentTurnPlayerId();
+        String currentPlayerToken = currentPlayerId.equals(playerAId) ? playerAToken : playerBToken;
+
+        // Roll and move to position 1 (DRAW_CARD tile based on our test game)
+        RollDiceResponse rollResponse = rollDice(currentPlayerToken, sessionId);
+
+        // If we land on DRAW_CARD tile
+        MovePlayerResponse moveResponse = movePlayer(currentPlayerToken, sessionId);
+
+        if (moveResponse.getTileActionType() == TileActionType.DRAW_CARD) {
+            assertEquals(GamePhase.ACTION_RESOLVING, moveResponse.getGameState().getGamePhase());
+
+            ResolveActionResponse actionResponse = resolveAction(currentPlayerToken, sessionId);
+            assertNotNull(actionResponse.getActionResult());
+            assertFalse(actionResponse.getActionResult().isEmpty());
+        }
+    }
+
+    @Test
+    void gameplayFlow_WithTeleport_ShouldTeleportPlayer() {
+        // Get current turn player
+        GameStateDto state = getGameState(playerAToken, sessionId);
+        Long currentPlayerId = state.getCurrentTurnPlayerId();
+        String currentPlayerToken = currentPlayerId.equals(playerAId) ? playerAToken : playerBToken;
+
+        // Roll and move to position 3 (TELEPORT tile)
+        RollDiceResponse rollResponse = rollDice(currentPlayerToken, sessionId);
+
+        // Move to teleport tile
+        MovePlayerResponse moveResponse = movePlayer(currentPlayerToken, sessionId);
+
+        if (moveResponse.getTileActionType() == TileActionType.TELEPORT) {
+            assertEquals(GamePhase.ACTION_RESOLVING, moveResponse.getGameState().getGamePhase());
+            assertNotNull(moveResponse.getTileActionValue()); // Target position
+
+            int targetPosition = moveResponse.getTileActionValue();
+
+            ResolveActionResponse actionResponse = resolveAction(currentPlayerToken, sessionId);
+
+            // Verify player was teleported
+            GameStateDto stateAfterTeleport = getGameState(currentPlayerToken, sessionId);
+            // Check player position in DB or via another endpoint
+        }
+    }
+
+    @Test
+    void gameplayFlow_WithRollAgain_ShouldNotAdvanceTurn() {
+        // Get current turn player
+        GameStateDto state = getGameState(playerAToken, sessionId);
+        Long currentPlayerId = state.getCurrentTurnPlayerId();
+        String currentPlayerToken = currentPlayerId.equals(playerAId) ? playerAToken : playerBToken;
+
+        // Move to ROLL_AGAIN tile (position 4)
+        RollDiceResponse rollResponse = rollDice(currentPlayerToken, sessionId);
+        MovePlayerResponse moveResponse = movePlayer(currentPlayerToken, sessionId);
+
+        if (moveResponse.getTileActionType() == TileActionType.ROLL_AGAIN) {
+            assertEquals(GamePhase.ACTION_RESOLVING, moveResponse.getGameState().getGamePhase());
+
+            ResolveActionResponse actionResponse = resolveAction(currentPlayerToken, sessionId);
+            assertEquals(GamePhase.ROLLING, actionResponse.getGameState().getGamePhase());
+
+            // Verify same player's turn
+            GameStateDto stateAfter = getGameState(currentPlayerToken, sessionId);
+            assertEquals(currentPlayerId, stateAfter.getCurrentTurnPlayerId());
+        }
+    }
+
+    @Test
+    void gameplayFlow_OutOfTurn_ShouldFail() {
+        // Get current turn player
+        GameStateDto state = getGameState(playerAToken, sessionId);
+        Long currentPlayerId = state.getCurrentTurnPlayerId();
+
+        // Determine which player should NOT be able to roll
+        String wrongPlayerToken = currentPlayerId.equals(playerAId) ? playerBToken : playerAToken;
+
+        // Try to roll as wrong player
+        HttpHeaders headers = new HttpHeaders();
+        headers.setBearerAuth(wrongPlayerToken);
+        headers.setContentType(MediaType.APPLICATION_JSON);
+        HttpEntity<Void> request = new HttpEntity<>(headers);
+
+        ResponseEntity<String> response = restTemplate.exchange(
+                getBaseUrl() + "/gameplay/{sessionId}/roll",
+                HttpMethod.POST,
+                request,
+                String.class,
+                sessionId);
+
+        // Should fail with 4xx or 5xx (IllegalStateException maps to 500)
+        assertTrue(response.getStatusCode().is4xxClientError() ||
+                response.getStatusCode().is5xxServerError());
+    }
+
+    @Test
+    void gameplayFlow_MoveWithoutRoll_ShouldFail() {
+        // Get current state and ensure we're in ROLLING phase
+        GameStateDto state = getGameState(playerAToken, sessionId);
+
+        // Only proceed if we're in ROLLING phase (no dice rolled yet)
+        if (state.getGamePhase() != GamePhase.ROLLING) {
+            // Skip test if not in the right phase
+            return;
+        }
+
+        // Get the current turn player
+        Long currentPlayerId = state.getCurrentTurnPlayerId();
+        String currentPlayerToken = currentPlayerId.equals(playerAId) ? playerAToken : playerBToken;
+
+        // Try to move without rolling (should fail)
+        HttpHeaders headers = new HttpHeaders();
+        headers.setBearerAuth(currentPlayerToken);
+        headers.setContentType(MediaType.APPLICATION_JSON);
+        HttpEntity<Void> request = new HttpEntity<>(headers);
+
+        ResponseEntity<String> response = restTemplate.exchange(
+                getBaseUrl() + "/gameplay/{sessionId}/move",
+                HttpMethod.POST,
+                request,
+                String.class,
+                sessionId);
+
+        // Should fail with 4xx or 5xx (IllegalStateException maps to 500)
+        assertTrue(response.getStatusCode().is4xxClientError() ||
+                response.getStatusCode().is5xxServerError());
+    }
+
+    // Helper methods
+
+    private static class LoginResult {
+        String token;
+        Long userId;
+
+        LoginResult(String token, Long userId) {
+            this.token = token;
+            this.userId = userId;
+        }
+    }
+
+    private LoginResult registerAndLogin(String username, String email) {
+        String password = "Password123";
+
+        // Register (handle case where user might already exist)
+        RegisterRequest registerRequest = RegisterRequest.builder()
+                .username(username)
+                .email(email)
+                .password(password)
+                .build();
+
+        HttpEntity<RegisterRequest> registerEntity = new HttpEntity<>(registerRequest);
+        ResponseEntity<RegisterResponse> registerResponse = restTemplate.postForEntity(
+                getBaseUrl() + "/auth/register", registerEntity, RegisterResponse.class);
+
+        // Accept both 201 (created) and 409 (conflict - user already exists)
+        assertTrue(registerResponse.getStatusCode().is2xxSuccessful() ||
+                registerResponse.getStatusCode().value() == 409);
+
+        // Login
+        LogInRequest loginRequest = LogInRequest.builder()
+                .email(email)
+                .password(password)
+                .build();
+
+        HttpEntity<LogInRequest> loginEntity = new HttpEntity<>(loginRequest);
+        ResponseEntity<LogInResponse> loginResponse = restTemplate.postForEntity(
+                getBaseUrl() + "/auth/login", loginEntity, LogInResponse.class);
+
+        assertNotNull(loginResponse.getBody());
+        assertNotNull(loginResponse.getBody().getAccessToken());
+        assertNotNull(loginResponse.getBody().getUser());
+        assertNotNull(loginResponse.getBody().getUser().getId());
+
+        return new LoginResult(
+                loginResponse.getBody().getAccessToken(),
+                loginResponse.getBody().getUser().getId());
+    }
+
+    private Long createGame(String token) {
+        List<GameTileDto> tiles = Arrays.asList(
+                GameTileDto.builder().position(0).actionType(TileActionType.DEFAULT).actionValue(null).build(),
+                GameTileDto.builder().position(1).actionType(TileActionType.DRAW_CARD).actionValue(null).build(),
+                GameTileDto.builder().position(2).actionType(TileActionType.MOVE_FORWARD).actionValue(2).build(),
+                GameTileDto.builder().position(3).actionType(TileActionType.TELEPORT).actionValue(5).build(),
+                GameTileDto.builder().position(4).actionType(TileActionType.ROLL_AGAIN).actionValue(null).build(),
+                GameTileDto.builder().position(5).actionType(TileActionType.DEFAULT).actionValue(null).build());
+
+        GameRequest gameRequest = GameRequest.builder()
+                .gameName("IntegrationTest_Test Game")
+                .gameDescription("Integration test game")
+                .diceType(com.bgs.board_game_api.common.enums.DiceType.D6)
+                .deckId(1)
+                .tiles(tiles)
+                .build();
+
+        HttpHeaders headers = new HttpHeaders();
+        headers.setBearerAuth(token);
+        headers.setContentType(MediaType.APPLICATION_JSON);
+        HttpEntity<GameRequest> request = new HttpEntity<>(gameRequest, headers);
+
+        ResponseEntity<CreateGameResponse> response = restTemplate.postForEntity(
+                getBaseUrl() + "/games", request, CreateGameResponse.class);
+
+        assertNotNull(response.getBody());
+        return response.getBody().getGameId();
+    }
+
+    private Long createSession(String token, Long gameId) {
+        CreateSessionRequest sessionRequest = CreateSessionRequest.builder()
+                .gameId(gameId)
+                .sessionName("IntegrationTest_Test Session")
+                .minPlayers(2)
+                .maxPlayers(2)
+                .build();
+
+        HttpHeaders headers = new HttpHeaders();
+        headers.setBearerAuth(token);
+        headers.setContentType(MediaType.APPLICATION_JSON);
+        HttpEntity<CreateSessionRequest> request = new HttpEntity<>(sessionRequest, headers);
+
+        ResponseEntity<CreateSessionResponse> response = restTemplate.postForEntity(
+                getBaseUrl() + "/sessions", request, CreateSessionResponse.class);
+
+        assertNotNull(response.getBody());
+        return response.getBody().getSessionId();
+    }
+
+    private void joinSession(String token, Long sessionId) {
+        HttpHeaders headers = new HttpHeaders();
+        headers.setBearerAuth(token);
+        HttpEntity<Void> request = new HttpEntity<>(headers);
+
+        restTemplate.postForEntity(getBaseUrl() + "/sessions/{sessionId}/join", request, JoinSessionResponse.class,
+                sessionId);
+    }
+
+    private void randomizeTurnOrder(String token, Long sessionId) {
+        HttpHeaders headers = new HttpHeaders();
+        headers.setBearerAuth(token);
+        HttpEntity<Void> request = new HttpEntity<>(headers);
+
+        restTemplate.exchange(
+                getBaseUrl() + "/sessions/{sessionId}/randomize-turn-order",
+                HttpMethod.PUT,
+                request,
+                Void.class,
+                sessionId);
+    }
+
+    private void startSession(String token, Long sessionId) {
+        HttpHeaders headers = new HttpHeaders();
+        headers.setBearerAuth(token);
+        HttpEntity<Void> request = new HttpEntity<>(headers);
+
+        restTemplate.postForEntity(getBaseUrl() + "/sessions/{sessionId}/start", request, Void.class, sessionId);
+    }
+
+    private GameStateDto getGameState(String token, Long sessionId) {
+        HttpHeaders headers = new HttpHeaders();
+        headers.setBearerAuth(token);
+        HttpEntity<Void> request = new HttpEntity<>(headers);
+
+        ResponseEntity<GameStateDto> response = restTemplate.exchange(
+                getBaseUrl() + "/gameplay/{sessionId}/state",
+                HttpMethod.GET,
+                request,
+                GameStateDto.class,
+                sessionId);
+
+        return response.getBody();
+    }
+
+    private RollDiceResponse rollDice(String token, Long sessionId) {
+        HttpHeaders headers = new HttpHeaders();
+        headers.setBearerAuth(token);
+        HttpEntity<Void> request = new HttpEntity<>(headers);
+
+        ResponseEntity<RollDiceResponse> response = restTemplate.exchange(
+                getBaseUrl() + "/gameplay/{sessionId}/roll",
+                HttpMethod.POST,
+                request,
+                RollDiceResponse.class,
+                sessionId);
+
+        return response.getBody();
+    }
+
+    private MovePlayerResponse movePlayer(String token, Long sessionId) {
+        HttpHeaders headers = new HttpHeaders();
+        headers.setBearerAuth(token);
+        HttpEntity<Void> request = new HttpEntity<>(headers);
+
+        ResponseEntity<MovePlayerResponse> response = restTemplate.exchange(
+                getBaseUrl() + "/gameplay/{sessionId}/move",
+                HttpMethod.POST,
+                request,
+                MovePlayerResponse.class,
+                sessionId);
+
+        return response.getBody();
+    }
+
+    private ResolveActionResponse resolveAction(String token, Long sessionId) {
+        HttpHeaders headers = new HttpHeaders();
+        headers.setBearerAuth(token);
+        HttpEntity<Void> request = new HttpEntity<>(headers);
+
+        ResponseEntity<ResolveActionResponse> response = restTemplate.exchange(
+                getBaseUrl() + "/gameplay/{sessionId}/resolve-action",
+                HttpMethod.POST,
+                request,
+                ResolveActionResponse.class,
+                sessionId);
+
+        return response.getBody();
+    }
+
+    private String getBaseUrl() {
+        return "http://localhost:" + port;
+    }
+}

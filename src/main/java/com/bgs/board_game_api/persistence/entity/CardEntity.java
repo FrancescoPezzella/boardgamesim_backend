@@ -25,3 +25,4 @@ public class CardEntity {
     private String cardText;
 
 }
+

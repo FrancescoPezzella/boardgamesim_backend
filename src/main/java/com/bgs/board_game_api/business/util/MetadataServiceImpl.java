@@ -75,7 +75,6 @@ public class MetadataServiceImpl implements MetadataService {
             case MOVE_BACK -> "Move backward specified number of spaces";
             case DRAW_CARD -> "Draw a card from the deck";
             case ROLL_AGAIN -> "Get an extra dice roll";
-            case SKIP_TURN -> "Skip specified number of turns";
             case TELEPORT -> "Teleport to another tile position";
             default -> "No description added...";
         };
@@ -144,7 +143,6 @@ public class MetadataServiceImpl implements MetadataService {
             case MOVE_BACK -> "bg-red-400";
             case DRAW_CARD -> "bg-sky-400";
             case ROLL_AGAIN -> "bg-violet-400";
-            case SKIP_TURN -> "bg-amber-400";
             case TELEPORT -> "bg-indigo-400";
             default -> "bg-stone-500";
         };
@@ -209,7 +207,6 @@ public class MetadataServiceImpl implements MetadataService {
             case MOVE_FORWARD -> "ArrowRight";
             case MOVE_BACK -> "ArrowLeft";
             case DRAW_CARD -> "Shuffle";
-            case SKIP_TURN -> "SkipForward";
             case ROLL_AGAIN -> "Shell";
             case TELEPORT -> "Scan";
             default -> "Egg";
@@ -251,7 +248,7 @@ public class MetadataServiceImpl implements MetadataService {
 
     private Boolean getTileActionNeedsValue(TileActionType tileActionType) {
         return switch (tileActionType) {
-            case MOVE_FORWARD, MOVE_BACK, SKIP_TURN, TELEPORT -> true;
+            case MOVE_FORWARD, MOVE_BACK, TELEPORT -> true;
             default -> false;
         };
     }

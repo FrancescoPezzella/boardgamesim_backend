@@ -6,7 +6,6 @@ public enum TileActionType implements DisplayableEnum {
     MOVE_BACK("Move Back"),
     DRAW_CARD("Draw Card"),
     ROLL_AGAIN("Roll Again"),
-    SKIP_TURN("Skip Turn"),
     TELEPORT("Teleport");
 
     private final String displayName;

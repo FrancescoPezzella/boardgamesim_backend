@@ -8,10 +8,12 @@ import com.bgs.board_game_api.common.exception.ForbiddenException;
 import com.bgs.board_game_api.common.exception.GameNotFoundException;
 import com.bgs.board_game_api.dto.game.*;
 import com.bgs.board_game_api.mapper.GameMapper;
+import com.bgs.board_game_api.persistence.DeckRepository;
 import com.bgs.board_game_api.persistence.GameRepository;
 import com.bgs.board_game_api.persistence.GameSessionRepository;
 import com.bgs.board_game_api.persistence.GameTileRepository;
 import com.bgs.board_game_api.persistence.UserRepository;
+import com.bgs.board_game_api.persistence.entity.DeckEntity;
 import com.bgs.board_game_api.persistence.entity.GameEntity;
 import com.bgs.board_game_api.persistence.entity.GameSessionEntity;
 import com.bgs.board_game_api.persistence.entity.GameTileEntity;
@@ -33,6 +35,7 @@ public class GameServiceImpl implements GameService {
     private final GameRepository gameRepository;
     private final GameTileRepository gameTileRepository;
     private final GameSessionRepository gameSessionRepository;
+    private final DeckRepository deckRepository;
 
     @Override
     public GameDto getGame(long gameId) {
@@ -65,6 +68,13 @@ public class GameServiceImpl implements GameService {
         // Validate tile positions and teleport targets
         validateTiles(request.getTiles());
 
+        // Load deck entity if deckType is provided
+        DeckEntity deckEntity = null;
+        if (request.getDeckType() != null) {
+            deckEntity = deckRepository.findByDeckType(request.getDeckType())
+                    .orElseThrow(() -> new IllegalArgumentException("Deck type not found: " + request.getDeckType()));
+        }
+
         // Create game entity with default win condition
         GameEntity gameEntity = GameEntity.builder()
                 .gameName(request.getGameName())
@@ -72,7 +82,7 @@ public class GameServiceImpl implements GameService {
                 .creator(currentUser)
                 .winConditionType(WinConditionType.REACH_END) // Default win condition
                 .diceType(request.getDiceType())
-                .deckId(request.getDeckId())
+                .deck(deckEntity)
                 .build();
 
         GameEntity savedGame = gameRepository.save(gameEntity);
@@ -122,11 +132,18 @@ public class GameServiceImpl implements GameService {
         // Validate tiles
         validateTiles(request.getTiles());
 
+        // Load deck entity if deckType is provided
+        DeckEntity deckEntity = null;
+        if (request.getDeckType() != null) {
+            deckEntity = deckRepository.findByDeckType(request.getDeckType())
+                    .orElseThrow(() -> new IllegalArgumentException("Deck type not found: " + request.getDeckType()));
+        }
+
         // Update game fields (but NOT creator)
         existingGame.setGameName(request.getGameName());
         existingGame.setDescription(request.getGameDescription());
         existingGame.setDiceType(request.getDiceType());
-        existingGame.setDeckId(request.getDeckId());
+        existingGame.setDeck(deckEntity);
 
         // Delete existing tiles and create new ones
         gameTileRepository.deleteAll(existingGame.getTiles());
@@ -196,8 +213,7 @@ public class GameServiceImpl implements GameService {
                 if (tile.getActionValue() == null || tile.getActionValue() < 0 || tile.getActionValue() >= totalTiles) {
                     throw new IllegalArgumentException(
                             "Teleport target must be a valid tile position (0 to " + (totalTiles - 1) + ")");
-                }
-                else if (tile.getActionValue().equals(tile.getPosition())) {
+                } else if (tile.getActionValue().equals(tile.getPosition())) {
                     throw new IllegalArgumentException(
                             "Teleport target can't be itself");
                 }

@@ -18,12 +18,11 @@ public class CardEntity {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(name = "deck_id", nullable = false)
-    private Integer deckId;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "deck_id", nullable = false)
+    private DeckEntity deck;
 
     @Column(name = "card_text", nullable = false)
     private String cardText;
 
 }
-
-

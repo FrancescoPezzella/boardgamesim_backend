@@ -3,6 +3,7 @@ package com.bgs.board_game_api.business;
 import com.bgs.board_game_api.business.game.GameplayServiceImpl;
 import com.bgs.board_game_api.business.game.util.GameContext;
 import com.bgs.board_game_api.business.game.util.*;
+import com.bgs.board_game_api.common.enums.DeckType;
 import com.bgs.board_game_api.common.enums.DiceType;
 import com.bgs.board_game_api.common.enums.GamePhase;
 import com.bgs.board_game_api.common.enums.GameStatus;
@@ -64,11 +65,17 @@ class GameplayServiceImplTest {
                 .email("player1@test.com")
                 .build();
 
+        DeckEntity testDeck = DeckEntity.builder()
+                .id(1L)
+                .deckType(DeckType.CUSTOM_DECK)
+                .displayName("Custom Deck")
+                .build();
+
         testGame = GameEntity.builder()
                 .id(1L)
                 .gameName("Test Game")
                 .diceType(DiceType.D6)
-                .deckId(1)
+                .deck(testDeck)
                 .build();
 
         testSession = GameSessionEntity.builder()
@@ -227,7 +234,7 @@ class GameplayServiceImplTest {
 
         when(gameStateValidator.validateAndLoadGameContext(1L, GamePhase.ACTION_RESOLVING)).thenReturn(context);
         when(tileRepository.findByGame_IdAndPosition(1L, 5)).thenReturn(Optional.of(tile));
-        when(cardDrawer.drawRandomCard(testSession, 1)).thenReturn("drink water");
+        when(cardDrawer.drawRandomCard(testSession, testGame.getDeck())).thenReturn("drink water");
         when(gameStateRepository.save(any(GameStateEntity.class))).thenReturn(testGameState);
 
         // When
@@ -236,7 +243,7 @@ class GameplayServiceImplTest {
         // Then
         assertNotNull(response);
         assertEquals("drink water", response.getActionResult());
-        verify(cardDrawer).drawRandomCard(testSession, 1);
+        verify(cardDrawer).drawRandomCard(testSession, testGame.getDeck());
         verify(turnAdvancer).advanceTurn(testSession, testGameState);
     }
 

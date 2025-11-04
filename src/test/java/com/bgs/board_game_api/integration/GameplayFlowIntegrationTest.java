@@ -11,6 +11,8 @@ import com.bgs.board_game_api.dto.user.LogInRequest;
 import com.bgs.board_game_api.dto.user.LogInResponse;
 import com.bgs.board_game_api.dto.user.RegisterRequest;
 import com.bgs.board_game_api.dto.user.RegisterResponse;
+import com.bgs.board_game_api.persistence.*;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -30,8 +32,8 @@ import static org.junit.jupiter.api.Assertions.*;
 /// 2. Start session
 /// 3. Test gameplay loop: Roll > Move > Resolve Action (if needed)
 /// 4. Test win condition
+/// Manually clean up test data in @AfterEach
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
-@Transactional
 class GameplayFlowIntegrationTest {
 
     @LocalServerPort
@@ -40,10 +42,33 @@ class GameplayFlowIntegrationTest {
     @Autowired
     private TestRestTemplate restTemplate;
 
+    @Autowired
+    private DrawnCardRepository drawnCardRepository;
+
+    @Autowired
+    private GameStateRepository gameStateRepository;
+
+    @Autowired
+    private GameSessionPlayerRepository gameSessionPlayerRepository;
+
+    @Autowired
+    private GameSessionRepository gameSessionRepository;
+
+    @Autowired
+    private GameTileRepository gameTileRepository;
+
+    @Autowired
+    private GameRepository gameRepository;
+
+    @Autowired
+    private UserRepository userRepository;
+
     private String playerAToken;
     private String playerBToken;
     private Long playerAId;
+    private Long playerBId;
     private Long sessionId;
+    private Long gameId;
 
     @BeforeEach
     void setUp() {
@@ -54,9 +79,10 @@ class GameplayFlowIntegrationTest {
 
         LoginResult playerBResult = registerAndLogin("IntegrationTest_playerB", "IntegrationTest_playerb@test.com");
         playerBToken = playerBResult.token;
+        playerBId = playerBResult.userId;
 
         // Create game
-        Long gameId = createGame(playerAToken);
+        gameId = createGame(playerAToken);
 
         // Create session
         sessionId = createSession(playerAToken, gameId);
@@ -71,6 +97,55 @@ class GameplayFlowIntegrationTest {
         startSession(playerAToken, sessionId);
     }
 
+    @AfterEach
+    @Transactional
+    void tearDown() {
+        // Clean up test data in reverse order of creation
+        // This runs in a transaction to ensure proper cleanup
+
+        if (sessionId != null) {
+            // Delete drawn cards
+            drawnCardRepository.deleteBySession_Id(sessionId);
+
+            // Delete game state
+            gameStateRepository.findBySession_Id(sessionId).ifPresent(gameStateRepository::delete);
+
+            // Delete session players
+            gameSessionPlayerRepository.deleteAll(gameSessionPlayerRepository.findBySession_Id(sessionId));
+
+            // Delete session
+            gameSessionRepository.findById(sessionId).ifPresent(gameSessionRepository::delete);
+        }
+
+        if (gameId != null) {
+            // Delete game tiles (find all and delete since deleteByGameId might not work
+            // with relationship)
+            gameTileRepository.deleteAll(gameTileRepository.findByGameIdOrderByPosition(gameId));
+
+            // Delete game
+            gameRepository.findById(gameId).ifPresent(gameRepository::delete);
+        }
+
+        // Delete test users (only ones created by this test)
+        if (playerAId != null) {
+            userRepository.findById(playerAId).ifPresent(user -> {
+                // Only delete if it's a test user
+                if (user.getEmail().contains("IntegrationTest_")) {
+                    userRepository.delete(user);
+                }
+            });
+        }
+
+        if (playerBId != null) {
+            userRepository.findById(playerBId).ifPresent(user -> {
+                // Only delete if it's a test user
+                if (user.getEmail().contains("IntegrationTest_")) {
+                    userRepository.delete(user);
+                }
+            });
+        }
+    }
+
     @Test
     void completeGameplayFlow_ShouldWorkCorrectly() {
         // Verify initial state
@@ -79,9 +154,11 @@ class GameplayFlowIntegrationTest {
         assertEquals(1, initialState.getCurrentTurnNumber());
         assertNull(initialState.getCurrentDiceRoll());
 
-        // Determine which player goes first
-        Long currentPlayerId = initialState.getCurrentTurnPlayerId();
-        String currentPlayerToken = currentPlayerId.equals(playerAId) ? playerAToken : playerBToken;
+        // Determine which player goes first by username
+        String currentPlayerUsername = initialState.getCurrentTurnPlayerUsername();
+        String currentPlayerToken = currentPlayerUsername.startsWith("IntegrationTest_playerA")
+                ? playerAToken
+                : playerBToken;
 
         // Turn 1: Roll dice
         RollDiceResponse rollResponse = rollDice(currentPlayerToken, sessionId);
@@ -111,8 +188,10 @@ class GameplayFlowIntegrationTest {
     void gameplayFlow_WithDrawCard_ShouldDrawCard() {
         // Get current turn player
         GameStateDto state = getGameState(playerAToken, sessionId);
-        Long currentPlayerId = state.getCurrentTurnPlayerId();
-        String currentPlayerToken = currentPlayerId.equals(playerAId) ? playerAToken : playerBToken;
+        String currentPlayerUsername = state.getCurrentTurnPlayerUsername();
+        String currentPlayerToken = currentPlayerUsername.startsWith("IntegrationTest_playerA")
+                ? playerAToken
+                : playerBToken;
 
         // Roll and move to position 1 (DRAW_CARD tile based on our test game)
         rollDice(currentPlayerToken, sessionId);
@@ -133,8 +212,10 @@ class GameplayFlowIntegrationTest {
     void gameplayFlow_WithTeleport_ShouldTeleportPlayer() {
         // Get current turn player
         GameStateDto state = getGameState(playerAToken, sessionId);
-        Long currentPlayerId = state.getCurrentTurnPlayerId();
-        String currentPlayerToken = currentPlayerId.equals(playerAId) ? playerAToken : playerBToken;
+        String currentPlayerUsername = state.getCurrentTurnPlayerUsername();
+        String currentPlayerToken = currentPlayerUsername.startsWith("IntegrationTest_playerA")
+                ? playerAToken
+                : playerBToken;
 
         // Roll and move to position 3 (TELEPORT tile)
         rollDice(currentPlayerToken, sessionId);
@@ -162,8 +243,10 @@ class GameplayFlowIntegrationTest {
     void gameplayFlow_WithRollAgain_ShouldNotAdvanceTurn() {
         // Get current turn player
         GameStateDto state = getGameState(playerAToken, sessionId);
-        Long currentPlayerId = state.getCurrentTurnPlayerId();
-        String currentPlayerToken = currentPlayerId.equals(playerAId) ? playerAToken : playerBToken;
+        String currentPlayerUsername = state.getCurrentTurnPlayerUsername();
+        String currentPlayerToken = currentPlayerUsername.startsWith("IntegrationTest_playerA")
+                ? playerAToken
+                : playerBToken;
 
         // Move to ROLL_AGAIN tile (position 4)
         rollDice(currentPlayerToken, sessionId);
@@ -177,7 +260,7 @@ class GameplayFlowIntegrationTest {
 
             // Verify same player's turn
             GameStateDto stateAfter = getGameState(currentPlayerToken, sessionId);
-            assertEquals(currentPlayerId, stateAfter.getCurrentTurnPlayerId());
+            assertEquals(currentPlayerUsername, stateAfter.getCurrentTurnPlayerUsername());
         }
     }
 
@@ -185,10 +268,12 @@ class GameplayFlowIntegrationTest {
     void gameplayFlow_OutOfTurn_ShouldFail() {
         // Get current turn player
         GameStateDto state = getGameState(playerAToken, sessionId);
-        Long currentPlayerId = state.getCurrentTurnPlayerId();
+        String currentPlayerUsername = state.getCurrentTurnPlayerUsername();
 
         // Determine which player should NOT be able to roll
-        String wrongPlayerToken = currentPlayerId.equals(playerAId) ? playerBToken : playerAToken;
+        String wrongPlayerToken = currentPlayerUsername.startsWith("IntegrationTest_playerA")
+                ? playerBToken
+                : playerAToken;
 
         // Try to roll as wrong player
         HttpHeaders headers = new HttpHeaders();
@@ -220,8 +305,10 @@ class GameplayFlowIntegrationTest {
         }
 
         // Get the current turn player
-        Long currentPlayerId = state.getCurrentTurnPlayerId();
-        String currentPlayerToken = currentPlayerId.equals(playerAId) ? playerAToken : playerBToken;
+        String currentPlayerUsername = state.getCurrentTurnPlayerUsername();
+        String currentPlayerToken = currentPlayerUsername.startsWith("IntegrationTest_playerA")
+                ? playerAToken
+                : playerBToken;
 
         // Try to move without rolling (should fail)
         HttpHeaders headers = new HttpHeaders();
@@ -304,7 +391,7 @@ class GameplayFlowIntegrationTest {
                 .gameName("IntegrationTest_Test Game")
                 .gameDescription("Integration test game")
                 .diceType(com.bgs.board_game_api.common.enums.DiceType.D6)
-                .deckId(1)
+                .deckType(com.bgs.board_game_api.common.enums.DeckType.CUSTOM_DECK)
                 .tiles(tiles)
                 .build();
 
@@ -397,6 +484,10 @@ class GameplayFlowIntegrationTest {
                 RollDiceResponse.class,
                 sessionId);
 
+        assertTrue(response.getStatusCode().is2xxSuccessful(),
+                "Roll dice failed with status: " + response.getStatusCode() +
+                        (response.getBody() == null ? "" : " Body: " + response.getBody()));
+        assertNotNull(response.getBody(), "Roll dice response body is null");
         return response.getBody();
     }
 
@@ -412,6 +503,9 @@ class GameplayFlowIntegrationTest {
                 MovePlayerResponse.class,
                 sessionId);
 
+        assertTrue(response.getStatusCode().is2xxSuccessful(),
+                "Move player failed with status: " + response.getStatusCode());
+        assertNotNull(response.getBody(), "Move player response body is null");
         return response.getBody();
     }
 
@@ -427,6 +521,9 @@ class GameplayFlowIntegrationTest {
                 ResolveActionResponse.class,
                 sessionId);
 
+        assertTrue(response.getStatusCode().is2xxSuccessful(),
+                "Resolve action failed with status: " + response.getStatusCode());
+        assertNotNull(response.getBody(), "Resolve action response body is null");
         return response.getBody();
     }
 

@@ -3,6 +3,7 @@ package com.bgs.board_game_api.business.game.util;
 import com.bgs.board_game_api.persistence.CardRepository;
 import com.bgs.board_game_api.persistence.DrawnCardRepository;
 import com.bgs.board_game_api.persistence.entity.CardEntity;
+import com.bgs.board_game_api.persistence.entity.DeckEntity;
 import com.bgs.board_game_api.persistence.entity.DrawnCardEntity;
 import com.bgs.board_game_api.persistence.entity.GameSessionEntity;
 import lombok.RequiredArgsConstructor;
@@ -20,12 +21,12 @@ public class CardDrawer {
     private final DrawnCardRepository drawnCardRepository;
     private final Random random = new Random();
 
-    public String drawRandomCard(GameSessionEntity session, Integer deckId) {
-        if (deckId == null) {
+    public String drawRandomCard(GameSessionEntity session, DeckEntity deck) {
+        if (deck == null) {
             return null;
         }
 
-        List<CardEntity> allCards = cardRepository.findByDeckId(deckId);
+        List<CardEntity> allCards = cardRepository.findByDeck(deck);
         if (allCards.isEmpty()) {
             return null;
         }

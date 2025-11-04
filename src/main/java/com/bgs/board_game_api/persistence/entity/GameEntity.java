@@ -51,8 +51,9 @@ public class GameEntity {
     @Builder.Default
     private List<GameTileEntity> tiles = new ArrayList<>();
 
-    @Column(name = "deck_id") // Nullable, because not all games utilize card tiles
-    private Integer deckId;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "deck_id") // Nullable, because not all games utilize card tiles
+    private DeckEntity deck;
 
     @PrePersist
     protected void onCreate() {

@@ -214,7 +214,7 @@ public class GameplayServiceImpl implements GameplayService {
 
             case DRAW_CARD:
                 // Draw a random card from the game's deck
-                actionResult = cardDrawer.drawRandomCard(session, session.getGame().getDeckId());
+                actionResult = cardDrawer.drawRandomCard(session, session.getGame().getDeck());
                 // Advance turn after drawing card
                 turnAdvancer.advanceTurn(session, gameState);
                 break;

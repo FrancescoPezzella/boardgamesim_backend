@@ -5,6 +5,8 @@ import com.bgs.board_game_api.dto.game.*;
 import com.bgs.board_game_api.common.enums.TileActionType;
 import com.bgs.board_game_api.common.exception.ForbiddenException;
 import com.bgs.board_game_api.common.exception.GameNotFoundException;
+import com.bgs.board_game_api.common.enums.DeckType;
+import com.bgs.board_game_api.persistence.DeckRepository;
 import com.bgs.board_game_api.persistence.GameRepository;
 import com.bgs.board_game_api.persistence.GameTileRepository;
 import com.bgs.board_game_api.persistence.GameSessionRepository;
@@ -31,357 +33,371 @@ import static org.mockito.Mockito.*;
 @ExtendWith(MockitoExtension.class)
 class GameServiceImplTest {
 
-        @Mock
-        private UserRepository userRepository;
-        @Mock
-        private GameRepository gameRepository;
-        @Mock
-        private GameTileRepository gameTileRepository;
-        @Mock
-        private GameSessionRepository gameSessionRepository;
-        @Mock
-        private SecurityContext securityContext;
-        @Mock
-        private Authentication authentication;
-        @Mock
-        private UserDetails userDetails;
+    @Mock
+    private UserRepository userRepository;
+    @Mock
+    private GameRepository gameRepository;
+    @Mock
+    private GameTileRepository gameTileRepository;
+    @Mock
+    private GameSessionRepository gameSessionRepository;
+    @Mock
+    private DeckRepository deckRepository;
+    @Mock
+    private SecurityContext securityContext;
+    @Mock
+    private Authentication authentication;
+    @Mock
+    private UserDetails userDetails;
 
-        @InjectMocks
-        private GameServiceImpl gameService;
+    @InjectMocks
+    private GameServiceImpl gameService;
 
-        private GameEntity testGame;
-        private UserEntity testUser;
-        private List<GameTileDto> testTiles;
+    private GameEntity testGame;
+    private UserEntity testUser;
+    private DeckEntity testDeck;
+    private List<GameTileDto> testTiles;
 
-        @BeforeEach
-        void setUp() {
-                testUser = UserEntity.builder()
-                                .id(1L)
-                                .username("testuser")
-                                .email("test@example.com")
-                                .password("hashedpassword")
-                                .build();
+    @BeforeEach
+    void setUp() {
+            testUser = UserEntity.builder()
+                            .id(1L)
+                            .username("testuser")
+                            .email("test@example.com")
+                            .password("hashedpassword")
+                            .build();
 
-                testGame = GameEntity.builder()
-                                .id(1L)
-                                .gameName("Test Game")
-                                .description("A test game")
-                                .creator(testUser)
-                                .createdAt(LocalDateTime.now())
-                                .tiles(new ArrayList<>())
-                                .build();
+            testDeck = DeckEntity.builder()
+                            .id(1L)
+                            .deckType(DeckType.CUSTOM_DECK)
+                            .displayName("Custom Deck")
+                            .build();
 
-                testTiles = Arrays.asList(
-                                GameTileDto.builder()
-                                                .position(0)
-                                                .actionType(TileActionType.DEFAULT)
-                                                .build(),
-                                GameTileDto.builder()
-                                                .position(1)
-                                                .actionType(TileActionType.DEFAULT)
-                                                .build(),
-                                GameTileDto.builder()
-                                                .position(2)
-                                                .actionType(TileActionType.DEFAULT)
-                                                .build(),
-                                GameTileDto.builder()
-                                                .position(3)
-                                                .actionType(TileActionType.DEFAULT)
-                                                .build(),
-                                GameTileDto.builder()
-                                                .position(4)
-                                                .actionType(TileActionType.DEFAULT)
-                                                .build());
-        }
+            testGame = GameEntity.builder()
+                            .id(1L)
+                            .gameName("Test Game")
+                            .description("A test game")
+                            .creator(testUser)
+                            .deck(testDeck)
+                            .createdAt(LocalDateTime.now())
+                            .tiles(new ArrayList<>())
+                            .build();
 
-        @Test
-        void createGame_ShouldCreateGame() {
-                // Given
-                GameRequest request = GameRequest.builder()
-                                .gameName("Test Game")
-                                .gameDescription("A test game")
-                                .tiles(testTiles)
-                                .build();
+            testTiles = Arrays.asList(
+                            GameTileDto.builder()
+                                            .position(0)
+                                            .actionType(TileActionType.DEFAULT)
+                                            .build(),
+                            GameTileDto.builder()
+                                            .position(1)
+                                            .actionType(TileActionType.DEFAULT)
+                                            .build(),
+                            GameTileDto.builder()
+                                            .position(2)
+                                            .actionType(TileActionType.DEFAULT)
+                                            .build(),
+                            GameTileDto.builder()
+                                            .position(3)
+                                            .actionType(TileActionType.DEFAULT)
+                                            .build(),
+                            GameTileDto.builder()
+                                            .position(4)
+                                            .actionType(TileActionType.DEFAULT)
+                                            .build());
+    }
 
-                SecurityContextHolder.setContext(securityContext);
-                when(securityContext.getAuthentication()).thenReturn(authentication);
-                when(authentication.isAuthenticated()).thenReturn(true);
-                when(authentication.getPrincipal()).thenReturn(userDetails);
-                when(userDetails.getUsername()).thenReturn("test@example.com");
-                when(userRepository.findByEmail("test@example.com")).thenReturn(Optional.of(testUser));
-                when(gameRepository.save(any(GameEntity.class))).thenReturn(testGame);
+    @Test
+    void createGame_ShouldCreateGame() {
+            // Given
+            GameRequest request = GameRequest.builder()
+                            .gameName("Test Game")
+                            .gameDescription("A test game")
+                            .tiles(testTiles)
+                            .deckType(DeckType.CUSTOM_DECK)
+                            .build();
 
-                // When
-                CreateGameResponse response = gameService.createGame(request);
+            SecurityContextHolder.setContext(securityContext);
+            when(securityContext.getAuthentication()).thenReturn(authentication);
+            when(authentication.isAuthenticated()).thenReturn(true);
+            when(authentication.getPrincipal()).thenReturn(userDetails);
+            when(userDetails.getUsername()).thenReturn("test@example.com");
+            when(userRepository.findByEmail("test@example.com")).thenReturn(Optional.of(testUser));
+            when(deckRepository.findByDeckType(DeckType.CUSTOM_DECK)).thenReturn(Optional.of(testDeck));
+            when(gameRepository.save(any(GameEntity.class))).thenReturn(testGame);
 
-                // Then
-                assertEquals(1L, response.getGameId());
-                assertEquals("Test Game", response.getGameName());
-                assertEquals("A test game", response.getGameDescription());
-                assertEquals(1L, response.getCreatorId());
-                verify(userRepository).findByEmail("test@example.com");
-                verify(gameRepository).save(any(GameEntity.class));
-        }
+            // When
+            CreateGameResponse response = gameService.createGame(request);
 
-        @Test
-        void createGame_WithNonExistentAuthenticatedUser_ShouldThrowException() {
-                // Given
-                GameRequest request = GameRequest.builder()
-                                .gameName("Test Game")
-                                .gameDescription("A test game")
-                                .tiles(testTiles)
-                                .build();
+            // Then
+            assertEquals(1L, response.getGameId());
+            assertEquals("Test Game", response.getGameName());
+            assertEquals("A test game", response.getGameDescription());
+            assertEquals(1L, response.getCreatorId());
+            verify(userRepository).findByEmail("test@example.com");
+            verify(deckRepository).findByDeckType(DeckType.CUSTOM_DECK);
+            verify(gameRepository).save(any(GameEntity.class));
+    }
 
-                SecurityContextHolder.setContext(securityContext);
-                when(securityContext.getAuthentication()).thenReturn(authentication);
-                when(authentication.isAuthenticated()).thenReturn(true);
-                when(authentication.getPrincipal()).thenReturn(userDetails);
-                when(userDetails.getUsername()).thenReturn("nonexistent@example.com");
-                when(userRepository.findByEmail("nonexistent@example.com")).thenReturn(Optional.empty());
+    @Test
+    void createGame_WithNonExistentAuthenticatedUser_ShouldThrowException() {
+            // Given
+            GameRequest request = GameRequest.builder()
+                            .gameName("Test Game")
+                            .gameDescription("A test game")
+                            .tiles(testTiles)
+                            .build();
 
-                // When & Then
-                assertThrows(IllegalStateException.class, () -> gameService.createGame(request));
-                verify(userRepository).findByEmail("nonexistent@example.com");
-        }
+            SecurityContextHolder.setContext(securityContext);
+            when(securityContext.getAuthentication()).thenReturn(authentication);
+            when(authentication.isAuthenticated()).thenReturn(true);
+            when(authentication.getPrincipal()).thenReturn(userDetails);
+            when(userDetails.getUsername()).thenReturn("nonexistent@example.com");
+            when(userRepository.findByEmail("nonexistent@example.com")).thenReturn(Optional.empty());
 
-        @Test
-        void getGame_ShouldReturnGame() {
-                // Given
-                when(gameRepository.findById(1L)).thenReturn(Optional.of(testGame));
+            // When & Then
+            assertThrows(IllegalStateException.class, () -> gameService.createGame(request));
+            verify(userRepository).findByEmail("nonexistent@example.com");
+    }
 
-                // When
-                GameDto gameDto = gameService.getGame(1L);
+    @Test
+    void getGame_ShouldReturnGame() {
+            // Given
+            when(gameRepository.findById(1L)).thenReturn(Optional.of(testGame));
 
-                // Then
-                assertEquals(1L, gameDto.getGameId());
-                assertEquals("Test Game", gameDto.getGameName());
-        }
+            // When
+            GameDto gameDto = gameService.getGame(1L);
 
-        @Test
-        void getGame_WithInvalidId_ShouldThrowException() {
-                // Given
-                when(gameRepository.findById(999L)).thenReturn(Optional.empty());
+            // Then
+            assertEquals(1L, gameDto.getGameId());
+            assertEquals("Test Game", gameDto.getGameName());
+    }
 
-                // When & Then
-                assertThrows(GameNotFoundException.class, () -> gameService.getGame(999L));
-        }
+    @Test
+    void getGame_WithInvalidId_ShouldThrowException() {
+            // Given
+            when(gameRepository.findById(999L)).thenReturn(Optional.empty());
 
-        @Test
-        void getAllGames_ShouldReturnAllGames() {
-                // Given
-                UserEntity user2 = UserEntity.builder()
-                                .id(2L)
-                                .username("user2")
-                                .email("user2@test.com")
-                                .build();
+            // When & Then
+            assertThrows(GameNotFoundException.class, () -> gameService.getGame(999L));
+    }
 
-                GameEntity game2 = GameEntity.builder()
-                                .id(2L)
-                                .gameName("Game 2")
-                                .description("Another game")
-                                .creator(user2)
-                                .createdAt(LocalDateTime.now())
-                                .tiles(new ArrayList<>())
-                                .build();
+    @Test
+    void getAllGames_ShouldReturnAllGames() {
+            // Given
+            UserEntity user2 = UserEntity.builder()
+                            .id(2L)
+                            .username("user2")
+                            .email("user2@test.com")
+                            .build();
 
-                List<GameEntity> games = Arrays.asList(testGame, game2);
-                when(gameRepository.findAll()).thenReturn(games);
+            GameEntity game2 = GameEntity.builder()
+                            .id(2L)
+                            .gameName("Game 2")
+                            .description("Another game")
+                            .creator(user2)
+                            .createdAt(LocalDateTime.now())
+                            .tiles(new ArrayList<>())
+                            .build();
 
-                GetAllGamesRequest request = GetAllGamesRequest.builder().build();
+            List<GameEntity> games = Arrays.asList(testGame, game2);
+            when(gameRepository.findAll()).thenReturn(games);
 
-                // When
-                GetAllGamesResponse response = gameService.getGames(request);
+            GetAllGamesRequest request = GetAllGamesRequest.builder().build();
 
-                // Then
-                assertEquals(2, response.getGames().size());
-                assertEquals(2, response.getTotalCount());
-                assertEquals("Test Game", response.getGames().get(0).getGameName());
-                assertEquals("Game 2", response.getGames().get(1).getGameName());
-        }
+            // When
+            GetAllGamesResponse response = gameService.getGames(request);
 
-        @Test
-        void updateGame_ShouldUpdateGame() {
-                // Given
-                long gameId = 1L;
-                GameRequest request = GameRequest.builder()
-                                .gameName("Updated Game")
-                                .gameDescription("Updated description")
-                                .tiles(testTiles)
-                                .build();
+            // Then
+            assertEquals(2, response.getGames().size());
+            assertEquals(2, response.getTotalCount());
+            assertEquals("Test Game", response.getGames().get(0).getGameName());
+            assertEquals("Game 2", response.getGames().get(1).getGameName());
+    }
 
-                SecurityContextHolder.setContext(securityContext);
-                when(securityContext.getAuthentication()).thenReturn(authentication);
-                when(authentication.isAuthenticated()).thenReturn(true);
-                when(authentication.getPrincipal()).thenReturn(userDetails);
-                when(userDetails.getUsername()).thenReturn("test@example.com");
-                when(userRepository.findByEmail("test@example.com")).thenReturn(Optional.of(testUser));
-                when(gameRepository.findById(1L)).thenReturn(Optional.of(testGame));
-                when(gameSessionRepository.findByGame_IdAndStatusIn(any(), any())).thenReturn(new ArrayList<>());
-                when(gameRepository.save(any(GameEntity.class))).thenReturn(testGame);
+    @Test
+    void updateGame_ShouldUpdateGame() {
+            // Given
+            long gameId = 1L;
+            GameRequest request = GameRequest.builder()
+                            .gameName("Updated Game")
+                            .gameDescription("Updated description")
+                            .tiles(testTiles)
+                            .build();
 
-                // When
-                gameService.updateGame(gameId, request);
+            SecurityContextHolder.setContext(securityContext);
+            when(securityContext.getAuthentication()).thenReturn(authentication);
+            when(authentication.isAuthenticated()).thenReturn(true);
+            when(authentication.getPrincipal()).thenReturn(userDetails);
+            when(userDetails.getUsername()).thenReturn("test@example.com");
+            when(userRepository.findByEmail("test@example.com")).thenReturn(Optional.of(testUser));
+            when(gameRepository.findById(1L)).thenReturn(Optional.of(testGame));
+            when(gameSessionRepository.findByGame_IdAndStatusIn(any(), any())).thenReturn(new ArrayList<>());
+            when(gameRepository.save(any(GameEntity.class))).thenReturn(testGame);
 
-                // Then
-                verify(gameRepository).findById(1L);
-                verify(gameRepository).save(any(GameEntity.class));
-                verify(gameTileRepository).deleteAll(any());
-        }
+            // When
+            gameService.updateGame(gameId, request);
 
-        @Test
-        void updateGame_WithNonExistentGame_ShouldThrowException() {
-                // Given
-                long gameId = 999L;
-                GameRequest request = GameRequest.builder()
-                                .gameName("Updated Game")
-                                .gameDescription("Updated description")
-                                .tiles(testTiles)
-                                .build();
+            // Then
+            verify(gameRepository).findById(1L);
+            verify(gameRepository).save(any(GameEntity.class));
+            verify(gameTileRepository).deleteAll(any());
+    }
 
-                SecurityContextHolder.setContext(securityContext);
-                when(securityContext.getAuthentication()).thenReturn(authentication);
-                when(authentication.isAuthenticated()).thenReturn(true);
-                when(authentication.getPrincipal()).thenReturn(userDetails);
-                when(userDetails.getUsername()).thenReturn("test@example.com");
-                when(userRepository.findByEmail("test@example.com")).thenReturn(Optional.of(testUser));
-                when(gameRepository.findById(999L)).thenReturn(Optional.empty());
+    @Test
+    void updateGame_WithNonExistentGame_ShouldThrowException() {
+            // Given
+            long gameId = 999L;
+            GameRequest request = GameRequest.builder()
+                            .gameName("Updated Game")
+                            .gameDescription("Updated description")
+                            .tiles(testTiles)
+                            .build();
 
-                // When & Then
-                assertThrows(GameNotFoundException.class, () -> gameService.updateGame(gameId, request));
-        }
+            SecurityContextHolder.setContext(securityContext);
+            when(securityContext.getAuthentication()).thenReturn(authentication);
+            when(authentication.isAuthenticated()).thenReturn(true);
+            when(authentication.getPrincipal()).thenReturn(userDetails);
+            when(userDetails.getUsername()).thenReturn("test@example.com");
+            when(userRepository.findByEmail("test@example.com")).thenReturn(Optional.of(testUser));
+            when(gameRepository.findById(999L)).thenReturn(Optional.empty());
 
-        @Test
-        void updateGame_WithUnauthorizedUser_ShouldThrowForbiddenException() {
-                // Given
-                long gameId = 1L;
-                GameRequest request = GameRequest.builder()
-                                .gameName("Updated Game")
-                                .gameDescription("Updated description")
-                                .tiles(testTiles)
-                                .build();
+            // When & Then
+            assertThrows(GameNotFoundException.class, () -> gameService.updateGame(gameId, request));
+    }
 
-                UserEntity differentUser = UserEntity.builder()
-                                .id(2L)
-                                .username("otheruser")
-                                .email("other@example.com")
-                                .build();
+    @Test
+    void updateGame_WithUnauthorizedUser_ShouldThrowForbiddenException() {
+            // Given
+            long gameId = 1L;
+            GameRequest request = GameRequest.builder()
+                            .gameName("Updated Game")
+                            .gameDescription("Updated description")
+                            .tiles(testTiles)
+                            .build();
 
-                SecurityContextHolder.setContext(securityContext);
-                when(securityContext.getAuthentication()).thenReturn(authentication);
-                when(authentication.isAuthenticated()).thenReturn(true);
-                when(authentication.getPrincipal()).thenReturn(userDetails);
-                when(userDetails.getUsername()).thenReturn("other@example.com");
-                when(userRepository.findByEmail("other@example.com")).thenReturn(Optional.of(differentUser));
-                when(gameRepository.findById(1L)).thenReturn(Optional.of(testGame));
+            UserEntity differentUser = UserEntity.builder()
+                            .id(2L)
+                            .username("otheruser")
+                            .email("other@example.com")
+                            .build();
 
-                // When & Then
-                assertThrows(ForbiddenException.class, () -> gameService.updateGame(gameId, request));
-        }
+            SecurityContextHolder.setContext(securityContext);
+            when(securityContext.getAuthentication()).thenReturn(authentication);
+            when(authentication.isAuthenticated()).thenReturn(true);
+            when(authentication.getPrincipal()).thenReturn(userDetails);
+            when(userDetails.getUsername()).thenReturn("other@example.com");
+            when(userRepository.findByEmail("other@example.com")).thenReturn(Optional.of(differentUser));
+            when(gameRepository.findById(1L)).thenReturn(Optional.of(testGame));
 
-        @Test
-        void deleteGame_ShouldDeleteGame() {
-                // Given
-                long gameId = 1L;
+            // When & Then
+            assertThrows(ForbiddenException.class, () -> gameService.updateGame(gameId, request));
+    }
 
-                SecurityContextHolder.setContext(securityContext);
-                when(securityContext.getAuthentication()).thenReturn(authentication);
-                when(authentication.isAuthenticated()).thenReturn(true);
-                when(authentication.getPrincipal()).thenReturn(userDetails);
-                when(userDetails.getUsername()).thenReturn("test@example.com");
-                when(userRepository.findByEmail("test@example.com")).thenReturn(Optional.of(testUser));
-                when(gameRepository.findById(gameId)).thenReturn(Optional.of(testGame));
-                when(gameSessionRepository.findByGame_IdAndStatusIn(any(), any())).thenReturn(new ArrayList<>());
+    @Test
+    void deleteGame_ShouldDeleteGame() {
+            // Given
+            long gameId = 1L;
 
-                // When
-                gameService.deleteGame(gameId);
+            SecurityContextHolder.setContext(securityContext);
+            when(securityContext.getAuthentication()).thenReturn(authentication);
+            when(authentication.isAuthenticated()).thenReturn(true);
+            when(authentication.getPrincipal()).thenReturn(userDetails);
+            when(userDetails.getUsername()).thenReturn("test@example.com");
+            when(userRepository.findByEmail("test@example.com")).thenReturn(Optional.of(testUser));
+            when(gameRepository.findById(gameId)).thenReturn(Optional.of(testGame));
+            when(gameSessionRepository.findByGame_IdAndStatusIn(any(), any())).thenReturn(new ArrayList<>());
 
-                // Then
-                verify(gameRepository).deleteById(gameId);
-        }
+            // When
+            gameService.deleteGame(gameId);
 
-        @Test
-        void deleteGame_WithUnauthorizedUser_ShouldThrowForbiddenException() {
-                // Given
-                long gameId = 1L;
+            // Then
+            verify(gameRepository).deleteById(gameId);
+    }
 
-                UserEntity differentUser = UserEntity.builder()
-                                .id(2L)
-                                .username("otheruser")
-                                .email("other@example.com")
-                                .build();
+    @Test
+    void deleteGame_WithUnauthorizedUser_ShouldThrowForbiddenException() {
+            // Given
+            long gameId = 1L;
 
-                SecurityContextHolder.setContext(securityContext);
-                when(securityContext.getAuthentication()).thenReturn(authentication);
-                when(authentication.isAuthenticated()).thenReturn(true);
-                when(authentication.getPrincipal()).thenReturn(userDetails);
-                when(userDetails.getUsername()).thenReturn("other@example.com");
-                when(userRepository.findByEmail("other@example.com")).thenReturn(Optional.of(differentUser));
-                when(gameRepository.findById(gameId)).thenReturn(Optional.of(testGame));
+            UserEntity differentUser = UserEntity.builder()
+                            .id(2L)
+                            .username("otheruser")
+                            .email("other@example.com")
+                            .build();
 
-                // When & Then
-                assertThrows(ForbiddenException.class, () -> gameService.deleteGame(gameId));
-        }
+            SecurityContextHolder.setContext(securityContext);
+            when(securityContext.getAuthentication()).thenReturn(authentication);
+            when(authentication.isAuthenticated()).thenReturn(true);
+            when(authentication.getPrincipal()).thenReturn(userDetails);
+            when(userDetails.getUsername()).thenReturn("other@example.com");
+            when(userRepository.findByEmail("other@example.com")).thenReturn(Optional.of(differentUser));
+            when(gameRepository.findById(gameId)).thenReturn(Optional.of(testGame));
 
-        @Test
-        void deleteGame_WithActiveSessions_ShouldThrowException() {
-                // Given
-                long gameId = 1L;
+            // When & Then
+            assertThrows(ForbiddenException.class, () -> gameService.deleteGame(gameId));
+    }
 
-                // Create a mock active session
-                GameSessionEntity activeSession = GameSessionEntity.builder()
-                                .id(1L)
-                                .sessionName("Active Session")
-                                .status(GameStatus.NOT_STARTED)
-                                .build();
+    @Test
+    void deleteGame_WithActiveSessions_ShouldThrowException() {
+            // Given
+            long gameId = 1L;
 
-                SecurityContextHolder.setContext(securityContext);
-                when(securityContext.getAuthentication()).thenReturn(authentication);
-                when(authentication.isAuthenticated()).thenReturn(true);
-                when(authentication.getPrincipal()).thenReturn(userDetails);
-                when(userDetails.getUsername()).thenReturn("test@example.com");
-                when(userRepository.findByEmail("test@example.com")).thenReturn(Optional.of(testUser));
-                when(gameRepository.findById(gameId)).thenReturn(Optional.of(testGame));
-                when(gameSessionRepository.findByGame_IdAndStatusIn(any(), any()))
-                                .thenReturn(Collections.singletonList(activeSession));
+            // Create a mock active session
+            GameSessionEntity activeSession = GameSessionEntity.builder()
+                            .id(1L)
+                            .sessionName("Active Session")
+                            .status(GameStatus.NOT_STARTED)
+                            .build();
 
-                // When & Then
-                IllegalStateException exception = assertThrows(IllegalStateException.class,
-                                () -> gameService.deleteGame(gameId));
+            SecurityContextHolder.setContext(securityContext);
+            when(securityContext.getAuthentication()).thenReturn(authentication);
+            when(authentication.isAuthenticated()).thenReturn(true);
+            when(authentication.getPrincipal()).thenReturn(userDetails);
+            when(userDetails.getUsername()).thenReturn("test@example.com");
+            when(userRepository.findByEmail("test@example.com")).thenReturn(Optional.of(testUser));
+            when(gameRepository.findById(gameId)).thenReturn(Optional.of(testGame));
+            when(gameSessionRepository.findByGame_IdAndStatusIn(any(), any()))
+                            .thenReturn(Collections.singletonList(activeSession));
 
-                assertTrue(exception.getMessage().contains("Cannot delete game while active game sessions exist"));
-        }
+            // When & Then
+            IllegalStateException exception = assertThrows(IllegalStateException.class,
+                            () -> gameService.deleteGame(gameId));
 
-        @Test
-        void updateGame_WithActiveSessions_ShouldThrowException() {
-                // Given
-                long gameId = 1L;
-                GameRequest request = GameRequest.builder()
-                                .gameName("Updated Game")
-                                .gameDescription("Updated description")
-                                .tiles(testTiles)
-                                .build();
+            assertTrue(exception.getMessage().contains("Cannot delete game while active game sessions exist"));
+    }
 
-                // Create a mock active session
-                GameSessionEntity activeSession = GameSessionEntity.builder()
-                                .id(1L)
-                                .sessionName("Active Session")
-                                .status(GameStatus.IN_PROGRESS)
-                                .build();
+    @Test
+    void updateGame_WithActiveSessions_ShouldThrowException() {
+            // Given
+            long gameId = 1L;
+            GameRequest request = GameRequest.builder()
+                            .gameName("Updated Game")
+                            .gameDescription("Updated description")
+                            .tiles(testTiles)
+                            .build();
 
-                SecurityContextHolder.setContext(securityContext);
-                when(securityContext.getAuthentication()).thenReturn(authentication);
-                when(authentication.isAuthenticated()).thenReturn(true);
-                when(authentication.getPrincipal()).thenReturn(userDetails);
-                when(userDetails.getUsername()).thenReturn("test@example.com");
-                when(userRepository.findByEmail("test@example.com")).thenReturn(Optional.of(testUser));
-                when(gameRepository.findById(1L)).thenReturn(Optional.of(testGame));
-                when(gameSessionRepository.findByGame_IdAndStatusIn(any(), any()))
-                                .thenReturn(Collections.singletonList(activeSession));
+            // Create a mock active session
+            GameSessionEntity activeSession = GameSessionEntity.builder()
+                            .id(1L)
+                            .sessionName("Active Session")
+                            .status(GameStatus.IN_PROGRESS)
+                            .build();
 
-                // When & Then
-                IllegalStateException exception = assertThrows(IllegalStateException.class,
-                                () -> gameService.updateGame(gameId, request));
+            SecurityContextHolder.setContext(securityContext);
+            when(securityContext.getAuthentication()).thenReturn(authentication);
+            when(authentication.isAuthenticated()).thenReturn(true);
+            when(authentication.getPrincipal()).thenReturn(userDetails);
+            when(userDetails.getUsername()).thenReturn("test@example.com");
+            when(userRepository.findByEmail("test@example.com")).thenReturn(Optional.of(testUser));
+            when(gameRepository.findById(1L)).thenReturn(Optional.of(testGame));
+            when(gameSessionRepository.findByGame_IdAndStatusIn(any(), any()))
+                            .thenReturn(Collections.singletonList(activeSession));
 
-                assertTrue(exception.getMessage().contains("Cannot update game while active game sessions exist"));
-        }
+            // When & Then
+            IllegalStateException exception = assertThrows(IllegalStateException.class,
+                            () -> gameService.updateGame(gameId, request));
+
+            assertTrue(exception.getMessage().contains("Cannot update game while active game sessions exist"));
+    }
+
 }

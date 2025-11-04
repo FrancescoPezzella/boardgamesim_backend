@@ -1,5 +1,6 @@
 package com.bgs.board_game_api.dto.game;
 
+import com.bgs.board_game_api.common.enums.DeckType;
 import com.bgs.board_game_api.common.enums.DiceType;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
@@ -34,6 +35,6 @@ public class GameRequest {
     @Valid
     private List<GameTileDto> tiles;
 
-    private Integer deckId;
+    private DeckType deckType;
 
 }

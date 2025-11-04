@@ -12,6 +12,18 @@ CREATE TABLE users (
     INDEX idx_username (username)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- Create decks table (must be created before games and cards that reference it)
+CREATE TABLE decks (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    deck_type VARCHAR(50) NOT NULL UNIQUE,
+    display_name VARCHAR(100) NOT NULL,
+    creator_id BIGINT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (creator_id) REFERENCES users(id) ON DELETE SET NULL,
+    INDEX idx_deck_type (deck_type),
+    INDEX idx_creator (creator_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 -- Create games table
 CREATE TABLE games (
     id BIGINT AUTO_INCREMENT PRIMARY KEY,
@@ -20,11 +32,13 @@ CREATE TABLE games (
     creator_id BIGINT NOT NULL,
     win_condition_type VARCHAR(50) NOT NULL DEFAULT 'REACH_END',
     dice_type VARCHAR(25) NOT NULL DEFAULT 'D6',
-    deck_id INT NULL,
+    deck_id BIGINT NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (creator_id) REFERENCES users(id) ON DELETE CASCADE,
+    FOREIGN KEY (deck_id) REFERENCES decks(id) ON DELETE SET NULL,
     INDEX idx_creator (creator_id),
-    INDEX idx_games_win_condition (win_condition_type)
+    INDEX idx_games_win_condition (win_condition_type),
+    INDEX idx_deck_id (deck_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Create game_tiles table
@@ -150,8 +164,9 @@ CREATE INDEX idx_game_states_game_phase ON game_states(game_phase);
 -- Create cards table with deck support
 CREATE TABLE cards (
     id BIGINT AUTO_INCREMENT PRIMARY KEY,
-    deck_id INT NOT NULL,
+    deck_id BIGINT NOT NULL,
     card_text VARCHAR(255) NOT NULL,
+    FOREIGN KEY (deck_id) REFERENCES decks(id) ON DELETE CASCADE,
     INDEX idx_deck_id (deck_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
@@ -167,7 +182,13 @@ CREATE TABLE drawn_cards (
     INDEX idx_session_id (session_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- Insert Deck 1 cards
+-- Insert predefined decks
+INSERT INTO decks (deck_type, display_name, creator_id, created_at) VALUES
+    ('CUSTOM_DECK', 'Custom Deck', NULL, CURRENT_TIMESTAMP),
+    ('MONOPOLY_DECK', 'Monopoly Deck', NULL, CURRENT_TIMESTAMP),
+    ('GAME_OF_LIFE_DECK', 'Game of Life Deck', NULL, CURRENT_TIMESTAMP);
+
+-- Insert Deck 1 cards (CUSTOM_DECK)
 INSERT INTO cards (deck_id, card_text) VALUES
     (1, 'drink water'),
     (1, 'eat a banana'),
@@ -175,7 +196,7 @@ INSERT INTO cards (deck_id, card_text) VALUES
     (1, 'torture a small cat'),
     (1, 'do 10 squats');
 
--- Insert Deck 2 cards (Monopoly themed)
+-- Insert Deck 2 cards (MONOPOLY_DECK)
 INSERT INTO cards (deck_id, card_text) VALUES
     (2, 'Advance to Go. Collect $200'),
     (2, 'Bank error in your favor. Collect $75'),
@@ -183,7 +204,7 @@ INSERT INTO cards (deck_id, card_text) VALUES
     (2, 'Get out of jail free'),
     (2, 'Go to jail. Move directly to jail');
 
--- Insert Deck 3 cards (Game of Life themed)
+-- Insert Deck 3 cards (GAME_OF_LIFE_DECK)
 INSERT INTO cards (deck_id, card_text) VALUES
     (3, 'Graduate from college. Collect $40,000'),
     (3, 'Get married. Collect wedding gifts'),

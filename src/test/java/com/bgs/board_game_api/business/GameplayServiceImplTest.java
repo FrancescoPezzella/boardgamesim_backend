@@ -47,8 +47,6 @@ class GameplayServiceImplTest {
     private GameTileRepository tileRepository;
     @Mock
     private CardDrawer cardDrawer;
-    @Mock
-    private GameSessionRepository sessionRepository;
 
     @InjectMocks
     private GameplayServiceImpl gameplayService;
@@ -109,7 +107,6 @@ class GameplayServiceImplTest {
         when(gameStateValidator.validateAndLoadGameContext(1L, GamePhase.ROLLING)).thenReturn(context);
         when(diceRoller.rollDice(DiceType.D6)).thenReturn(4);
         when(gameStateRepository.save(any(GameStateEntity.class))).thenReturn(testGameState);
-        when(sessionRepository.findById(1L)).thenReturn(Optional.of(testSession));
 
         // When
         RollDiceResponse response = gameplayService.rollDice(1L);
@@ -123,7 +120,6 @@ class GameplayServiceImplTest {
         assertFalse(response.getGameFinishedDto().getGameFinished());
         verify(diceRoller).rollDice(DiceType.D6);
         verify(gameStateRepository).save(testGameState);
-        verify(sessionRepository).findById(1L);
     }
 
     @Test
@@ -146,7 +142,6 @@ class GameplayServiceImplTest {
         when(tileRepository.findByGame_IdAndPosition(1L, 3)).thenReturn(Optional.of(tile));
         when(playerRepository.save(any(GameSessionPlayerEntity.class))).thenReturn(currentPlayer);
         when(gameStateRepository.save(any(GameStateEntity.class))).thenReturn(testGameState);
-        when(sessionRepository.findById(1L)).thenReturn(Optional.of(testSession));
 
         // When
         MovePlayerResponse response = gameplayService.movePlayer(1L);
@@ -159,7 +154,6 @@ class GameplayServiceImplTest {
         assertFalse(response.getGameFinishedDto().getGameFinished());
         verify(winConditionHandler).checkAndHandleWinCondition(testSession, currentPlayer, 3, 9);
         verify(turnAdvancer).advanceTurn(testSession, testGameState);
-        verify(sessionRepository).findById(1L);
     }
 
     @Test
@@ -179,18 +173,14 @@ class GameplayServiceImplTest {
     @Test
     void movePlayer_WhenWinsGame_ShouldFinishGame() {
         // Given
-        GameContext context = new GameContext(testSession, testGameState);
         testGameState.setGamePhase(GamePhase.MOVING);
         testGameState.setCurrentDiceRoll(5);
         currentPlayer.setCurrentTilePosition(8);
         
-        // Create a finished session with winner
-        GameSessionEntity finishedSession = GameSessionEntity.builder()
-                .id(1L)
-                .game(testGame)
-                .status(GameStatus.FINISHED)
-                .winner(testUser)
-                .build();
+        // Create a finished session with winner (winConditionHandler updates the session)
+        testSession.setStatus(GameStatus.FINISHED);
+        testSession.setWinner(testUser);
+        GameContext context = new GameContext(testSession, testGameState);
 
         when(gameStateValidator.validateAndLoadGameContext(1L, GamePhase.MOVING)).thenReturn(context);
         when(gameBoardHelper.getLastTilePosition(1L)).thenReturn(9);
@@ -199,7 +189,6 @@ class GameplayServiceImplTest {
         when(tileRepository.findByGame_IdAndPosition(1L, 9)).thenReturn(Optional.empty());
         when(playerRepository.save(any(GameSessionPlayerEntity.class))).thenReturn(currentPlayer);
         when(gameStateRepository.save(any(GameStateEntity.class))).thenReturn(testGameState);
-        when(sessionRepository.findById(1L)).thenReturn(Optional.of(finishedSession));
 
         // When
         MovePlayerResponse response = gameplayService.movePlayer(1L);
@@ -209,7 +198,6 @@ class GameplayServiceImplTest {
         assertTrue(response.getGameFinishedDto().getGameFinished());
         assertEquals(testUser.getId(), response.getGameFinishedDto().getWinnerUserId());
         assertEquals("player1", response.getGameFinishedDto().getWinnerUsername());
-        verify(sessionRepository).findById(1L);
     }
 
     @Test
@@ -230,7 +218,6 @@ class GameplayServiceImplTest {
         when(tileRepository.findByGame_IdAndPosition(1L, 3)).thenReturn(Optional.of(tile));
         when(playerRepository.save(any(GameSessionPlayerEntity.class))).thenReturn(currentPlayer);
         when(gameStateRepository.save(any(GameStateEntity.class))).thenReturn(testGameState);
-        when(sessionRepository.findById(1L)).thenReturn(Optional.of(testSession));
 
         // When
         ResolveActionResponse response = gameplayService.resolveAction(1L);
@@ -241,7 +228,6 @@ class GameplayServiceImplTest {
         assertNotNull(response.getGameFinishedDto());
         assertFalse(response.getGameFinishedDto().getGameFinished());
         verify(tileActionHandler).checkAndHandleTileAction(testSession, testGameState, 7);
-        verify(sessionRepository).findById(1L);
     }
 
     @Test
@@ -261,7 +247,6 @@ class GameplayServiceImplTest {
         when(tileRepository.findByGame_IdAndPosition(1L, 5)).thenReturn(Optional.of(tile));
         when(cardDrawer.drawRandomCard(testSession, testGame.getDeck())).thenReturn("drink water");
         when(gameStateRepository.save(any(GameStateEntity.class))).thenReturn(testGameState);
-        when(sessionRepository.findById(1L)).thenReturn(Optional.of(testSession));
 
         // When
         ResolveActionResponse response = gameplayService.resolveAction(1L);
@@ -273,7 +258,6 @@ class GameplayServiceImplTest {
         assertFalse(response.getGameFinishedDto().getGameFinished());
         verify(cardDrawer).drawRandomCard(testSession, testGame.getDeck());
         verify(turnAdvancer).advanceTurn(testSession, testGameState);
-        verify(sessionRepository).findById(1L);
     }
 
     @Test

@@ -68,6 +68,30 @@ public class GlobalExceptionHandler {
                                                 LocalDateTime.now()));
         }
 
+        @ExceptionHandler(NotPartOfGameException.class)
+        public ResponseEntity<ErrorResponse> handleNotPartOfGame(NotPartOfGameException ex) {
+                log.warn("User not part of game session: {}", ex.getMessage());
+                return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                                .body(new ErrorResponse(HttpStatus.FORBIDDEN.value(), "Forbidden",
+                                                ex.getMessage(), LocalDateTime.now()));
+        }
+
+        @ExceptionHandler(NotYourTurnException.class)
+        public ResponseEntity<ErrorResponse> handleNotYourTurn(NotYourTurnException ex) {
+                log.warn("Not user's turn: {}", ex.getMessage());
+                return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                                .body(new ErrorResponse(HttpStatus.FORBIDDEN.value(), "Forbidden",
+                                                ex.getMessage(), LocalDateTime.now()));
+        }
+
+        @ExceptionHandler(WrongGamePhaseException.class)
+        public ResponseEntity<ErrorResponse> handleWrongGamePhase(WrongGamePhaseException ex) {
+                log.warn("Wrong game phase: {}", ex.getMessage());
+                return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                                .body(new ErrorResponse(HttpStatus.BAD_REQUEST.value(), "Bad Request",
+                                                ex.getMessage(), LocalDateTime.now()));
+        }
+
         @ExceptionHandler(MethodArgumentNotValidException.class)
         public ResponseEntity<Map<String, Object>> handleValidationErrors(MethodArgumentNotValidException ex) {
                 Map<String, String> fieldErrors = new HashMap<>();

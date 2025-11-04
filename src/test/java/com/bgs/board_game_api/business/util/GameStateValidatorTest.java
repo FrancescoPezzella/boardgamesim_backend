@@ -4,6 +4,9 @@ import com.bgs.board_game_api.business.game.util.GameContext;
 import com.bgs.board_game_api.business.game.util.GameStateValidator;
 import com.bgs.board_game_api.common.enums.GamePhase;
 import com.bgs.board_game_api.common.enums.GameStatus;
+import com.bgs.board_game_api.common.exception.NotPartOfGameException;
+import com.bgs.board_game_api.common.exception.NotYourTurnException;
+import com.bgs.board_game_api.common.exception.WrongGamePhaseException;
 import com.bgs.board_game_api.persistence.*;
 import com.bgs.board_game_api.persistence.entity.*;
 import org.junit.jupiter.api.BeforeEach;
@@ -31,6 +34,8 @@ class GameStateValidatorTest {
     private GameSessionRepository sessionRepository;
     @Mock
     private GameStateRepository gameStateRepository;
+    @Mock
+    private GameSessionPlayerRepository playerRepository;
     @Mock
     private SecurityContext securityContext;
     @Mock
@@ -84,6 +89,7 @@ class GameStateValidatorTest {
         when(userDetails.getUsername()).thenReturn("player1@test.com");
         when(userRepository.findByEmail("player1@test.com")).thenReturn(Optional.of(currentUser));
         when(sessionRepository.findById(1L)).thenReturn(Optional.of(testSession));
+        when(playerRepository.existsBySession_IdAndUser_Id(1L, 1L)).thenReturn(true);
         when(gameStateRepository.findBySession_Id(1L)).thenReturn(Optional.of(testGameState));
 
         // When
@@ -147,6 +153,24 @@ class GameStateValidatorTest {
     }
 
     @Test
+    void validateAndLoadGameContext_WhenNotPartOfGame_ShouldThrowException() {
+        // Given
+        SecurityContextHolder.setContext(securityContext);
+        when(securityContext.getAuthentication()).thenReturn(authentication);
+        when(authentication.isAuthenticated()).thenReturn(true);
+        when(authentication.getPrincipal()).thenReturn(userDetails);
+        when(userDetails.getUsername()).thenReturn("player1@test.com");
+        when(userRepository.findByEmail("player1@test.com")).thenReturn(Optional.of(currentUser));
+        when(sessionRepository.findById(1L)).thenReturn(Optional.of(testSession));
+        when(playerRepository.existsBySession_IdAndUser_Id(1L, 1L)).thenReturn(false);
+
+        // When/Then
+        NotPartOfGameException exception = assertThrows(NotPartOfGameException.class,
+                () -> gameStateValidator.validateAndLoadGameContext(1L, GamePhase.ROLLING));
+        assertEquals("You are not part of this game session", exception.getMessage());
+    }
+
+    @Test
     void validateAndLoadGameContext_WhenNotPlayersTurn_ShouldThrowException() {
         // Given
         UserEntity otherUser = UserEntity.builder().id(2L).username("player2").email("p2@test.com").build();
@@ -164,12 +188,15 @@ class GameStateValidatorTest {
         when(userDetails.getUsername()).thenReturn("player1@test.com");
         when(userRepository.findByEmail("player1@test.com")).thenReturn(Optional.of(currentUser));
         when(sessionRepository.findById(1L)).thenReturn(Optional.of(testSession));
+        when(playerRepository.existsBySession_IdAndUser_Id(1L, 1L)).thenReturn(true);
         when(gameStateRepository.findBySession_Id(1L)).thenReturn(Optional.of(testGameState));
 
         // When/Then
-        IllegalStateException exception = assertThrows(IllegalStateException.class,
+        NotYourTurnException exception = assertThrows(NotYourTurnException.class,
                 () -> gameStateValidator.validateAndLoadGameContext(1L, GamePhase.ROLLING));
-        assertEquals("It is not your turn", exception.getMessage());
+        assertTrue(exception.getMessage().contains("It is not your turn"));
+        assertTrue(exception.getMessage().contains("player2"));
+        assertTrue(exception.getMessage().contains("turn to play"));
     }
 
     @Test
@@ -183,12 +210,15 @@ class GameStateValidatorTest {
         when(userDetails.getUsername()).thenReturn("player1@test.com");
         when(userRepository.findByEmail("player1@test.com")).thenReturn(Optional.of(currentUser));
         when(sessionRepository.findById(1L)).thenReturn(Optional.of(testSession));
+        when(playerRepository.existsBySession_IdAndUser_Id(1L, 1L)).thenReturn(true);
         when(gameStateRepository.findBySession_Id(1L)).thenReturn(Optional.of(testGameState));
 
         // When/Then
-        IllegalStateException exception = assertThrows(IllegalStateException.class,
+        WrongGamePhaseException exception = assertThrows(WrongGamePhaseException.class,
                 () -> gameStateValidator.validateAndLoadGameContext(1L, GamePhase.ROLLING));
-        assertTrue(exception.getMessage().contains("Invalid phase"));
+        assertTrue(exception.getMessage().contains("roll the dice"));
+        assertTrue(exception.getMessage().contains("move"));
+        assertTrue(exception.getMessage().contains("Please"));
     }
 
 }

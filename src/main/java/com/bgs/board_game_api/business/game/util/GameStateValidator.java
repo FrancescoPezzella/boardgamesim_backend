@@ -3,6 +3,9 @@ package com.bgs.board_game_api.business.game.util;
 import com.bgs.board_game_api.business.user.GetUserEmail;
 import com.bgs.board_game_api.common.enums.GamePhase;
 import com.bgs.board_game_api.common.enums.GameStatus;
+import com.bgs.board_game_api.common.exception.NotPartOfGameException;
+import com.bgs.board_game_api.common.exception.NotYourTurnException;
+import com.bgs.board_game_api.common.exception.WrongGamePhaseException;
 import com.bgs.board_game_api.persistence.*;
 import com.bgs.board_game_api.persistence.entity.*;
 import lombok.RequiredArgsConstructor;
@@ -15,6 +18,7 @@ public class GameStateValidator {
     private final UserRepository userRepository;
     private final GameSessionRepository sessionRepository;
     private final GameStateRepository gameStateRepository;
+    private final GameSessionPlayerRepository playerRepository;
 
     public GameContext validateAndLoadGameContext(long sessionId, GamePhase requiredPhase) {
         // Get current user and validate they're authenticated
@@ -31,19 +35,28 @@ public class GameStateValidator {
             throw new IllegalStateException("Game has already finished");
         }
 
+        // Validate user is part of this game session
+        boolean isPartOfGame = playerRepository.existsBySession_IdAndUser_Id(sessionId, currentUser.getId());
+
+        if (!isPartOfGame) {
+            throw new NotPartOfGameException(sessionId);
+        }
+
         // Load game state
         GameStateEntity gameState = gameStateRepository.findBySession_Id(sessionId)
                 .orElseThrow(() -> new IllegalStateException("Game state not found for session: " + sessionId));
 
         // Validate it's the player's turn
-        if (!gameState.getCurrentTurnPlayer().getUser().getId().equals(currentUser.getId())) {
-            throw new IllegalStateException("It is not your turn");
+        UserEntity currentTurnPlayer = gameState.getCurrentTurnPlayer().getUser();
+        if (!currentTurnPlayer.getId().equals(currentUser.getId())) {
+            String currentTurnPlayerUsername = currentTurnPlayer.getUsername();
+            throw new NotYourTurnException(currentTurnPlayerUsername);
         }
 
         // Validate phase matches requirement
-        if (gameState.getGamePhase() != requiredPhase) {
-            throw new IllegalStateException(
-                    "Invalid phase. Expected: " + requiredPhase + ", Current: " + gameState.getGamePhase());
+        GamePhase currentPhase = gameState.getGamePhase();
+        if (currentPhase != requiredPhase) {
+            throw new WrongGamePhaseException(requiredPhase, currentPhase);
         }
 
         return new GameContext(session, gameState);

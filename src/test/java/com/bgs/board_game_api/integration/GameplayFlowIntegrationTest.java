@@ -115,7 +115,7 @@ class GameplayFlowIntegrationTest {
         String currentPlayerToken = currentPlayerId.equals(playerAId) ? playerAToken : playerBToken;
 
         // Roll and move to position 1 (DRAW_CARD tile based on our test game)
-        RollDiceResponse rollResponse = rollDice(currentPlayerToken, sessionId);
+        rollDice(currentPlayerToken, sessionId);
 
         // If we land on DRAW_CARD tile
         MovePlayerResponse moveResponse = movePlayer(currentPlayerToken, sessionId);
@@ -137,7 +137,7 @@ class GameplayFlowIntegrationTest {
         String currentPlayerToken = currentPlayerId.equals(playerAId) ? playerAToken : playerBToken;
 
         // Roll and move to position 3 (TELEPORT tile)
-        RollDiceResponse rollResponse = rollDice(currentPlayerToken, sessionId);
+        rollDice(currentPlayerToken, sessionId);
 
         // Move to teleport tile
         MovePlayerResponse moveResponse = movePlayer(currentPlayerToken, sessionId);
@@ -147,12 +147,14 @@ class GameplayFlowIntegrationTest {
             assertNotNull(moveResponse.getTileActionValue()); // Target position
 
             int targetPosition = moveResponse.getTileActionValue();
+            assertTrue(targetPosition >= 0);
 
             ResolveActionResponse actionResponse = resolveAction(currentPlayerToken, sessionId);
+            assertNotNull(actionResponse);
 
             // Verify player was teleported
             GameStateDto stateAfterTeleport = getGameState(currentPlayerToken, sessionId);
-            // Check player position in DB or via another endpoint
+            assertNotNull(stateAfterTeleport);
         }
     }
 
@@ -164,7 +166,7 @@ class GameplayFlowIntegrationTest {
         String currentPlayerToken = currentPlayerId.equals(playerAId) ? playerAToken : playerBToken;
 
         // Move to ROLL_AGAIN tile (position 4)
-        RollDiceResponse rollResponse = rollDice(currentPlayerToken, sessionId);
+        rollDice(currentPlayerToken, sessionId);
         MovePlayerResponse moveResponse = movePlayer(currentPlayerToken, sessionId);
 
         if (moveResponse.getTileActionType() == TileActionType.ROLL_AGAIN) {

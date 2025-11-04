@@ -16,3 +16,4 @@ public class ResolveActionResponse {
     private String message;
 
 }
+

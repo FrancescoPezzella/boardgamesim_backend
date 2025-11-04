@@ -21,3 +21,4 @@ public class GameStateDto {
     private Integer pendingActionValue;
     
 }
+

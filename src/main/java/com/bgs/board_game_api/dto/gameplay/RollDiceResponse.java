@@ -16,3 +16,4 @@ public class RollDiceResponse {
     private String message;
     
 }
+

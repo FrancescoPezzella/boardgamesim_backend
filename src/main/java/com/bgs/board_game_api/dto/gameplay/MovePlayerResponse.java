@@ -22,3 +22,4 @@ public class MovePlayerResponse {
     private String message;
 
 }
+

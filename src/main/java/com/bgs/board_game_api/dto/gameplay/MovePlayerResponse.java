@@ -2,24 +2,20 @@ package com.bgs.board_game_api.dto.gameplay;
 
 import com.bgs.board_game_api.common.enums.TileActionType;
 import lombok.AllArgsConstructor;
-import lombok.Builder;
 import lombok.Data;
+import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
+import lombok.experimental.SuperBuilder;
 
 @Data
-@Builder
+@SuperBuilder
 @NoArgsConstructor
 @AllArgsConstructor
-public class MovePlayerResponse {
+@EqualsAndHashCode(callSuper = true)
+public class MovePlayerResponse extends BaseGameplayResponse {
 
     private Integer newPosition;
     private TileActionType tileActionType;
     private Integer tileActionValue;
-    private Boolean gameFinished;
-    private Long winnerUserId;
-    private String winnerUsername;
-    private GameStateDto gameState;
-    private String message;
 
 }
-

@@ -13,4 +13,3 @@ public interface DeckRepository extends JpaRepository<DeckEntity, Long> {
     Optional<DeckEntity> findByDeckType(DeckType deckType);
 
 }
-

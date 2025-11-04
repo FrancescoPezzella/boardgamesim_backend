@@ -19,6 +19,5 @@ public class GameStateDto {
     private GamePhase gamePhase;
     private Integer currentDiceRoll;
     private Integer pendingActionValue;
-    
-}
 
+}

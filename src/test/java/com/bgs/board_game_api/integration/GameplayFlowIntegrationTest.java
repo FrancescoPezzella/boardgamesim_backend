@@ -189,18 +189,34 @@ class GameplayFlowIntegrationTest {
         MovePlayerResponse moveResponse = movePlayer(currentPlayerToken, sessionId);
         assertNotNull(moveResponse.getNewPosition());
         assertTrue(moveResponse.getNewPosition() >= 0);
-        assertFalse(moveResponse.getGameFinished()); // Assuming not on last tile yet
+        assertNotNull(moveResponse.getGameFinishedDto());
 
-        // If action needed, resolve it
-        if (moveResponse.getGameState().getGamePhase() == GamePhase.ACTION_RESOLVING) {
+        // Game has tiles at positions 0-5 (last tile at 5)
+        // If player rolls 5 or 6 from position 0, they win immediately
+        // So gameFinished should match whether position >= 5
+        boolean expectedGameFinished = moveResponse.getNewPosition() >= 5;
+        assertEquals(expectedGameFinished, moveResponse.getGameFinishedDto().getGameFinished(),
+                "Game finished status should match whether player reached last tile (position 5)");
+
+        // If game finished, verify winner info is set
+        if (moveResponse.getGameFinishedDto().getGameFinished()) {
+            assertNotNull(moveResponse.getGameFinishedDto().getWinnerUserId());
+            assertNotNull(moveResponse.getGameFinishedDto().getWinnerUsername());
+        }
+
+        // If action needed and game not finished, resolve it
+        if (moveResponse.getGameState().getGamePhase() == GamePhase.ACTION_RESOLVING &&
+                !moveResponse.getGameFinishedDto().getGameFinished()) {
             ResolveActionResponse actionResponse = resolveAction(currentPlayerToken, sessionId);
             assertNotNull(actionResponse);
             // After resolving, phase should be ROLLING
         }
 
-        // Verify turn advanced
-        GameStateDto afterTurn = getGameState(playerAToken, sessionId);
-        assertNotNull(afterTurn);
+        // Verify turn advanced (only if game didn't finish)
+        if (!moveResponse.getGameFinishedDto().getGameFinished()) {
+            GameStateDto afterTurn = getGameState(playerAToken, sessionId);
+            assertNotNull(afterTurn);
+        }
     }
 
     @Test

@@ -1,5 +1,7 @@
 package com.bgs.board_game_api.mapper;
 
+import com.bgs.board_game_api.common.enums.GameStatus;
+import com.bgs.board_game_api.dto.gameplay.GameFinishedDto;
 import com.bgs.board_game_api.dto.session.SessionDto;
 import com.bgs.board_game_api.dto.session.SessionPlayerData;
 import com.bgs.board_game_api.persistence.entity.GameSessionEntity;
@@ -16,12 +18,11 @@ public final class GameSessionMapper {
 
     public static SessionDto toDto(GameSessionEntity entity) {
         List<SessionPlayerData> players = entity.getPlayers() != null
-                ? entity.getPlayers().stream()
-                        .map(GameSessionMapper::toPlayerDto)
-                        .sorted(Comparator.comparing(SessionPlayerData::getPlayerOrder,
-                                Comparator.nullsLast(Comparator.naturalOrder())))
-                        .collect(Collectors.toList())
-                : List.of();
+            ? entity.getPlayers().stream()
+                    .map(GameSessionMapper::toPlayerDto)
+                    .sorted(Comparator.comparing(SessionPlayerData::getPlayerOrder,
+                                    Comparator.nullsLast(Comparator.naturalOrder())))
+                    .collect(Collectors.toList()) : List.of();
 
         return SessionDto.builder()
                 .sessionId(entity.getId())
@@ -45,13 +46,24 @@ public final class GameSessionMapper {
 
     public static SessionPlayerData toPlayerDto(GameSessionPlayerEntity playerEntity) {
         return SessionPlayerData.builder()
-                .userId(playerEntity.getUser().getId())
-                .username(playerEntity.getUser().getUsername())
-                .playerOrder(playerEntity.getPlayerOrder())
-                .currentTilePosition(playerEntity.getCurrentTilePosition())
-                .placement(playerEntity.getPlacement())
-                .build();
+            .userId(playerEntity.getUser().getId())
+            .username(playerEntity.getUser().getUsername())
+            .playerOrder(playerEntity.getPlayerOrder())
+            .currentTilePosition(playerEntity.getCurrentTilePosition())
+            .placement(playerEntity.getPlacement())
+            .build();
+    }
+
+    public static GameFinishedDto toFinishedDto(GameSessionEntity entity) {
+        boolean isFinished = entity.getStatus() == GameStatus.FINISHED;
+        return GameFinishedDto.builder()
+            .gameFinished(isFinished)
+            .winnerUserId(isFinished && entity.getWinner() != null ? entity.getWinner().getId()
+                            : null)
+            .winnerUsername(isFinished && entity.getWinner() != null
+                            ? entity.getWinner().getUsername()
+                            : null)
+            .build();
     }
 
 }
-

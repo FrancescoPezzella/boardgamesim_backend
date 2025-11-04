@@ -1,19 +1,19 @@
 package com.bgs.board_game_api.dto.gameplay;
 
 import lombok.AllArgsConstructor;
-import lombok.Builder;
 import lombok.Data;
+import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
+import lombok.experimental.SuperBuilder;
 
 @Data
-@Builder
+@SuperBuilder
 @NoArgsConstructor
 @AllArgsConstructor
-public class ResolveActionResponse {
+@EqualsAndHashCode(callSuper = true)
+public class ResolveActionResponse extends BaseGameplayResponse {
 
-    private String actionResult; // Card text if DRAW_CARD, otherwise null
-    private GameStateDto gameState;
-    private String message;
+    // Card text if action type is DRAW_CARD, otherwise null
+    private String actionResult;
 
 }
-

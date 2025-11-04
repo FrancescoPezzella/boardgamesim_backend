@@ -20,7 +20,10 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.client.TestRestTemplate;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.http.*;
-import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
+import org.springframework.transaction.TransactionStatus;
+import org.springframework.transaction.support.DefaultTransactionDefinition;
 
 import java.util.Arrays;
 import java.util.List;
@@ -63,6 +66,9 @@ class GameplayFlowIntegrationTest {
     @Autowired
     private UserRepository userRepository;
 
+    @Autowired
+    private PlatformTransactionManager transactionManager;
+
     private String playerAToken;
     private String playerBToken;
     private Long playerAId;
@@ -98,51 +104,64 @@ class GameplayFlowIntegrationTest {
     }
 
     @AfterEach
-    @Transactional
     void tearDown() {
         // Clean up test data in reverse order of creation
-        // This runs in a transaction to ensure proper cleanup
+        // Use programmatic transaction to ensure proper transaction management
 
-        if (sessionId != null) {
-            // Delete drawn cards
-            drawnCardRepository.deleteBySession_Id(sessionId);
+        DefaultTransactionDefinition def = new DefaultTransactionDefinition();
+        def.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
+        def.setIsolationLevel(TransactionDefinition.ISOLATION_READ_COMMITTED);
 
-            // Delete game state
-            gameStateRepository.findBySession_Id(sessionId).ifPresent(gameStateRepository::delete);
+        TransactionStatus status = transactionManager.getTransaction(def);
 
-            // Delete session players
-            gameSessionPlayerRepository.deleteAll(gameSessionPlayerRepository.findBySession_Id(sessionId));
+        try {
+            if (sessionId != null) {
+                // Delete drawn cards
+                drawnCardRepository.deleteBySession_Id(sessionId);
 
-            // Delete session
-            gameSessionRepository.findById(sessionId).ifPresent(gameSessionRepository::delete);
-        }
+                // Delete game state
+                gameStateRepository.findBySession_Id(sessionId).ifPresent(gameStateRepository::delete);
 
-        if (gameId != null) {
-            // Delete game tiles (find all and delete since deleteByGameId might not work
-            // with relationship)
-            gameTileRepository.deleteAll(gameTileRepository.findByGameIdOrderByPosition(gameId));
+                // Delete session players
+                gameSessionPlayerRepository.deleteAll(gameSessionPlayerRepository.findBySession_Id(sessionId));
 
-            // Delete game
-            gameRepository.findById(gameId).ifPresent(gameRepository::delete);
-        }
+                // Delete session
+                gameSessionRepository.findById(sessionId).ifPresent(gameSessionRepository::delete);
+            }
 
-        // Delete test users (only ones created by this test)
-        if (playerAId != null) {
-            userRepository.findById(playerAId).ifPresent(user -> {
-                // Only delete if it's a test user
-                if (user.getEmail().contains("IntegrationTest_")) {
-                    userRepository.delete(user);
-                }
-            });
-        }
+            if (gameId != null) {
+                // Delete game tiles (find all and delete since deleteByGameId might not work
+                // with relationship)
+                gameTileRepository.deleteAll(gameTileRepository.findByGameIdOrderByPosition(gameId));
 
-        if (playerBId != null) {
-            userRepository.findById(playerBId).ifPresent(user -> {
-                // Only delete if it's a test user
-                if (user.getEmail().contains("IntegrationTest_")) {
-                    userRepository.delete(user);
-                }
-            });
+                // Delete game
+                gameRepository.findById(gameId).ifPresent(gameRepository::delete);
+            }
+
+            // Delete test users (only ones created by this test)
+            if (playerAId != null) {
+                userRepository.findById(playerAId).ifPresent(user -> {
+                    // Only delete if it's a test user
+                    if (user.getEmail().contains("IntegrationTest_")) {
+                        userRepository.delete(user);
+                    }
+                });
+            }
+
+            if (playerBId != null) {
+                userRepository.findById(playerBId).ifPresent(user -> {
+                    // Only delete if it's a test user
+                    if (user.getEmail().contains("IntegrationTest_")) {
+                        userRepository.delete(user);
+                    }
+                });
+            }
+
+            transactionManager.commit(status);
+        } catch (Exception e) {
+            transactionManager.rollback(status);
+            // Log but don't fail the test if cleanup fails
+            System.err.println("Failed to clean up test data: " + e.getMessage());
         }
     }
 

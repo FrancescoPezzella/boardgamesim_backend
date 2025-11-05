@@ -167,7 +167,7 @@ class GameStateValidatorTest {
         // When/Then
         NotPartOfGameException exception = assertThrows(NotPartOfGameException.class,
                 () -> gameStateValidator.validateAndLoadGameContext(1L, GamePhase.ROLLING));
-        assertEquals("You are not part of this game session", exception.getMessage());
+        assertEquals("You are not part of game session 1", exception.getMessage());
     }
 
     @Test

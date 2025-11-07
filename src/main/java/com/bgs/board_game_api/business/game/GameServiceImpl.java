@@ -1,8 +1,8 @@
 package com.bgs.board_game_api.business.game;
 
+import com.bgs.board_game_api.business.game.util.GameCreationTileValidator;
 import com.bgs.board_game_api.business.user.GetUserEmail;
 import com.bgs.board_game_api.common.enums.GameStatus;
-import com.bgs.board_game_api.common.enums.TileActionType;
 import com.bgs.board_game_api.common.enums.WinConditionType;
 import com.bgs.board_game_api.common.exception.ForbiddenException;
 import com.bgs.board_game_api.common.exception.GameNotFoundException;
@@ -22,7 +22,6 @@ import lombok.AllArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.Comparator;
 import java.util.List;
 import java.util.Arrays;
 import java.util.stream.Collectors;
@@ -30,6 +29,8 @@ import java.util.stream.Collectors;
 @Service
 @AllArgsConstructor
 public class GameServiceImpl implements GameService {
+
+    private final GameCreationTileValidator gameCreationTileValidator;
 
     private final UserRepository userRepository;
     private final GameRepository gameRepository;
@@ -66,7 +67,7 @@ public class GameServiceImpl implements GameService {
                 .orElseThrow(() -> new IllegalStateException("Authenticated user not found in database"));
 
         // Validate tile positions and teleport targets
-        validateTiles(request.getTiles());
+        gameCreationTileValidator.validateTiles(request.getTiles());
 
         // Load deck entity if deckType is provided
         DeckEntity deckEntity = null;
@@ -130,7 +131,7 @@ public class GameServiceImpl implements GameService {
         }
 
         // Validate tiles
-        validateTiles(request.getTiles());
+        gameCreationTileValidator.validateTiles(request.getTiles());
 
         // Load deck entity if deckType is provided
         DeckEntity deckEntity = null;
@@ -185,40 +186,4 @@ public class GameServiceImpl implements GameService {
 
         gameRepository.deleteById(gameId);
     }
-
-    // Validates tile positions and teleport targets
-    private void validateTiles(List<GameTileDto> tiles) {
-        if (tiles == null || tiles.isEmpty()) {
-            throw new IllegalArgumentException("Game must have at least one tile");
-        }
-
-        int totalTiles = tiles.size();
-
-        // Validate positions are sequential starting from 0
-        // Sort tiles by position first, then validate
-        List<GameTileDto> sortedTiles = tiles.stream()
-                .sorted(Comparator.comparingInt(GameTileDto::getPosition))
-                .toList();
-
-        for (int i = 0; i < totalTiles; i++) {
-            GameTileDto tile = sortedTiles.get(i);
-            if (tile.getPosition() == null || tile.getPosition() != i) {
-                throw new IllegalArgumentException("Tile positions must be sequential starting from 0");
-            }
-        }
-
-        // Validate teleport targets
-        for (GameTileDto tile : tiles) {
-            if (tile.getActionType() == TileActionType.TELEPORT) {
-                if (tile.getActionValue() == null || tile.getActionValue() < 0 || tile.getActionValue() >= totalTiles) {
-                    throw new IllegalArgumentException(
-                            "Teleport target must be a valid tile position (0 to " + (totalTiles - 1) + ")");
-                } else if (tile.getActionValue().equals(tile.getPosition())) {
-                    throw new IllegalArgumentException(
-                            "Teleport target can't be itself");
-                }
-            }
-        }
-    }
-
 }

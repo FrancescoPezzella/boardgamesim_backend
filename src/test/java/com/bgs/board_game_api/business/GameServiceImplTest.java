@@ -1,6 +1,7 @@
 package com.bgs.board_game_api.business;
 
 import com.bgs.board_game_api.business.game.GameServiceImpl;
+import com.bgs.board_game_api.business.game.util.GameCreationTileValidator;
 import com.bgs.board_game_api.dto.game.*;
 import com.bgs.board_game_api.common.enums.TileActionType;
 import com.bgs.board_game_api.common.exception.ForbiddenException;
@@ -33,6 +34,8 @@ import static org.mockito.Mockito.*;
 @ExtendWith(MockitoExtension.class)
 class GameServiceImplTest {
 
+    @Mock
+    private GameCreationTileValidator gameCreationTileValidator;
     @Mock
     private UserRepository userRepository;
     @Mock
@@ -129,6 +132,7 @@ class GameServiceImplTest {
             CreateGameResponse response = gameService.createGame(request);
 
             // Then
+            verify(gameCreationTileValidator).validateTiles(request.getTiles());
             assertEquals(1L, response.getGameId());
             assertEquals("Test Game", response.getGameName());
             assertEquals("A test game", response.getGameDescription());
@@ -238,6 +242,7 @@ class GameServiceImplTest {
             gameService.updateGame(gameId, request);
 
             // Then
+            verify(gameCreationTileValidator).validateTiles(request.getTiles());
             verify(gameRepository).findById(1L);
             verify(gameRepository).save(any(GameEntity.class));
             verify(gameTileRepository).deleteAll(any());

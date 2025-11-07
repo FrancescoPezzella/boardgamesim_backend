@@ -25,7 +25,10 @@ public final class GameMapper {
                 .gameId(entity.getId())
                 .gameName(entity.getGameName())
                 .gameDescription(entity.getDescription())
-                .creatorId(entity.getCreator().getId())
+                .creatorName(entity.getCreator().getUsername())
+                .diceTypeName(entity.getDiceType().getDisplayName())
+                .cardDeckName(entity.getDeck().getDisplayName())
+                .winConditionName(entity.getWinConditionType().getDisplayName())
                 .tiles(tiles)
                 .build();
     }

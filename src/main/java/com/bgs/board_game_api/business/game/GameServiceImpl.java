@@ -3,7 +3,6 @@ package com.bgs.board_game_api.business.game;
 import com.bgs.board_game_api.business.game.util.GameCreationTileValidator;
 import com.bgs.board_game_api.business.user.GetUserEmail;
 import com.bgs.board_game_api.common.enums.GameStatus;
-import com.bgs.board_game_api.common.enums.WinConditionType;
 import com.bgs.board_game_api.common.exception.ForbiddenException;
 import com.bgs.board_game_api.common.exception.GameNotFoundException;
 import com.bgs.board_game_api.dto.game.*;
@@ -46,7 +45,7 @@ public class GameServiceImpl implements GameService {
     }
 
     @Override
-    public GetAllGamesResponse getGames(GetAllGamesRequest request) {
+    public GetAllGamesResponse getGames() {
         List<GameDto> games = gameRepository.findAll()
                 .stream()
                 .map(GameMapper::toDto)
@@ -60,7 +59,7 @@ public class GameServiceImpl implements GameService {
 
     @Override
     @Transactional
-    public CreateGameResponse createGame(GameRequest request) {
+    public CreateGameResponse createGame(CreateGameRequest request) {
         // Get current authenticated user
         String currentUserEmail = GetUserEmail.getCurrentUserEmail();
         UserEntity currentUser = userRepository.findByEmail(currentUserEmail)
@@ -76,35 +75,27 @@ public class GameServiceImpl implements GameService {
                     .orElseThrow(() -> new IllegalArgumentException("Deck type not found: " + request.getDeckType()));
         }
 
-        // Create game entity with default win condition
         GameEntity gameEntity = GameEntity.builder()
                 .gameName(request.getGameName())
                 .description(request.getGameDescription())
                 .creator(currentUser)
-                .winConditionType(WinConditionType.REACH_END) // Default win condition
                 .diceType(request.getDiceType())
                 .deck(deckEntity)
+                .winConditionType(request.getWinConditionType())
                 .build();
 
         GameEntity savedGame = gameRepository.save(gameEntity);
 
-        // Create and save tiles
         List<GameTileEntity> tileEntities = GameMapper.toTileEntities(savedGame, request.getTiles());
         gameTileRepository.saveAll(tileEntities);
 
-        return CreateGameResponse.builder()
-                .gameId(savedGame.getId())
-                .gameName(savedGame.getGameName())
-                .gameDescription(savedGame.getDescription())
-                .creatorId(savedGame.getCreator().getId())
-                .createdAt(savedGame.getCreatedAt())
-                .message("Game created successfully")
-                .build();
+        // Handled by the mapper
+        return GameMapper.toCreateResponse(savedGame, "Game created successfully");
     }
 
     @Override
     @Transactional
-    public void updateGame(long gameId, GameRequest request) {
+    public void updateGame(long gameId, CreateGameRequest request) {
         // Get current authenticated user
         String currentUserEmail = GetUserEmail.getCurrentUserEmail();
         UserEntity currentUser = userRepository.findByEmail(currentUserEmail)

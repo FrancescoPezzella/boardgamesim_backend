@@ -5,9 +5,9 @@ import com.bgs.board_game_api.dto.game.*;
 public interface GameService {
 
     GameDto getGame(long gameId);
-    GetAllGamesResponse getGames(GetAllGamesRequest request);
-    CreateGameResponse createGame(GameRequest request);
-    void updateGame(long gameId, GameRequest request);
+    GetAllGamesResponse getGames();
+    CreateGameResponse createGame(CreateGameRequest request);
+    void updateGame(long gameId, CreateGameRequest request);
     void deleteGame(long gameId);
 
 }

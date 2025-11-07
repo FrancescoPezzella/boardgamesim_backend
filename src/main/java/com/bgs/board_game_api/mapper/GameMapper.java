@@ -1,5 +1,6 @@
 package com.bgs.board_game_api.mapper;
 
+import com.bgs.board_game_api.dto.game.CreateGameResponse;
 import com.bgs.board_game_api.dto.game.GameDto;
 import com.bgs.board_game_api.dto.game.GameTileDto;
 import com.bgs.board_game_api.persistence.entity.GameEntity;
@@ -53,5 +54,24 @@ public final class GameMapper {
                 .collect(Collectors.toList());
     }
 
-}
+    public static CreateGameResponse toCreateResponse(GameEntity entity, String message) {
+        List<GameTileDto> tiles = entity.getTiles() != null
+                ? entity.getTiles().stream()
+                .map(GameMapper::toTileDto)
+                .collect(Collectors.toList())
+                : List.of();
 
+        return CreateGameResponse.builder()
+                .gameId(entity.getId())
+                .gameName(entity.getGameName())
+                .gameDescription(entity.getDescription())
+                .creatorName(entity.getCreator().getUsername())
+                .diceTypeName(entity.getDiceType() != null ? entity.getDiceType().getDisplayName() : null)
+                .cardDeckName(entity.getDeck() != null ? entity.getDeck().getDisplayName() : null)
+                .winConditionName(entity.getWinConditionType() != null ? entity.getWinConditionType().getDisplayName() : null)
+                .tiles(tiles)
+                .createdAt(entity.getCreatedAt())
+                .message(message)
+                .build();
+    }
+}

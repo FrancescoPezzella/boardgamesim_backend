@@ -1,14 +1,8 @@
 package com.bgs.board_game_api.business;
 
-import com.bgs.board_game_api.business.user.UserServiceImpl;
-import com.bgs.board_game_api.dto.user.*;
-import com.bgs.board_game_api.common.exception.AuthenticationFailedException;
-import com.bgs.board_game_api.common.exception.UserAlreadyExistsException;
-import com.bgs.board_game_api.common.exception.UserNotFoundException;
-import com.bgs.board_game_api.persistence.UserRepository;
-import com.bgs.board_game_api.persistence.entity.UserEntity;
-import com.bgs.board_game_api.common.security.JwtTokenProvider;
-import com.bgs.board_game_api.business.user.LoginRateLimiter;
+import java.time.LocalDateTime;
+import java.util.Optional;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -17,8 +11,15 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
-import java.time.LocalDateTime;
-import java.util.Optional;
+import com.bgs.board_game_api.business.user.LoginRateLimiter;
+import com.bgs.board_game_api.business.user.UserServiceImpl;
+import com.bgs.board_game_api.common.exception.AuthenticationFailedException;
+import com.bgs.board_game_api.common.exception.UserAlreadyExistsException;
+import com.bgs.board_game_api.common.exception.UserNotFoundException;
+import com.bgs.board_game_api.common.security.JwtTokenProvider;
+import com.bgs.board_game_api.dto.user.*;
+import com.bgs.board_game_api.persistence.UserRepository;
+import com.bgs.board_game_api.persistence.entity.UserEntity;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;

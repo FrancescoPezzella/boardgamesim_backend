@@ -1,17 +1,8 @@
 package com.bgs.board_game_api.integration;
 
-import com.bgs.board_game_api.common.enums.GamePhase;
-import com.bgs.board_game_api.common.enums.TileActionType;
-import com.bgs.board_game_api.dto.game.*;
-import com.bgs.board_game_api.dto.gameplay.*;
-import com.bgs.board_game_api.dto.session.CreateSessionRequest;
-import com.bgs.board_game_api.dto.session.CreateSessionResponse;
-import com.bgs.board_game_api.dto.session.JoinSessionResponse;
-import com.bgs.board_game_api.dto.user.LogInRequest;
-import com.bgs.board_game_api.dto.user.LogInResponse;
-import com.bgs.board_game_api.dto.user.RegisterRequest;
-import com.bgs.board_game_api.dto.user.RegisterResponse;
-import com.bgs.board_game_api.persistence.*;
+import java.util.Arrays;
+import java.util.List;
+
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -19,23 +10,53 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.client.TestRestTemplate;
 import org.springframework.boot.test.web.server.LocalServerPort;
-import org.springframework.http.*;
+import org.springframework.http.HttpEntity;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.TransactionStatus;
 import org.springframework.transaction.support.DefaultTransactionDefinition;
 
-import java.util.Arrays;
-import java.util.List;
+import com.bgs.board_game_api.common.enums.DeckType;
+import com.bgs.board_game_api.common.enums.DiceType;
+import com.bgs.board_game_api.common.enums.GamePhase;
+import com.bgs.board_game_api.common.enums.TileActionType;
+import com.bgs.board_game_api.common.enums.WinConditionType;
+import com.bgs.board_game_api.dto.game.CreateGameRequest;
+import com.bgs.board_game_api.dto.game.CreateGameResponse;
+import com.bgs.board_game_api.dto.game.GameTileDto;
+import com.bgs.board_game_api.dto.gameplay.GameStateDto;
+import com.bgs.board_game_api.dto.gameplay.MovePlayerResponse;
+import com.bgs.board_game_api.dto.gameplay.ResolveActionResponse;
+import com.bgs.board_game_api.dto.gameplay.RollDiceResponse;
+import com.bgs.board_game_api.dto.session.CreateSessionRequest;
+import com.bgs.board_game_api.dto.session.CreateSessionResponse;
+import com.bgs.board_game_api.dto.session.JoinSessionResponse;
+import com.bgs.board_game_api.dto.user.LogInRequest;
+import com.bgs.board_game_api.dto.user.LogInResponse;
+import com.bgs.board_game_api.dto.user.RegisterRequest;
+import com.bgs.board_game_api.dto.user.RegisterResponse;
+import com.bgs.board_game_api.persistence.DrawnCardRepository;
+import com.bgs.board_game_api.persistence.GameRepository;
+import com.bgs.board_game_api.persistence.GameSessionPlayerRepository;
+import com.bgs.board_game_api.persistence.GameSessionRepository;
+import com.bgs.board_game_api.persistence.GameStateRepository;
+import com.bgs.board_game_api.persistence.GameTileRepository;
+import com.bgs.board_game_api.persistence.UserRepository;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/// Integration test for complete gameplay flow:
-/// 1. Create users, game, session
-/// 2. Start session
-/// 3. Test gameplay loop: Roll > Move > Resolve Action (if needed)
-/// 4. Test win condition
-/// Manually clean up test data in @AfterEach
+/**
+ * Integration test for complete gameplay flow:
+ * 1. Create users, game, session
+ * 2. Start session
+ * 3. Test gameplay loop: Roll > Move > Resolve Action (if needed)
+ * 4. Test win condition
+ * Manually clean up test data in @AfterEach
+ */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 class GameplayFlowIntegrationTest {
 
@@ -422,18 +443,19 @@ class GameplayFlowIntegrationTest {
                 GameTileDto.builder().position(4).actionType(TileActionType.ROLL_AGAIN).actionValue(null).build(),
                 GameTileDto.builder().position(5).actionType(TileActionType.DEFAULT).actionValue(null).build());
 
-        GameRequest gameRequest = GameRequest.builder()
+        CreateGameRequest createGameRequest = CreateGameRequest.builder()
                 .gameName("IntegrationTest_Test Game")
                 .gameDescription("Integration test game")
-                .diceType(com.bgs.board_game_api.common.enums.DiceType.D6)
-                .deckType(com.bgs.board_game_api.common.enums.DeckType.CUSTOM_DECK)
+                .diceType(DiceType.D6)
+                .deckType(DeckType.CUSTOM_DECK)
+                .winConditionType(WinConditionType.REACH_END)
                 .tiles(tiles)
                 .build();
 
         HttpHeaders headers = new HttpHeaders();
         headers.setBearerAuth(token);
         headers.setContentType(MediaType.APPLICATION_JSON);
-        HttpEntity<GameRequest> request = new HttpEntity<>(gameRequest, headers);
+        HttpEntity<CreateGameRequest> request = new HttpEntity<>(createGameRequest, headers);
 
         ResponseEntity<CreateGameResponse> response = restTemplate.postForEntity(
                 getBaseUrl() + "/games", request, CreateGameResponse.class);
@@ -565,4 +587,5 @@ class GameplayFlowIntegrationTest {
     private String getBaseUrl() {
         return "http://localhost:" + port;
     }
+
 }

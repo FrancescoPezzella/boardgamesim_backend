@@ -1,15 +1,18 @@
 package com.bgs.board_game_api.business.util;
 
-import com.bgs.board_game_api.business.game.util.WinConditionHandler;
-import com.bgs.board_game_api.common.enums.GameStatus;
-import com.bgs.board_game_api.persistence.GameSessionRepository;
-import com.bgs.board_game_api.persistence.entity.*;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+
+import com.bgs.board_game_api.business.game.util.WinConditionHandler;
+import com.bgs.board_game_api.common.enums.GameStatus;
+import com.bgs.board_game_api.persistence.GameSessionRepository;
+import com.bgs.board_game_api.persistence.entity.GameSessionEntity;
+import com.bgs.board_game_api.persistence.entity.GameSessionPlayerEntity;
+import com.bgs.board_game_api.persistence.entity.UserEntity;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
@@ -84,4 +87,3 @@ class WinConditionHandlerTest {
     }
 
 }
-

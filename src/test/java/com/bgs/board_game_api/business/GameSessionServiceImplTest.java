@@ -1,14 +1,12 @@
 package com.bgs.board_game_api.business;
 
-import com.bgs.board_game_api.business.game.GameSessionServiceImpl;
-import com.bgs.board_game_api.common.enums.GameStatus;
-import com.bgs.board_game_api.common.enums.WinConditionType;
-import com.bgs.board_game_api.common.exception.ForbiddenException;
-import com.bgs.board_game_api.common.exception.GameNotFoundException;
-import com.bgs.board_game_api.dto.session.*;
-import com.bgs.board_game_api.persistence.*;
-import com.bgs.board_game_api.persistence.entity.*;
-import jakarta.persistence.EntityManager;
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
+import java.util.Optional;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -20,10 +18,28 @@ import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UserDetails;
 
-import java.time.LocalDateTime;
-import java.util.*;
+import com.bgs.board_game_api.business.game.GameSessionServiceImpl;
+import com.bgs.board_game_api.common.enums.GameStatus;
+import com.bgs.board_game_api.common.enums.WinConditionType;
+import com.bgs.board_game_api.common.exception.ForbiddenException;
+import com.bgs.board_game_api.common.exception.GameNotFoundException;
+import com.bgs.board_game_api.dto.session.*;
+import com.bgs.board_game_api.persistence.GameRepository;
+import com.bgs.board_game_api.persistence.GameSessionPlayerRepository;
+import com.bgs.board_game_api.persistence.GameSessionRepository;
+import com.bgs.board_game_api.persistence.GameStateRepository;
+import com.bgs.board_game_api.persistence.UserRepository;
+import com.bgs.board_game_api.persistence.entity.GameEntity;
+import com.bgs.board_game_api.persistence.entity.GameSessionEntity;
+import com.bgs.board_game_api.persistence.entity.GameSessionPlayerEntity;
+import com.bgs.board_game_api.persistence.entity.GameStateEntity;
+import com.bgs.board_game_api.persistence.entity.UserEntity;
+
+import jakarta.persistence.EntityManager;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
@@ -593,4 +609,5 @@ class GameSessionServiceImplTest {
         // When & Then
         assertThrows(IllegalStateException.class, () -> sessionService.startSession(1L));
     }
+
 }

@@ -1,9 +1,8 @@
 package com.bgs.board_game_api.business.util;
 
-import com.bgs.board_game_api.business.game.util.TurnAdvancer;
-import com.bgs.board_game_api.common.enums.GamePhase;
-import com.bgs.board_game_api.persistence.GameSessionPlayerRepository;
-import com.bgs.board_game_api.persistence.entity.*;
+import java.util.Arrays;
+import java.util.List;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -11,8 +10,13 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import java.util.Arrays;
-import java.util.List;
+import com.bgs.board_game_api.business.game.util.TurnAdvancer;
+import com.bgs.board_game_api.common.enums.GamePhase;
+import com.bgs.board_game_api.persistence.GameSessionPlayerRepository;
+import com.bgs.board_game_api.persistence.entity.GameSessionEntity;
+import com.bgs.board_game_api.persistence.entity.GameSessionPlayerEntity;
+import com.bgs.board_game_api.persistence.entity.GameStateEntity;
+import com.bgs.board_game_api.persistence.entity.UserEntity;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
@@ -35,9 +39,21 @@ class TurnAdvancerTest {
 
     @BeforeEach
     void setUp() {
-        UserEntity user1 = UserEntity.builder().id(1L).username("player1").email("p1@test.com").build();
-        UserEntity user2 = UserEntity.builder().id(2L).username("player2").email("p2@test.com").build();
-        UserEntity user3 = UserEntity.builder().id(3L).username("player3").email("p3@test.com").build();
+        UserEntity user1 = UserEntity.builder()
+                .id(1L)
+                .username("player1")
+                .email("p1@test.com")
+                .build();
+        UserEntity user2 = UserEntity.builder()
+                .id(2L)
+                .username("player2")
+                .email("p2@test.com")
+                .build();
+        UserEntity user3 = UserEntity.builder()
+                .id(3L)
+                .username("player3")
+                .email("p3@test.com")
+                .build();
 
         testSession = GameSessionEntity.builder()
                 .id(1L)
@@ -113,11 +129,10 @@ class TurnAdvancerTest {
         // Given
         when(playerRepository.findBySession_IdOrderByPlayerOrderAsc(1L)).thenReturn(List.of());
 
-        // When/Then
+        // When & Then
         IllegalStateException exception = assertThrows(IllegalStateException.class,
                 () -> turnAdvancer.advanceTurn(testSession, testGameState));
         assertEquals("No players in session", exception.getMessage());
     }
 
 }
-

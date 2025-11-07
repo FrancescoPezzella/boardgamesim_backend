@@ -1,12 +1,7 @@
 package com.bgs.board_game_api.business.util;
 
-import com.bgs.board_game_api.business.game.util.TileActionHandler;
-import com.bgs.board_game_api.business.game.util.TurnAdvancer;
-import com.bgs.board_game_api.common.enums.GamePhase;
-import com.bgs.board_game_api.common.enums.GameStatus;
-import com.bgs.board_game_api.common.enums.TileActionType;
-import com.bgs.board_game_api.persistence.GameTileRepository;
-import com.bgs.board_game_api.persistence.entity.*;
+import java.util.Optional;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -14,7 +9,17 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import java.util.Optional;
+import com.bgs.board_game_api.business.game.util.TileActionHandler;
+import com.bgs.board_game_api.business.game.util.TurnAdvancer;
+import com.bgs.board_game_api.common.enums.GamePhase;
+import com.bgs.board_game_api.common.enums.GameStatus;
+import com.bgs.board_game_api.common.enums.TileActionType;
+import com.bgs.board_game_api.persistence.GameTileRepository;
+import com.bgs.board_game_api.persistence.entity.GameEntity;
+import com.bgs.board_game_api.persistence.entity.GameSessionEntity;
+import com.bgs.board_game_api.persistence.entity.GameSessionPlayerEntity;
+import com.bgs.board_game_api.persistence.entity.GameStateEntity;
+import com.bgs.board_game_api.persistence.entity.GameTileEntity;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
@@ -100,7 +105,6 @@ class TileActionHandlerTest {
         verify(turnAdvancer).advanceTurn(testSession, testGameState);
     }
 
-    // Might change logic later, for now missing tiles don't cause errors in a game
     @Test
     void checkAndHandleTileAction_WhenTileNotFound_ShouldAdvanceTurn() {
         // Given

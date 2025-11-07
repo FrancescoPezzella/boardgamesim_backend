@@ -1,13 +1,9 @@
 package com.bgs.board_game_api.business.util;
 
-import com.bgs.board_game_api.business.game.util.CardDrawer;
-import com.bgs.board_game_api.common.enums.DeckType;
-import com.bgs.board_game_api.persistence.CardRepository;
-import com.bgs.board_game_api.persistence.DrawnCardRepository;
-import com.bgs.board_game_api.persistence.entity.CardEntity;
-import com.bgs.board_game_api.persistence.entity.DeckEntity;
-import com.bgs.board_game_api.persistence.entity.DrawnCardEntity;
-import com.bgs.board_game_api.persistence.entity.GameSessionEntity;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -16,9 +12,14 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import java.util.Arrays;
-import java.util.Collections;
-import java.util.List;
+import com.bgs.board_game_api.business.game.util.CardDrawer;
+import com.bgs.board_game_api.common.enums.DeckType;
+import com.bgs.board_game_api.persistence.CardRepository;
+import com.bgs.board_game_api.persistence.DrawnCardRepository;
+import com.bgs.board_game_api.persistence.entity.CardEntity;
+import com.bgs.board_game_api.persistence.entity.DeckEntity;
+import com.bgs.board_game_api.persistence.entity.DrawnCardEntity;
+import com.bgs.board_game_api.persistence.entity.GameSessionEntity;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
@@ -54,7 +55,8 @@ class CardDrawerTest {
         testCards = Arrays.asList(
                 CardEntity.builder().id(1L).deck(testDeck).cardText("drink water").build(),
                 CardEntity.builder().id(2L).deck(testDeck).cardText("eat a banana").build(),
-                CardEntity.builder().id(3L).deck(testDeck).cardText("jump off a bridge").build());
+                CardEntity.builder().id(3L).deck(testDeck).cardText("jump off a bridge").build()
+        );
     }
 
     @Test

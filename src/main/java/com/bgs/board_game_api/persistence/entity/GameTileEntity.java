@@ -14,6 +14,7 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 public class GameTileEntity {
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -27,7 +28,7 @@ public class GameTileEntity {
 
     @Column(name = "action_type", nullable = false)
     @Enumerated(EnumType.STRING)
-    private TileActionType actionType; // Move_Forward, Skip_Turn etc
+    private TileActionType actionType; // Move_Forward, Roll_Again etc
 
     @Column(name = "action_value")
     private Integer actionValue; // If (Move_Forward) then how many tiles 1, 2, ... 5 etc

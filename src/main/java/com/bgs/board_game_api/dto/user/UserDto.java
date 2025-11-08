@@ -8,9 +8,11 @@ import java.time.LocalDateTime;
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-public class UserData {
+public class UserDto {
+
     private Long id;
     private String username;
     private String email;
     private LocalDateTime lastLogin;
+
 }

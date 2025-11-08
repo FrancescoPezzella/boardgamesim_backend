@@ -1,22 +1,27 @@
 package com.bgs.board_game_api.dto.game;
 
 import lombok.AllArgsConstructor;
-import lombok.Builder;
 import lombok.Data;
+import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
+import lombok.experimental.SuperBuilder;
 
 import java.util.List;
 
 @Data
-@Builder
+@EqualsAndHashCode(callSuper = false)
+@SuperBuilder
 @NoArgsConstructor
 @AllArgsConstructor
-public class GameData {
+public class GameDto {
 
     private Long gameId;
     private String gameName;
     private String gameDescription;
-    private Long creatorId;
+    private String creatorName;
+    private String diceTypeName;
+    private String cardDeckName;
+    private String winConditionName;
     private List<GameTileDto> tiles;
 
 }

@@ -1,16 +1,12 @@
 package com.bgs.board_game_api.business;
 
-import com.bgs.board_game_api.business.game.GameServiceImpl;
-import com.bgs.board_game_api.dto.game.*;
-import com.bgs.board_game_api.common.enums.TileActionType;
-import com.bgs.board_game_api.common.exception.ForbiddenException;
-import com.bgs.board_game_api.common.exception.GameNotFoundException;
-import com.bgs.board_game_api.persistence.GameRepository;
-import com.bgs.board_game_api.persistence.GameTileRepository;
-import com.bgs.board_game_api.persistence.GameSessionRepository;
-import com.bgs.board_game_api.persistence.UserRepository;
-import com.bgs.board_game_api.persistence.entity.*;
-import com.bgs.board_game_api.common.enums.GameStatus;
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
+import java.util.Optional;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -22,8 +18,20 @@ import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UserDetails;
 
-import java.time.LocalDateTime;
-import java.util.*;
+import com.bgs.board_game_api.business.game.GameServiceImpl;
+import com.bgs.board_game_api.business.game.util.GameCreationTileValidator;
+import com.bgs.board_game_api.common.enums.DeckType;
+import com.bgs.board_game_api.common.enums.GameStatus;
+import com.bgs.board_game_api.common.enums.TileActionType;
+import com.bgs.board_game_api.common.exception.ForbiddenException;
+import com.bgs.board_game_api.common.exception.GameNotFoundException;
+import com.bgs.board_game_api.dto.game.*;
+import com.bgs.board_game_api.persistence.DeckRepository;
+import com.bgs.board_game_api.persistence.GameRepository;
+import com.bgs.board_game_api.persistence.GameSessionRepository;
+import com.bgs.board_game_api.persistence.GameTileRepository;
+import com.bgs.board_game_api.persistence.UserRepository;
+import com.bgs.board_game_api.persistence.entity.*;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
@@ -32,6 +40,8 @@ import static org.mockito.Mockito.*;
 class GameServiceImplTest {
 
         @Mock
+        private GameCreationTileValidator gameCreationTileValidator;
+        @Mock
         private UserRepository userRepository;
         @Mock
         private GameRepository gameRepository;
@@ -39,6 +49,8 @@ class GameServiceImplTest {
         private GameTileRepository gameTileRepository;
         @Mock
         private GameSessionRepository gameSessionRepository;
+        @Mock
+        private DeckRepository deckRepository;
         @Mock
         private SecurityContext securityContext;
         @Mock
@@ -51,6 +63,7 @@ class GameServiceImplTest {
 
         private GameEntity testGame;
         private UserEntity testUser;
+        private DeckEntity testDeck;
         private List<GameTileDto> testTiles;
 
         @BeforeEach
@@ -62,45 +75,42 @@ class GameServiceImplTest {
                                 .password("hashedpassword")
                                 .build();
 
+                testDeck = DeckEntity.builder()
+                                .id(1L)
+                                .deckType(DeckType.CUSTOM_DECK)
+                                .displayName("Custom Deck")
+                                .build();
+
                 testGame = GameEntity.builder()
                                 .id(1L)
                                 .gameName("Test Game")
                                 .description("A test game")
                                 .creator(testUser)
+                                .deck(testDeck)
+                                .diceType(com.bgs.board_game_api.common.enums.DiceType.D6)
+                                .winConditionType(com.bgs.board_game_api.common.enums.WinConditionType.REACH_END)
                                 .createdAt(LocalDateTime.now())
                                 .tiles(new ArrayList<>())
                                 .build();
 
                 testTiles = Arrays.asList(
-                                GameTileDto.builder()
-                                                .position(0)
-                                                .actionType(TileActionType.DEFAULT)
-                                                .build(),
-                                GameTileDto.builder()
-                                                .position(1)
-                                                .actionType(TileActionType.DEFAULT)
-                                                .build(),
-                                GameTileDto.builder()
-                                                .position(2)
-                                                .actionType(TileActionType.DEFAULT)
-                                                .build(),
-                                GameTileDto.builder()
-                                                .position(3)
-                                                .actionType(TileActionType.DEFAULT)
-                                                .build(),
-                                GameTileDto.builder()
-                                                .position(4)
-                                                .actionType(TileActionType.DEFAULT)
-                                                .build());
+                                GameTileDto.builder().position(0).actionType(TileActionType.DEFAULT).build(),
+                                GameTileDto.builder().position(1).actionType(TileActionType.DEFAULT).build(),
+                                GameTileDto.builder().position(2).actionType(TileActionType.DEFAULT).build(),
+                                GameTileDto.builder().position(3).actionType(TileActionType.DEFAULT).build(),
+                                GameTileDto.builder().position(4).actionType(TileActionType.DEFAULT).build());
         }
 
         @Test
         void createGame_ShouldCreateGame() {
                 // Given
-                GameRequest request = GameRequest.builder()
+                CreateGameRequest request = CreateGameRequest.builder()
                                 .gameName("Test Game")
                                 .gameDescription("A test game")
                                 .tiles(testTiles)
+                                .deckType(DeckType.CUSTOM_DECK)
+                                .diceType(com.bgs.board_game_api.common.enums.DiceType.D6)
+                                .winConditionType(com.bgs.board_game_api.common.enums.WinConditionType.REACH_END)
                                 .build();
 
                 SecurityContextHolder.setContext(securityContext);
@@ -109,24 +119,26 @@ class GameServiceImplTest {
                 when(authentication.getPrincipal()).thenReturn(userDetails);
                 when(userDetails.getUsername()).thenReturn("test@example.com");
                 when(userRepository.findByEmail("test@example.com")).thenReturn(Optional.of(testUser));
+                when(deckRepository.findByDeckType(DeckType.CUSTOM_DECK)).thenReturn(Optional.of(testDeck));
                 when(gameRepository.save(any(GameEntity.class))).thenReturn(testGame);
 
                 // When
                 CreateGameResponse response = gameService.createGame(request);
 
                 // Then
+                verify(gameCreationTileValidator).validateTiles(request.getTiles());
                 assertEquals(1L, response.getGameId());
                 assertEquals("Test Game", response.getGameName());
                 assertEquals("A test game", response.getGameDescription());
-                assertEquals(1L, response.getCreatorId());
-                verify(userRepository).findByEmail("test@example.com");
-                verify(gameRepository).save(any(GameEntity.class));
+                assertEquals("Custom Deck", response.getCardDeckName());
+                assertEquals("testuser", response.getCreatorName());
+                assertEquals("Game created successfully", response.getMessage());
         }
 
         @Test
         void createGame_WithNonExistentAuthenticatedUser_ShouldThrowException() {
                 // Given
-                GameRequest request = GameRequest.builder()
+                CreateGameRequest request = CreateGameRequest.builder()
                                 .gameName("Test Game")
                                 .gameDescription("A test game")
                                 .tiles(testTiles)
@@ -150,11 +162,11 @@ class GameServiceImplTest {
                 when(gameRepository.findById(1L)).thenReturn(Optional.of(testGame));
 
                 // When
-                GameData gameData = gameService.getGame(1L);
+                GameDto gameDto = gameService.getGame(1L);
 
                 // Then
-                assertEquals(1L, gameData.getGameId());
-                assertEquals("Test Game", gameData.getGameName());
+                assertEquals(1L, gameDto.getGameId());
+                assertEquals("Test Game", gameDto.getGameName());
         }
 
         @Test
@@ -175,11 +187,20 @@ class GameServiceImplTest {
                                 .email("user2@test.com")
                                 .build();
 
+                DeckEntity deck2 = DeckEntity.builder()
+                                .id(2L)
+                                .deckType(DeckType.CUSTOM_DECK)
+                                .displayName("Another Deck")
+                                .build();
+
                 GameEntity game2 = GameEntity.builder()
                                 .id(2L)
                                 .gameName("Game 2")
                                 .description("Another game")
                                 .creator(user2)
+                                .deck(deck2)
+                                .diceType(com.bgs.board_game_api.common.enums.DiceType.D6)
+                                .winConditionType(com.bgs.board_game_api.common.enums.WinConditionType.REACH_END)
                                 .createdAt(LocalDateTime.now())
                                 .tiles(new ArrayList<>())
                                 .build();
@@ -187,10 +208,8 @@ class GameServiceImplTest {
                 List<GameEntity> games = Arrays.asList(testGame, game2);
                 when(gameRepository.findAll()).thenReturn(games);
 
-                GetAllGamesRequest request = GetAllGamesRequest.builder().build();
-
                 // When
-                GetAllGamesResponse response = gameService.getGames(request);
+                GetAllGamesResponse response = gameService.getGames();
 
                 // Then
                 assertEquals(2, response.getGames().size());
@@ -203,7 +222,7 @@ class GameServiceImplTest {
         void updateGame_ShouldUpdateGame() {
                 // Given
                 long gameId = 1L;
-                GameRequest request = GameRequest.builder()
+                CreateGameRequest request = CreateGameRequest.builder()
                                 .gameName("Updated Game")
                                 .gameDescription("Updated description")
                                 .tiles(testTiles)
@@ -223,6 +242,7 @@ class GameServiceImplTest {
                 gameService.updateGame(gameId, request);
 
                 // Then
+                verify(gameCreationTileValidator).validateTiles(request.getTiles());
                 verify(gameRepository).findById(1L);
                 verify(gameRepository).save(any(GameEntity.class));
                 verify(gameTileRepository).deleteAll(any());
@@ -232,7 +252,7 @@ class GameServiceImplTest {
         void updateGame_WithNonExistentGame_ShouldThrowException() {
                 // Given
                 long gameId = 999L;
-                GameRequest request = GameRequest.builder()
+                CreateGameRequest request = CreateGameRequest.builder()
                                 .gameName("Updated Game")
                                 .gameDescription("Updated description")
                                 .tiles(testTiles)
@@ -254,7 +274,7 @@ class GameServiceImplTest {
         void updateGame_WithUnauthorizedUser_ShouldThrowForbiddenException() {
                 // Given
                 long gameId = 1L;
-                GameRequest request = GameRequest.builder()
+                CreateGameRequest request = CreateGameRequest.builder()
                                 .gameName("Updated Game")
                                 .gameDescription("Updated description")
                                 .tiles(testTiles)
@@ -327,7 +347,6 @@ class GameServiceImplTest {
                 // Given
                 long gameId = 1L;
 
-                // Create a mock active session
                 GameSessionEntity activeSession = GameSessionEntity.builder()
                                 .id(1L)
                                 .sessionName("Active Session")
@@ -355,13 +374,12 @@ class GameServiceImplTest {
         void updateGame_WithActiveSessions_ShouldThrowException() {
                 // Given
                 long gameId = 1L;
-                GameRequest request = GameRequest.builder()
+                CreateGameRequest request = CreateGameRequest.builder()
                                 .gameName("Updated Game")
                                 .gameDescription("Updated description")
                                 .tiles(testTiles)
                                 .build();
 
-                // Create a mock active session
                 GameSessionEntity activeSession = GameSessionEntity.builder()
                                 .id(1L)
                                 .sessionName("Active Session")
@@ -384,4 +402,5 @@ class GameServiceImplTest {
 
                 assertTrue(exception.getMessage().contains("Cannot update game while active game sessions exist"));
         }
+
 }

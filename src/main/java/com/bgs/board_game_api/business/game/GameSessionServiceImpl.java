@@ -1,13 +1,15 @@
 package com.bgs.board_game_api.business.game;
 
-import com.bgs.board_game_api.business.util.GetUserEmail;
+import com.bgs.board_game_api.business.user.GetUserEmail;
+import com.bgs.board_game_api.common.enums.GamePhase;
 import com.bgs.board_game_api.common.enums.GameStatus;
 import com.bgs.board_game_api.common.exception.ForbiddenException;
 import com.bgs.board_game_api.common.exception.GameNotFoundException;
 import com.bgs.board_game_api.dto.session.CreateSessionRequest;
 import com.bgs.board_game_api.dto.session.CreateSessionResponse;
 import com.bgs.board_game_api.dto.session.JoinSessionResponse;
-import com.bgs.board_game_api.dto.session.SessionData;
+import com.bgs.board_game_api.dto.session.SessionDto;
+import com.bgs.board_game_api.mapper.GameSessionMapper;
 import com.bgs.board_game_api.persistence.*;
 import com.bgs.board_game_api.persistence.entity.*;
 import lombok.AllArgsConstructor;
@@ -24,6 +26,7 @@ import java.util.stream.Collectors;
 @Service
 @AllArgsConstructor
 public class GameSessionServiceImpl implements GameSessionService {
+
     private final UserRepository userRepository;
     private final GameRepository gameRepository;
     private final GameSessionRepository sessionRepository;
@@ -34,7 +37,7 @@ public class GameSessionServiceImpl implements GameSessionService {
     private EntityManager entityManager;
 
     @Override
-    public List<SessionData> getAvailableSessions(Long gameId) {
+    public List<SessionDto> getAvailableSessions(Long gameId) {
         List<GameSessionEntity> sessions;
 
         if (gameId != null) {
@@ -45,20 +48,20 @@ public class GameSessionServiceImpl implements GameSessionService {
 
         return sessions.stream()
                 .filter(session -> playerRepository.countBySession_Id(session.getId()) < session.getMaxPlayers())
-                .map(GameSessionDataConverter::convert)
+                .map(GameSessionMapper::toDto)
                 .collect(Collectors.toList());
     }
 
     @Override
-    public SessionData getSession(long sessionId) {
+    public SessionDto getSession(long sessionId) {
         GameSessionEntity session = sessionRepository.findById(sessionId)
                 .orElseThrow(() -> new IllegalArgumentException("Session not found with id: " + sessionId));
 
-        return GameSessionDataConverter.convert(session);
+        return GameSessionMapper.toDto(session);
     }
 
     @Override
-    public List<SessionData> getUserSessions() {
+    public List<SessionDto> getUserSessions() {
         String currentUserEmail = GetUserEmail.getCurrentUserEmail();
         UserEntity currentUser = userRepository.findByEmail(currentUserEmail)
                 .orElseThrow(() -> new IllegalStateException("Authenticated user not found in database"));
@@ -67,7 +70,7 @@ public class GameSessionServiceImpl implements GameSessionService {
 
         return playerSessions.stream()
                 .map(GameSessionPlayerEntity::getSession)
-                .map(GameSessionDataConverter::convert)
+                .map(GameSessionMapper::toDto)
                 .collect(Collectors.toList());
     }
 
@@ -164,7 +167,7 @@ public class GameSessionServiceImpl implements GameSessionService {
 
         // Move this into another helper method?
         List<GameSessionPlayerEntity> players = playerRepository.findBySession_Id(sessionId);
-        //  Clear all existing player orders when someone joins/leaves
+        // Clear all existing player orders when someone joins/leaves
         clearAllTurnOrders(sessionId, players);
 
         return JoinSessionResponse.builder()
@@ -199,7 +202,7 @@ public class GameSessionServiceImpl implements GameSessionService {
 
         // Move this into another helper method?
         List<GameSessionPlayerEntity> players = playerRepository.findBySession_Id(sessionId);
-        //  Clear all existing player orders when someone joins/leaves
+        // Clear all existing player orders when someone joins/leaves
         clearAllTurnOrders(sessionId, players);
     }
 
@@ -288,6 +291,12 @@ public class GameSessionServiceImpl implements GameSessionService {
                 .findFirst()
                 .orElseThrow(() -> new IllegalStateException("No player assigned to order 1"));
 
+        // Initialize all players at position 0
+        for (GameSessionPlayerEntity player : players) {
+            player.setCurrentTilePosition(0);
+            playerRepository.save(player);
+        }
+
         // Start the game session
         session.setStatus(GameStatus.IN_PROGRESS);
         session.setStartedAt(LocalDateTime.now());
@@ -297,6 +306,7 @@ public class GameSessionServiceImpl implements GameSessionService {
                 .session(session)
                 .currentTurnPlayer(firstPlayer)
                 .currentTurnNumber(1)
+                .gamePhase(GamePhase.ROLLING)
                 .build();
 
         sessionRepository.save(session);
@@ -314,4 +324,5 @@ public class GameSessionServiceImpl implements GameSessionService {
         // Force Hibernate to execute all pending updates immediately
         entityManager.flush();
     }
+
 }

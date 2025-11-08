@@ -1,24 +1,17 @@
 package com.bgs.board_game_api.dto.game;
 
-import com.bgs.board_game_api.common.enums.DiceType;
-import lombok.AllArgsConstructor;
-import lombok.Builder;
-import lombok.Data;
-import lombok.NoArgsConstructor;
+import lombok.*;
+import lombok.experimental.SuperBuilder;
 
 import java.time.LocalDateTime;
 
 @Data
-@Builder
+@EqualsAndHashCode(callSuper = true)
+@SuperBuilder
 @NoArgsConstructor
 @AllArgsConstructor
-public class CreateGameResponse {
+public class CreateGameResponse extends GameDto {
 
-    private Long gameId;
-    private String gameName;
-    private String gameDescription;
-    private DiceType diceType;
-    private Long creatorId;
     private LocalDateTime createdAt;
     private String message;
 

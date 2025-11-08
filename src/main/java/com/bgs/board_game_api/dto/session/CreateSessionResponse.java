@@ -12,6 +12,7 @@ import java.time.LocalDateTime;
 @NoArgsConstructor
 @AllArgsConstructor
 public class CreateSessionResponse {
+
     private Long sessionId;
     private String sessionName;
     private Long gameId;
@@ -21,4 +22,5 @@ public class CreateSessionResponse {
     private Integer maxPlayers;
     private LocalDateTime createdAt;
     private String message;
+
 }

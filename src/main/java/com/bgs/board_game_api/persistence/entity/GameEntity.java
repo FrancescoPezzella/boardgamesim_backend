@@ -34,22 +34,26 @@ public class GameEntity {
     @JoinColumn(name = "creator_id", nullable = false)
     private UserEntity creator;
 
-    @Column(name = "created_at", updatable = false)
-    private LocalDateTime createdAt;
+    @Column(name = "dice_type", nullable = false)
+    @Enumerated(EnumType.STRING)
+    private DiceType diceType; // "D6", "D20"
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "deck_id") // Nullable, because not all games utilize card tiles
+    private DeckEntity deck;
 
     @Column(name = "win_condition_type", nullable = false)
     @Enumerated(EnumType.STRING)
     private WinConditionType winConditionType; // Reach the end of the board, gain the most amount of points etc
-
-    @Column(name = "dice_type", nullable = false)
-    @Enumerated(EnumType.STRING)
-    private DiceType diceType; // "D6", "D20"
 
     // This column does NOT exist in games, it is owned by game_tiles
     @OneToMany(mappedBy = "game", cascade = CascadeType.ALL, orphanRemoval = true)
     @OrderBy("position ASC")
     @Builder.Default
     private List<GameTileEntity> tiles = new ArrayList<>();
+
+    @Column(name = "created_at", updatable = false)
+    private LocalDateTime createdAt;
 
     @PrePersist
     protected void onCreate() {

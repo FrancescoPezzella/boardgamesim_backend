@@ -13,7 +13,8 @@ import java.util.List;
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-public class SessionData {
+public class SessionDto {
+
     private Long sessionId;
     private String sessionName;
     private Long gameId;
@@ -30,4 +31,5 @@ public class SessionData {
     private LocalDateTime startedAt;
     private LocalDateTime endedAt;
     private List<SessionPlayerData> players;
+
 }

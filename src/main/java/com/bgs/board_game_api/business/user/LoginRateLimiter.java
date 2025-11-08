@@ -1,4 +1,4 @@
-package com.bgs.board_game_api.business.util;
+package com.bgs.board_game_api.business.user;
 
 import com.bgs.board_game_api.common.exception.AuthenticationFailedException;
 import lombok.extern.slf4j.Slf4j;
@@ -54,4 +54,5 @@ public class LoginRateLimiter {
         lockedAccounts.remove(email);
         log.debug("Login attempts reset for email: {}", email);
     }
+
 }

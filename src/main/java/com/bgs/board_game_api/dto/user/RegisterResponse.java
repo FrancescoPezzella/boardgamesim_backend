@@ -7,6 +7,8 @@ import lombok.*;
 @NoArgsConstructor
 @AllArgsConstructor
 public class RegisterResponse {
+
     private String message;
-    private UserData user;
+    private UserDto user;
+
 }

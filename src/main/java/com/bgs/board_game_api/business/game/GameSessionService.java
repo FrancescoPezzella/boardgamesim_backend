@@ -8,13 +8,13 @@ import java.util.List;
 public interface GameSessionService {
 
     // Browse available sessions (lobby view) - optionally filter by gameId
-    List<SessionData> getAvailableSessions(Long gameId);
+    List<SessionDto> getAvailableSessions(Long gameId);
 
     // Get session details
-    SessionData getSession(long sessionId);
+    SessionDto getSession(long sessionId);
 
     // Get all sessions current user is participating in
-    List<SessionData> getUserSessions();
+    List<SessionDto> getUserSessions();
 
     // Create session - current user becomes host and first player
     CreateSessionResponse createSession(CreateSessionRequest request);
@@ -34,4 +34,5 @@ public interface GameSessionService {
     // Helper method(s)
     // Clear all turn orders (when someone joins, leaves or when randomizing)
     void clearAllTurnOrders(long sessionId, List<GameSessionPlayerEntity> players);
+
 }

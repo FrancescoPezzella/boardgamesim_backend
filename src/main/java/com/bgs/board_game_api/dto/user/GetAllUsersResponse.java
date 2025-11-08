@@ -12,6 +12,8 @@ import java.util.List;
 @NoArgsConstructor
 @AllArgsConstructor
 public class GetAllUsersResponse {
-    private List<UserData> users;
+
+    private List<UserDto> users;
     private long totalCount;
+
 }

@@ -1,4 +1,4 @@
-package com.bgs.board_game_api.business.util;
+package com.bgs.board_game_api.business.user;
 
 import com.bgs.board_game_api.common.exception.AuthenticationFailedException;
 import org.springframework.security.core.Authentication;
@@ -21,4 +21,5 @@ public class GetUserEmail {
             return principal.toString();
         }
     }
+
 }

@@ -21,6 +21,7 @@ public class MetadataServiceImpl implements MetadataService {
         // Game board enums
         metadataList.add(createMetadataListDto("TILE_ACTION_TYPE", TileActionType.values()));
         metadataList.add(createMetadataListDto("DICE_TYPE", DiceType.values()));
+        metadataList.add(createMetadataListDto("DECK_TYPE", DeckType.values()));
         metadataList.add(createMetadataListDto("WIN_CONDITION_TYPE", WinConditionType.values()));
         // Game session/state enums
         metadataList.add(createMetadataListDto("GAME_PHASE", GamePhase.values()));
@@ -59,13 +60,13 @@ public class MetadataServiceImpl implements MetadataService {
         return switch (type) {
             case "TILE_ACTION_TYPE" -> getTileActionDescription((TileActionType) value);
             case "DICE_TYPE" -> getDiceDescription((DiceType) value);
+            case "DECK_TYPE" -> getDeckDescription((DeckType) value);
             case "WIN_CONDITION_TYPE" -> getWinConditionDescription((WinConditionType) value);
             case "GAME_PHASE" -> getGamePhaseDescription((GamePhase) value);
             case "GAME_STATUS" -> getGameStatusDescription((GameStatus) value);
             default -> "No description added...";
         };
     }
-
 
     private String getTileActionDescription(TileActionType tileActionType) {
         return switch (tileActionType) {
@@ -74,7 +75,6 @@ public class MetadataServiceImpl implements MetadataService {
             case MOVE_BACK -> "Move backward specified number of spaces";
             case DRAW_CARD -> "Draw a card from the deck";
             case ROLL_AGAIN -> "Get an extra dice roll";
-            case SKIP_TURN -> "Skip specified number of turns";
             case TELEPORT -> "Teleport to another tile position";
             default -> "No description added...";
         };
@@ -84,6 +84,15 @@ public class MetadataServiceImpl implements MetadataService {
         return switch (diceType) {
             case D6 -> "Standard 6-sided dice";
             case D20 -> "D&D 20-sided dice";
+            default -> "No description added...";
+        };
+    }
+
+    private String getDeckDescription(DeckType deckType) {
+        return switch (deckType) {
+            case CUSTOM_DECK -> "Custom deck with special cards";
+            case MONOPOLY_DECK -> "Monopoly deck with monopoly cards";
+            case GAME_OF_LIFE_DECK -> "A deck based on cards from the Game of Life";
             default -> "No description added...";
         };
     }
@@ -119,6 +128,7 @@ public class MetadataServiceImpl implements MetadataService {
         return switch (type) {
             case "TILE_ACTION_TYPE" -> getTileActionColor((TileActionType) value);
             case "DICE_TYPE" -> getDiceColor((DiceType) value);
+            case "DECK_TYPE" -> getDeckColor((DeckType) value);
             case "WIN_CONDITION_TYPE" -> getWinConditionColor((WinConditionType) value);
             case "GAME_PHASE" -> getGamePhaseColor((GamePhase) value);
             case "GAME_STATUS" -> getGameStatusColor((GameStatus) value);
@@ -133,7 +143,6 @@ public class MetadataServiceImpl implements MetadataService {
             case MOVE_BACK -> "bg-red-400";
             case DRAW_CARD -> "bg-sky-400";
             case ROLL_AGAIN -> "bg-violet-400";
-            case SKIP_TURN -> "bg-amber-400";
             case TELEPORT -> "bg-indigo-400";
             default -> "bg-stone-500";
         };
@@ -143,6 +152,15 @@ public class MetadataServiceImpl implements MetadataService {
         return switch (diceType) {
             case D6 -> "bg-sky-400";
             case D20 -> "bg-fuchsia-400";
+            default -> "bg-stone-500";
+        };
+    }
+
+    private String getDeckColor(DeckType deckType) {
+        return switch (deckType) {
+            case CUSTOM_DECK -> "bg-violet-400";
+            case MONOPOLY_DECK -> "bg-amber-400";
+            case GAME_OF_LIFE_DECK ->  "bg-indigo-400";
             default -> "bg-stone-500";
         };
     }
@@ -177,6 +195,7 @@ public class MetadataServiceImpl implements MetadataService {
         return switch (type) {
             case "TILE_ACTION_TYPE" -> getTileActionIcon((TileActionType) value);
             case "DICE_TYPE" -> getDiceIcon((DiceType) value);
+            case "DECK_TYPE" -> getDeckIcon((DeckType) value);
             case "WIN_CONDITION_TYPE" -> getWinConditionIcon((WinConditionType) value);
             default -> "Egg";
         };
@@ -188,7 +207,6 @@ public class MetadataServiceImpl implements MetadataService {
             case MOVE_FORWARD -> "ArrowRight";
             case MOVE_BACK -> "ArrowLeft";
             case DRAW_CARD -> "Shuffle";
-            case SKIP_TURN -> "SkipForward";
             case ROLL_AGAIN -> "Shell";
             case TELEPORT -> "Scan";
             default -> "Egg";
@@ -199,6 +217,16 @@ public class MetadataServiceImpl implements MetadataService {
         return switch (diceType) {
             case D6 -> "Dice6";
             case D20 -> "Dices";
+            default -> "Egg";
+        };
+    }
+
+    private String getDeckIcon(DeckType deckType) {
+        // Change icons later
+        return switch (deckType) {
+            case CUSTOM_DECK -> "Egg";
+            case MONOPOLY_DECK -> "Egg";
+            case GAME_OF_LIFE_DECK -> "Egg";
             default -> "Egg";
         };
     }
@@ -220,7 +248,7 @@ public class MetadataServiceImpl implements MetadataService {
 
     private Boolean getTileActionNeedsValue(TileActionType tileActionType) {
         return switch (tileActionType) {
-            case MOVE_FORWARD, MOVE_BACK, SKIP_TURN, TELEPORT -> true;
+            case MOVE_FORWARD, MOVE_BACK, TELEPORT -> true;
             default -> false;
         };
     }

@@ -1,10 +1,10 @@
 package com.bgs.board_game_api.business.user;
 
-import com.bgs.board_game_api.business.util.LoginRateLimiter;
 import com.bgs.board_game_api.common.exception.AuthenticationFailedException;
 import com.bgs.board_game_api.common.exception.UserAlreadyExistsException;
 import com.bgs.board_game_api.common.exception.UserNotFoundException;
 import com.bgs.board_game_api.dto.user.*;
+import com.bgs.board_game_api.mapper.UserMapper;
 import com.bgs.board_game_api.persistence.UserRepository;
 import com.bgs.board_game_api.persistence.entity.UserEntity;
 import com.bgs.board_game_api.common.security.JwtTokenProvider;
@@ -36,17 +36,17 @@ public class UserServiceImpl implements UserService, UserDetailsService {
 
     // Get user implementations
     @Override
-    public UserData getUser(long userId) {
+    public UserDto getUser(long userId) {
         return userRepository.findById(userId)
-                .map(UserDataConverter::convert)
+                .map(UserMapper::toDto)
                 .orElseThrow(() -> new UserNotFoundException(userId));
     }
 
     @Override
     public GetAllUsersResponse getUsers(BaseUserRequest request) {
-        List<UserData> users = userRepository.findAll()
+        List<UserDto> users = userRepository.findAll()
                 .stream()
-                .map(UserDataConverter::convert)
+                .map(UserMapper::toDto)
                 .collect(Collectors.toList());
 
         return GetAllUsersResponse.builder()
@@ -83,7 +83,7 @@ public class UserServiceImpl implements UserService, UserDetailsService {
 
         log.info("User registered successfully: {}", savedUser.getUsername());
 
-        UserData userData = UserData.builder()
+        UserDto userDto = UserDto.builder()
                 .id(savedUser.getId())
                 .username(savedUser.getUsername())
                 .email(savedUser.getEmail())
@@ -92,7 +92,7 @@ public class UserServiceImpl implements UserService, UserDetailsService {
 
         return RegisterResponse.builder()
                 .message("User successfully registered")
-                .user(userData)
+                .user(userDto)
                 .build();
     }
 
@@ -133,7 +133,7 @@ public class UserServiceImpl implements UserService, UserDetailsService {
                     .accessToken(accessToken)
                     .tokenType("Bearer")
                     .expiresIn(jwtTokenProvider.getTokenExpirationTime())
-                    .user(UserData.builder()
+                    .user(UserDto.builder()
                             .id(user.getId())
                             .email(user.getEmail())
                             .username(user.getUsername())

@@ -1,18 +1,21 @@
-package com.bgs.board_game_api.business.user;
+package com.bgs.board_game_api.mapper;
 
-import com.bgs.board_game_api.dto.user.UserData;
+import com.bgs.board_game_api.dto.user.UserDto;
 import com.bgs.board_game_api.persistence.entity.UserEntity;
 
-final class UserDataConverter {
-    private UserDataConverter() {
+public final class UserMapper {
+
+    private UserMapper() {
     }
 
-    public static UserData convert(UserEntity entity) {
-        return UserData.builder()
+    public static UserDto toDto(UserEntity entity) {
+        return UserDto.builder()
                 .id(entity.getId())
                 .username(entity.getUsername())
                 .email(entity.getEmail())
                 .lastLogin(entity.getLastLogin())
                 .build();
     }
+
 }
+

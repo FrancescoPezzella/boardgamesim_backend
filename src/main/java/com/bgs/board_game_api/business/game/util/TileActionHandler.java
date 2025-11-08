@@ -22,7 +22,6 @@ public class TileActionHandler {
     public void checkAndHandleTileAction(GameSessionEntity session, GameStateEntity gameState, int position) {
         // Check if game is finished
         if (session.getStatus() == GameStatus.FINISHED) {
-            gameState.setGamePhase(GamePhase.ROLLING); // Won't matter, but set it
             return;
         }
 

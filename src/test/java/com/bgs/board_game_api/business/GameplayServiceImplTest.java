@@ -14,6 +14,7 @@ import com.bgs.board_game_api.business.game.GameplayServiceImpl;
 import com.bgs.board_game_api.business.game.util.DiceRoller;
 import com.bgs.board_game_api.business.game.util.GameBoardHelper;
 import com.bgs.board_game_api.business.game.util.GameContext;
+import com.bgs.board_game_api.business.game.util.GameplayMessageBuilder;
 import com.bgs.board_game_api.business.game.util.GameStateValidator;
 import com.bgs.board_game_api.business.game.util.TileActionResolver;
 import com.bgs.board_game_api.business.game.util.TurnAdvancer;
@@ -55,6 +56,8 @@ class GameplayServiceImplTest {
         private TurnAdvancer turnAdvancer;
         @Mock
         private TileActionResolver tileActionResolver;
+        @Mock
+        private GameplayMessageBuilder gameplayMessageBuilder;
         @Mock
         private GameStateRepository gameStateRepository;
         @Mock
@@ -152,6 +155,8 @@ class GameplayServiceImplTest {
                 when(tileActionResolver.resolveAllActionsRecursively(eq(testSession), eq(testGameState), eq(3),
                                 anyList()))
                                 .thenReturn(new TileActionResolver.ActionResolutionResult(TileActionType.DEFAULT));
+                when(gameplayMessageBuilder.buildPositionProgressionMessage(anyList(), isNull()))
+                                .thenReturn("Moved to Tile 0 > Moved to Tile 3");
 
                 // When
                 MovePlayerResponse response = gameplayService.movePlayer(1L);
@@ -232,6 +237,8 @@ class GameplayServiceImplTest {
                         return new TileActionResolver.ActionResolutionResult(TileActionType.TELEPORT);
                 }).when(tileActionResolver).resolveAllActionsRecursively(eq(testSession), eq(testGameState), eq(3),
                                 anyList());
+                when(gameplayMessageBuilder.buildPositionProgressionMessage(anyList(), isNull()))
+                                .thenReturn("Moved to Tile 0 > Moved to Tile 3 > Moved to Tile 7");
 
                 // When
                 MovePlayerResponse response = gameplayService.movePlayer(1L);
@@ -263,6 +270,8 @@ class GameplayServiceImplTest {
                                 anyList()))
                                 .thenReturn(new TileActionResolver.ActionResolutionResult(TileActionType.DRAW_CARD,
                                                 "drink water"));
+                when(gameplayMessageBuilder.buildPositionProgressionMessage(anyList(), eq("drink water")))
+                                .thenReturn("Moved to Tile 0 > Moved to Tile 5 - Card: drink water");
 
                 // When
                 MovePlayerResponse response = gameplayService.movePlayer(1L);
@@ -272,7 +281,8 @@ class GameplayServiceImplTest {
                 assertEquals(5, response.getNewPosition());
                 assertEquals(TileActionType.DRAW_CARD, response.getTileActionType());
                 assertEquals("Moved to Tile 0 > Moved to Tile 5 - Card: drink water", response.getMessage());
-                verify(turnAdvancer).advanceTurn(testSession, testGameState);
+                // DRAW_CARD already advances turn in TileActionResolver, so GameplayServiceImpl should not call it again
+                verify(turnAdvancer, never()).advanceTurn(testSession, testGameState);
         }
 
         @Test
@@ -293,9 +303,17 @@ class GameplayServiceImplTest {
                 when(gameBoardHelper.getLastTilePosition(1L)).thenReturn(9);
                 when(winConditionHandler.checkAndHandleWinCondition(eq(testSession), eq(currentPlayer), eq(4), eq(9)))
                                 .thenReturn(false);
-                when(tileRepository.findByGame_IdAndPosition(1L, 4)).thenReturn(Optional.of(rollAgainTile));
                 when(playerRepository.save(any(GameSessionPlayerEntity.class))).thenReturn(currentPlayer);
                 when(gameStateRepository.save(any(GameStateEntity.class))).thenReturn(testGameState);
+                doAnswer(invocation -> {
+                        GameStateEntity gameState = invocation.getArgument(1);
+                        gameState.setGamePhase(GamePhase.ROLLING);
+                        gameState.setCurrentDiceRoll(null);
+                        return new TileActionResolver.ActionResolutionResult(TileActionType.ROLL_AGAIN);
+                }).when(tileActionResolver).resolveAllActionsRecursively(eq(testSession), eq(testGameState), eq(4),
+                                anyList());
+                when(gameplayMessageBuilder.buildPositionProgressionMessage(anyList(), isNull()))
+                                .thenReturn("Moved to Tile 0 > Moved to Tile 4");
 
                 // When
                 MovePlayerResponse response = gameplayService.movePlayer(1L);
@@ -335,12 +353,17 @@ class GameplayServiceImplTest {
                 when(gameBoardHelper.getLastTilePosition(1L)).thenReturn(9);
                 when(winConditionHandler.checkAndHandleWinCondition(eq(testSession), eq(currentPlayer), eq(2), eq(9)))
                                 .thenReturn(false);
-                when(winConditionHandler.checkAndHandleWinCondition(eq(testSession), eq(currentPlayer), eq(5), eq(9)))
-                                .thenReturn(false);
-                when(tileRepository.findByGame_IdAndPosition(1L, 2)).thenReturn(Optional.of(moveForwardTile));
-                when(tileRepository.findByGame_IdAndPosition(1L, 5)).thenReturn(Optional.of(targetTile));
                 when(playerRepository.save(any(GameSessionPlayerEntity.class))).thenReturn(currentPlayer);
                 when(gameStateRepository.save(any(GameStateEntity.class))).thenReturn(testGameState);
+                doAnswer(invocation -> {
+                        List<Integer> progression = invocation.getArgument(3);
+                        progression.add(5); // Add move forward target
+                        currentPlayer.setCurrentTilePosition(5);
+                        return new TileActionResolver.ActionResolutionResult(TileActionType.MOVE_FORWARD);
+                }).when(tileActionResolver).resolveAllActionsRecursively(eq(testSession), eq(testGameState), eq(2),
+                                anyList());
+                when(gameplayMessageBuilder.buildPositionProgressionMessage(anyList(), isNull()))
+                                .thenReturn("Moved to Tile 0 > Moved to Tile 2 > Moved to Tile 5");
 
                 // When
                 MovePlayerResponse response = gameplayService.movePlayer(1L);
@@ -379,10 +402,17 @@ class GameplayServiceImplTest {
                 when(gameBoardHelper.getLastTilePosition(1L)).thenReturn(9);
                 when(winConditionHandler.checkAndHandleWinCondition(eq(testSession), eq(currentPlayer), eq(5), eq(9)))
                                 .thenReturn(false);
-                when(tileRepository.findByGame_IdAndPosition(1L, 5)).thenReturn(Optional.of(moveBackTile));
-                when(tileRepository.findByGame_IdAndPosition(1L, 3)).thenReturn(Optional.of(targetTile));
                 when(playerRepository.save(any(GameSessionPlayerEntity.class))).thenReturn(currentPlayer);
                 when(gameStateRepository.save(any(GameStateEntity.class))).thenReturn(testGameState);
+                doAnswer(invocation -> {
+                        List<Integer> progression = invocation.getArgument(3);
+                        progression.add(3); // Add move back target
+                currentPlayer.setCurrentTilePosition(3);
+                        return new TileActionResolver.ActionResolutionResult(TileActionType.MOVE_BACK);
+                }).when(tileActionResolver).resolveAllActionsRecursively(eq(testSession), eq(testGameState), eq(5),
+                                anyList());
+                when(gameplayMessageBuilder.buildPositionProgressionMessage(anyList(), isNull()))
+                                .thenReturn("Moved to Tile 0 > Moved to Tile 5 > Moved to Tile 3");
 
                 // When
                 MovePlayerResponse response = gameplayService.movePlayer(1L);
@@ -421,12 +451,17 @@ class GameplayServiceImplTest {
                 when(gameBoardHelper.getLastTilePosition(1L)).thenReturn(9);
                 when(winConditionHandler.checkAndHandleWinCondition(eq(testSession), eq(currentPlayer), eq(2), eq(9)))
                                 .thenReturn(false);
-                when(winConditionHandler.checkAndHandleWinCondition(eq(testSession), eq(currentPlayer), eq(3), eq(9)))
-                                .thenReturn(false);
-                when(tileRepository.findByGame_IdAndPosition(1L, 2)).thenReturn(Optional.of(moveForwardTile));
-                when(tileRepository.findByGame_IdAndPosition(1L, 3)).thenReturn(Optional.of(targetTile));
                 when(playerRepository.save(any(GameSessionPlayerEntity.class))).thenReturn(currentPlayer);
                 when(gameStateRepository.save(any(GameStateEntity.class))).thenReturn(testGameState);
+                doAnswer(invocation -> {
+                        List<Integer> progression = invocation.getArgument(3);
+                        progression.add(3); // Add move forward target (2 + 1 default)
+                        currentPlayer.setCurrentTilePosition(3);
+                        return new TileActionResolver.ActionResolutionResult(TileActionType.MOVE_FORWARD);
+                }).when(tileActionResolver).resolveAllActionsRecursively(eq(testSession), eq(testGameState), eq(2),
+                                anyList());
+                when(gameplayMessageBuilder.buildPositionProgressionMessage(anyList(), isNull()))
+                                .thenReturn("Moved to Tile 0 > Moved to Tile 2 > Moved to Tile 3");
 
                 // When
                 MovePlayerResponse response = gameplayService.movePlayer(1L);
@@ -465,10 +500,17 @@ class GameplayServiceImplTest {
                 when(gameBoardHelper.getLastTilePosition(1L)).thenReturn(9);
                 when(winConditionHandler.checkAndHandleWinCondition(eq(testSession), eq(currentPlayer), eq(5), eq(9)))
                                 .thenReturn(false);
-                when(tileRepository.findByGame_IdAndPosition(1L, 5)).thenReturn(Optional.of(moveBackTile));
-                when(tileRepository.findByGame_IdAndPosition(1L, 4)).thenReturn(Optional.of(targetTile));
                 when(playerRepository.save(any(GameSessionPlayerEntity.class))).thenReturn(currentPlayer);
                 when(gameStateRepository.save(any(GameStateEntity.class))).thenReturn(testGameState);
+                doAnswer(invocation -> {
+                        List<Integer> progression = invocation.getArgument(3);
+                        progression.add(4); // Add move back target (5 - 1 default)
+                        currentPlayer.setCurrentTilePosition(4);
+                        return new TileActionResolver.ActionResolutionResult(TileActionType.MOVE_BACK);
+                }).when(tileActionResolver).resolveAllActionsRecursively(eq(testSession), eq(testGameState), eq(5),
+                                anyList());
+                when(gameplayMessageBuilder.buildPositionProgressionMessage(anyList(), isNull()))
+                                .thenReturn("Moved to Tile 0 > Moved to Tile 5 > Moved to Tile 4");
 
                 // When
                 MovePlayerResponse response = gameplayService.movePlayer(1L);
@@ -507,10 +549,17 @@ class GameplayServiceImplTest {
                 when(gameBoardHelper.getLastTilePosition(1L)).thenReturn(9);
                 when(winConditionHandler.checkAndHandleWinCondition(eq(testSession), eq(currentPlayer), eq(3), eq(9)))
                                 .thenReturn(false);
-                when(tileRepository.findByGame_IdAndPosition(1L, 3)).thenReturn(Optional.of(teleportTile));
-                when(tileRepository.findByGame_IdAndPosition(1L, 1)).thenReturn(Optional.of(targetTile));
                 when(playerRepository.save(any(GameSessionPlayerEntity.class))).thenReturn(currentPlayer);
                 when(gameStateRepository.save(any(GameStateEntity.class))).thenReturn(testGameState);
+                doAnswer(invocation -> {
+                        List<Integer> progression = invocation.getArgument(3);
+                        progression.add(1); // Add teleport target (default to 1)
+                        currentPlayer.setCurrentTilePosition(1);
+                        return new TileActionResolver.ActionResolutionResult(TileActionType.TELEPORT);
+                }).when(tileActionResolver).resolveAllActionsRecursively(eq(testSession), eq(testGameState), eq(3),
+                                anyList());
+                when(gameplayMessageBuilder.buildPositionProgressionMessage(anyList(), isNull()))
+                                .thenReturn("Moved to Tile 0 > Moved to Tile 3 > Moved to Tile 1");
 
                 // When
                 MovePlayerResponse response = gameplayService.movePlayer(1L);
@@ -521,8 +570,6 @@ class GameplayServiceImplTest {
                 assertEquals(1, response.getNewPosition());
                 assertEquals(TileActionType.TELEPORT, response.getTileActionType());
                 assertEquals("Moved to Tile 0 > Moved to Tile 3 > Moved to Tile 1", response.getMessage());
-                verify(tileRepository).findByGame_IdAndPosition(1L, 3);
-                verify(tileRepository).findByGame_IdAndPosition(1L, 1);
                 verify(turnAdvancer).advanceTurn(testSession, testGameState);
         }
 
@@ -550,5 +597,4 @@ class GameplayServiceImplTest {
                                 () -> gameplayService.getGameState(1L));
                 assertTrue(exception.getMessage().contains("Game state not found"));
         }
-
 }

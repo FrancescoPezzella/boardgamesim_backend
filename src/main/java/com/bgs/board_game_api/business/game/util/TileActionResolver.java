@@ -60,7 +60,7 @@ public class TileActionResolver {
 
         // Handle different action types
         return switch (actionType) {
-            case TELEPORT -> handleTeleport(session, gameState, position, positionProgression, actionValue,
+            case TELEPORT -> handleTeleport(session, gameState, positionProgression, actionValue,
                     currentPlayer);
             case MOVE_FORWARD -> handleMoveForward(session, gameState, position, positionProgression, actionValue,
                     currentPlayer);
@@ -72,7 +72,7 @@ public class TileActionResolver {
         };
     }
 
-    private ActionResolutionResult handleTeleport(GameSessionEntity session, GameStateEntity gameState, int position,
+    private ActionResolutionResult handleTeleport(GameSessionEntity session, GameStateEntity gameState,
             List<Integer> positionProgression, Integer actionValue, GameSessionPlayerEntity currentPlayer) {
         // Move to teleport target (default to 1 if null)
         int teleportTarget = actionValue != null ? actionValue : 1;

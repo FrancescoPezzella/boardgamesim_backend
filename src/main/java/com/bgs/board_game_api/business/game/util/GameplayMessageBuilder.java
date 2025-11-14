@@ -1,6 +1,5 @@
 package com.bgs.board_game_api.business.game.util;
 
-import com.bgs.board_game_api.common.enums.TileActionType;
 import org.springframework.stereotype.Component;
 
 import java.util.List;

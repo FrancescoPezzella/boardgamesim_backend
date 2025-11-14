@@ -3,7 +3,11 @@ package com.bgs.board_game_api.business.game;
 import com.bgs.board_game_api.business.game.util.GameContext;
 import com.bgs.board_game_api.business.game.util.*;
 import com.bgs.board_game_api.common.enums.GamePhase;
+import com.bgs.board_game_api.common.enums.GameStatus;
 import com.bgs.board_game_api.common.enums.TileActionType;
+
+import java.util.ArrayList;
+import java.util.List;
 import com.bgs.board_game_api.dto.gameplay.*;
 import com.bgs.board_game_api.mapper.GameSessionMapper;
 import com.bgs.board_game_api.mapper.GameStateMapper;
@@ -22,12 +26,11 @@ public class GameplayServiceImpl implements GameplayService {
     private final GameBoardHelper gameBoardHelper;
     private final WinConditionHandler winConditionHandler;
     private final TurnAdvancer turnAdvancer;
-    private final TileActionHandler tileActionHandler;
+    private final TileActionResolver tileActionResolver;
+    private final GameplayMessageBuilder gameplayMessageBuilder;
 
     private final GameStateRepository gameStateRepository;
     private final GameSessionPlayerRepository playerRepository;
-    private final GameTileRepository tileRepository;
-    private final CardDrawer cardDrawer;
 
     @Override
     @Transactional
@@ -86,149 +89,59 @@ public class GameplayServiceImpl implements GameplayService {
         boolean gameFinished = winConditionHandler.checkAndHandleWinCondition(session, currentPlayer, newPosition,
                 lastTilePosition);
 
-        // Get tile at new position to check for actions
-        var tileOpt = tileRepository.findByGame_IdAndPosition(session.getGame().getId(), newPosition);
-        TileActionType tileActionType = null;
-        Integer tileActionValue = null;
+        // Track actions that occurred for response
+        TileActionType lastActionType = null;
+        String cardMessage = null;
+        List<Integer> positionProgression = new ArrayList<>();
+        positionProgression.add(currentPosition); // Start position
+        positionProgression.add(newPosition); // Initial dice roll position
 
-        if (tileOpt.isPresent()) {
-            GameTileEntity tile = tileOpt.get();
-            tileActionType = tile.getActionType();
-            tileActionValue = tile.getActionValue();
+        // If game not finished, resolve all actions recursively
+        if (!gameFinished) {
+            TileActionResolver.ActionResolutionResult resolutionResult = tileActionResolver
+                    .resolveAllActionsRecursively(
+                            session, gameState, newPosition, positionProgression);
+            lastActionType = resolutionResult.actionType();
+            cardMessage = resolutionResult.cardMessage();
 
-            // If tile has action and game not finished, set phase to ACTION_RESOLVING
-            if (tileActionType != TileActionType.DEFAULT && !gameFinished) {
-                gameState.setGamePhase(GamePhase.ACTION_RESOLVING);
-                gameState.setPendingActionValue(tileActionValue);
-            } else {
-                // No action or game finished, advance turn
+            // Check if turn needs to be advanced
+            // ROLL_AGAIN: already set phase to ROLLING, same player, don't advance
+            // DRAW_CARD: already advanced turn in resolveAllActionsRecursively
+            // DEFAULT or no action: advance turn
+            // Other actions (TELEPORT, MOVE_FORWARD, MOVE_BACK): advance turn if no chained
+            // actions remain
+            // If game finished during action resolution, don't advance turn
+            if (session.getStatus() != GameStatus.FINISHED
+                    && lastActionType != TileActionType.ROLL_AGAIN
+                    && lastActionType != TileActionType.DRAW_CARD
+                    && gameState.getGamePhase() != GamePhase.ROLLING) {
                 turnAdvancer.advanceTurn(session, gameState);
             }
         } else {
-            // Shouldn't happen, but if tile doesn't exist, advance turn
+            // Game finished, advance turn to reset state
             turnAdvancer.advanceTurn(session, gameState);
         }
 
         gameStateRepository.save(gameState);
 
-        // Build response
-        String message = gameFinished
-                ? "Game finished! Winner: " + currentPlayer.getUser().getUsername()
-                : "Moved to position " + newPosition;
+        // Build response message with tile progression
+        String message;
+        if (gameFinished) {
+            message = "Game finished! Winner: " + currentPlayer.getUser().getUsername();
+        } else {
+            // Build progression message: "Moved to Tile 1 > Moved to Tile 4"
+            message = gameplayMessageBuilder.buildPositionProgressionMessage(positionProgression, cardMessage);
+        }
+
+        // Get final position (last in progression)
+        int finalPosition = positionProgression.isEmpty()
+                ? newPosition
+                : positionProgression.getLast();
 
         return MovePlayerResponse.builder()
-                .newPosition(newPosition)
-                .tileActionType(tileActionType)
-                .tileActionValue(tileActionValue)
-                .gameState(GameStateMapper.toDto(gameState))
-                .gameFinishedDto(GameSessionMapper.toFinishedDto(session))
-                .message(message)
-                .build();
-    }
-
-    @Override
-    @Transactional
-    public ResolveActionResponse resolveAction(long sessionId) {
-        GameContext context = gameStateValidator.validateAndLoadGameContext(sessionId, GamePhase.ACTION_RESOLVING);
-
-        GameSessionEntity session = context.session();
-        GameStateEntity gameState = context.gameState();
-
-        GameSessionPlayerEntity currentPlayer = gameState.getCurrentTurnPlayer();
-        int currentPosition = currentPlayer.getCurrentTilePosition();
-
-        // Get tile at current position
-        var tileOpt = tileRepository.findByGame_IdAndPosition(session.getGame().getId(), currentPosition);
-
-        if (tileOpt.isEmpty()) {
-            throw new IllegalStateException("Tile not found at position: " + currentPosition);
-        }
-
-        GameTileEntity tile = tileOpt.get();
-        TileActionType actionType = tile.getActionType();
-        Integer actionValue = tile.getActionValue();
-        String actionResult = null;
-
-        // Handle different action types
-        switch (actionType) {
-            case DEFAULT:
-                // Shouldn't happen in ACTION_RESOLVING phase, but handle gracefully
-                turnAdvancer.advanceTurn(session, gameState);
-                break;
-
-            case TELEPORT:
-                // Move to teleport target
-                int teleportTarget = actionValue;
-                currentPlayer.setCurrentTilePosition(teleportTarget);
-                playerRepository.save(currentPlayer);
-
-                // Check if new tile has action (recursive check)
-                tileActionHandler.checkAndHandleTileAction(session, gameState, teleportTarget);
-                break;
-
-            case MOVE_FORWARD:
-                // Move forward by actionValue
-                int forwardAmount = actionValue;
-                int newForwardPosition = currentPosition + forwardAmount;
-
-                int lastTilePosition = gameBoardHelper.getLastTilePosition(session.getGame().getId());
-
-                // Cap at last tile
-                if (newForwardPosition > lastTilePosition) {
-                    newForwardPosition = lastTilePosition;
-                }
-
-                currentPlayer.setCurrentTilePosition(newForwardPosition);
-                playerRepository.save(currentPlayer);
-
-                // Check win condition
-                boolean forwardGameFinished = winConditionHandler.checkAndHandleWinCondition(session, currentPlayer,
-                        newForwardPosition, lastTilePosition);
-
-                if (!forwardGameFinished) {
-                    // Check if new tile has action (recursive check)
-                    tileActionHandler.checkAndHandleTileAction(session, gameState, newForwardPosition);
-                }
-                break;
-
-            case MOVE_BACK:
-                // Move back by actionValue
-                int backAmount = actionValue;
-                // Cap at first tile
-                int newBackPosition = Math.max(0, currentPosition - backAmount);
-
-                currentPlayer.setCurrentTilePosition(newBackPosition);
-                playerRepository.save(currentPlayer);
-
-                // Check if new tile has action (recursive check)
-                tileActionHandler.checkAndHandleTileAction(session, gameState, newBackPosition);
-                break;
-
-            case ROLL_AGAIN:
-                // Set phase back to ROLLING (same player)
-                gameState.setGamePhase(GamePhase.ROLLING);
-                gameState.setCurrentDiceRoll(null);
-                break;
-
-            case DRAW_CARD:
-                // Draw a random card from the game's deck
-                actionResult = cardDrawer.drawRandomCard(session, session.getGame().getDeck());
-                // Advance turn after drawing card
-                turnAdvancer.advanceTurn(session, gameState);
-                break;
-
-            default:
-                // Unknown action type, just advance turn
-                turnAdvancer.advanceTurn(session, gameState);
-                break;
-        }
-
-        gameStateRepository.save(gameState);
-
-        String message = actionResult != null ? "Drew card: " + actionResult : "Action resolved";
-
-        return ResolveActionResponse.builder()
-                .actionResult(actionResult)
+                .newPosition(finalPosition)
+                .tileActionType(lastActionType)
+                .tileActionValue(null)
                 .gameState(GameStateMapper.toDto(gameState))
                 .gameFinishedDto(GameSessionMapper.toFinishedDto(session))
                 .message(message)

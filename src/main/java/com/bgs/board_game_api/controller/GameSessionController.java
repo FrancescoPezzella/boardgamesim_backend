@@ -44,25 +44,25 @@ public class GameSessionController {
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
-    @PostMapping("/{id}/join")
+    @PostMapping("/join/{id}")
     public ResponseEntity<JoinSessionResponse> joinSession(@PathVariable long id) {
         JoinSessionResponse response = sessionService.joinSession(id);
         return ResponseEntity.ok(response);
     }
 
-    @DeleteMapping("/{id}/leave")
+    @DeleteMapping("/leave/{id}")
     public ResponseEntity<Void> leaveSession(@PathVariable long id) {
         sessionService.leaveSession(id);
         return ResponseEntity.noContent().build();
     }
 
-    @PutMapping("/{id}/randomize-turn-order")
+    @PutMapping("/randomize-turn-order/{id}")
     public ResponseEntity<Void> randomizeTurnOrder(@PathVariable long id) {
         sessionService.randomizeTurnOrder(id);
         return ResponseEntity.noContent().build();
     }
 
-    @PostMapping("/{id}/start")
+    @PostMapping("/start/{id}")
     public ResponseEntity<Void> startSession(@PathVariable long id) {
         sessionService.startSession(id);
         return ResponseEntity.noContent().build();

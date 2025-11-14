@@ -2,8 +2,7 @@ package com.bgs.board_game_api.common.enums;
 
 public enum GamePhase implements DisplayableEnum {
     ROLLING("Rolling"),
-    MOVING("Moving"),
-    ACTION_RESOLVING("Action Resolving");
+    MOVING("Moving");
 
     private final String displayName;
 

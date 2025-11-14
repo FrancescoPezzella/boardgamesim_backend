@@ -11,13 +11,9 @@ import java.util.List;
 @Repository
 public interface DrawnCardRepository extends JpaRepository<DrawnCardEntity, Long> {
 
-    List<DrawnCardEntity> findBySession_Id(Long sessionId);
-
     @Query("SELECT dc.card.id FROM DrawnCardEntity dc WHERE dc.session.id = :sessionId")
     List<Long> findDrawnCardIdsBySessionId(@Param("sessionId") Long sessionId);
 
     void deleteBySession_Id(Long sessionId);
 
 }
-
-

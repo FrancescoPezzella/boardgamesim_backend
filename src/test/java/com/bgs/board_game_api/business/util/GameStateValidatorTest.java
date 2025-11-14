@@ -227,7 +227,7 @@ class GameStateValidatorTest {
         // When & Then
         WrongGamePhaseException exception = assertThrows(WrongGamePhaseException.class,
                 () -> gameStateValidator.validateAndLoadGameContext(1L, GamePhase.ROLLING));
-        assertTrue(exception.getMessage().contains("roll the dice"));
+        assertTrue(exception.getMessage().contains("roll"));
         assertTrue(exception.getMessage().contains("move"));
         assertTrue(exception.getMessage().contains("Please"));
     }

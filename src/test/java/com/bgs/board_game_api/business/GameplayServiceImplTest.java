@@ -27,13 +27,11 @@ import com.bgs.board_game_api.common.enums.TileActionType;
 import com.bgs.board_game_api.dto.gameplay.*;
 import com.bgs.board_game_api.persistence.GameSessionPlayerRepository;
 import com.bgs.board_game_api.persistence.GameStateRepository;
-import com.bgs.board_game_api.persistence.GameTileRepository;
 import com.bgs.board_game_api.persistence.entity.DeckEntity;
 import com.bgs.board_game_api.persistence.entity.GameEntity;
 import com.bgs.board_game_api.persistence.entity.GameSessionEntity;
 import com.bgs.board_game_api.persistence.entity.GameSessionPlayerEntity;
 import com.bgs.board_game_api.persistence.entity.GameStateEntity;
-import com.bgs.board_game_api.persistence.entity.GameTileEntity;
 import com.bgs.board_game_api.persistence.entity.UserEntity;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -62,8 +60,6 @@ class GameplayServiceImplTest {
         private GameStateRepository gameStateRepository;
         @Mock
         private GameSessionPlayerRepository playerRepository;
-        @Mock
-        private GameTileRepository tileRepository;
 
         @InjectMocks
         private GameplayServiceImpl gameplayService;
@@ -71,8 +67,7 @@ class GameplayServiceImplTest {
         private GameSessionEntity testSession;
         private GameStateEntity testGameState;
         private GameSessionPlayerEntity currentPlayer;
-        private GameEntity testGame;
-        private UserEntity testUser;
+    private UserEntity testUser;
 
         @BeforeEach
         void setUp() {
@@ -88,12 +83,12 @@ class GameplayServiceImplTest {
                                 .displayName("Custom Deck")
                                 .build();
 
-                testGame = GameEntity.builder()
-                                .id(1L)
-                                .gameName("Test Game")
-                                .diceType(DiceType.D6)
-                                .deck(testDeck)
-                                .build();
+            GameEntity testGame = GameEntity.builder()
+                    .id(1L)
+                    .gameName("Test Game")
+                    .diceType(DiceType.D6)
+                    .deck(testDeck)
+                    .build();
 
                 testSession = GameSessionEntity.builder()
                                 .id(1L)
@@ -292,12 +287,6 @@ class GameplayServiceImplTest {
                 testGameState.setGamePhase(GamePhase.MOVING);
                 testGameState.setCurrentDiceRoll(4);
                 currentPlayer.setCurrentTilePosition(0);
-                GameTileEntity rollAgainTile = GameTileEntity.builder()
-                                .id(1L)
-                                .game(testGame)
-                                .position(4)
-                                .actionType(TileActionType.ROLL_AGAIN)
-                                .build();
 
                 when(gameStateValidator.validateAndLoadGameContext(1L, GamePhase.MOVING)).thenReturn(context);
                 when(gameBoardHelper.getLastTilePosition(1L)).thenReturn(9);
@@ -335,19 +324,6 @@ class GameplayServiceImplTest {
                 testGameState.setGamePhase(GamePhase.MOVING);
                 testGameState.setCurrentDiceRoll(2);
                 currentPlayer.setCurrentTilePosition(0);
-                GameTileEntity moveForwardTile = GameTileEntity.builder()
-                                .id(1L)
-                                .game(testGame)
-                                .position(2)
-                                .actionType(TileActionType.MOVE_FORWARD)
-                                .actionValue(3)
-                                .build();
-                GameTileEntity targetTile = GameTileEntity.builder()
-                                .id(2L)
-                                .game(testGame)
-                                .position(5)
-                                .actionType(TileActionType.DEFAULT)
-                                .build();
 
                 when(gameStateValidator.validateAndLoadGameContext(1L, GamePhase.MOVING)).thenReturn(context);
                 when(gameBoardHelper.getLastTilePosition(1L)).thenReturn(9);
@@ -384,19 +360,6 @@ class GameplayServiceImplTest {
                 testGameState.setGamePhase(GamePhase.MOVING);
                 testGameState.setCurrentDiceRoll(5);
                 currentPlayer.setCurrentTilePosition(0);
-                GameTileEntity moveBackTile = GameTileEntity.builder()
-                                .id(1L)
-                                .game(testGame)
-                                .position(5)
-                                .actionType(TileActionType.MOVE_BACK)
-                                .actionValue(2)
-                                .build();
-                GameTileEntity targetTile = GameTileEntity.builder()
-                                .id(2L)
-                                .game(testGame)
-                                .position(3)
-                                .actionType(TileActionType.DEFAULT)
-                                .build();
 
                 when(gameStateValidator.validateAndLoadGameContext(1L, GamePhase.MOVING)).thenReturn(context);
                 when(gameBoardHelper.getLastTilePosition(1L)).thenReturn(9);
@@ -433,19 +396,6 @@ class GameplayServiceImplTest {
                 testGameState.setGamePhase(GamePhase.MOVING);
                 testGameState.setCurrentDiceRoll(2);
                 currentPlayer.setCurrentTilePosition(0);
-                GameTileEntity moveForwardTile = GameTileEntity.builder()
-                                .id(1L)
-                                .game(testGame)
-                                .position(2)
-                                .actionType(TileActionType.MOVE_FORWARD)
-                                .actionValue(null) // Null action value
-                                .build();
-                GameTileEntity targetTile = GameTileEntity.builder()
-                                .id(2L)
-                                .game(testGame)
-                                .position(3)
-                                .actionType(TileActionType.DEFAULT)
-                                .build();
 
                 when(gameStateValidator.validateAndLoadGameContext(1L, GamePhase.MOVING)).thenReturn(context);
                 when(gameBoardHelper.getLastTilePosition(1L)).thenReturn(9);
@@ -482,19 +432,6 @@ class GameplayServiceImplTest {
                 testGameState.setGamePhase(GamePhase.MOVING);
                 testGameState.setCurrentDiceRoll(5);
                 currentPlayer.setCurrentTilePosition(0);
-                GameTileEntity moveBackTile = GameTileEntity.builder()
-                                .id(1L)
-                                .game(testGame)
-                                .position(5)
-                                .actionType(TileActionType.MOVE_BACK)
-                                .actionValue(null) // Null action value
-                                .build();
-                GameTileEntity targetTile = GameTileEntity.builder()
-                                .id(2L)
-                                .game(testGame)
-                                .position(4)
-                                .actionType(TileActionType.DEFAULT)
-                                .build();
 
                 when(gameStateValidator.validateAndLoadGameContext(1L, GamePhase.MOVING)).thenReturn(context);
                 when(gameBoardHelper.getLastTilePosition(1L)).thenReturn(9);
@@ -531,19 +468,6 @@ class GameplayServiceImplTest {
                 testGameState.setGamePhase(GamePhase.MOVING);
                 testGameState.setCurrentDiceRoll(3);
                 currentPlayer.setCurrentTilePosition(0);
-                GameTileEntity teleportTile = GameTileEntity.builder()
-                                .id(1L)
-                                .game(testGame)
-                                .position(3)
-                                .actionType(TileActionType.TELEPORT)
-                                .actionValue(null) // Null action value
-                                .build();
-                GameTileEntity targetTile = GameTileEntity.builder()
-                                .id(2L)
-                                .game(testGame)
-                                .position(1)
-                                .actionType(TileActionType.DEFAULT)
-                                .build();
 
                 when(gameStateValidator.validateAndLoadGameContext(1L, GamePhase.MOVING)).thenReturn(context);
                 when(gameBoardHelper.getLastTilePosition(1L)).thenReturn(9);

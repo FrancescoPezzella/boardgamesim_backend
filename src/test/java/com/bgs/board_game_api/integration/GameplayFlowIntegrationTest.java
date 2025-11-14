@@ -55,7 +55,6 @@ import static org.junit.jupiter.api.Assertions.*;
  * 3. Test gameplay loop: Roll > Move (tile actions are processed automatically)
  * 4. Test win condition
  * Manually clean up test data in @AfterEach
- * 
  * Each test method follows the Given/When/Then pattern and tests only one
  * scenario.
  */

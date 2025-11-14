@@ -13,25 +13,19 @@ public class GameplayController {
 
     private final GameplayService gameplayService;
 
-    @PostMapping("/{sessionId}/roll")
+    @PostMapping("/roll/{sessionId}")
     public ResponseEntity<RollDiceResponse> rollDice(@PathVariable long sessionId) {
         RollDiceResponse response = gameplayService.rollDice(sessionId);
         return ResponseEntity.ok(response);
     }
 
-    @PostMapping("/{sessionId}/move")
+    @PostMapping("/move/{sessionId}")
     public ResponseEntity<MovePlayerResponse> movePlayer(@PathVariable long sessionId) {
         MovePlayerResponse response = gameplayService.movePlayer(sessionId);
         return ResponseEntity.ok(response);
     }
 
-    @PostMapping("/{sessionId}/resolve-action")
-    public ResponseEntity<ResolveActionResponse> resolveAction(@PathVariable long sessionId) {
-        ResolveActionResponse response = gameplayService.resolveAction(sessionId);
-        return ResponseEntity.ok(response);
-    }
-
-    @GetMapping("/{sessionId}/state")
+    @GetMapping("/state/{sessionId}")
     public ResponseEntity<GameStateDto> getGameState(@PathVariable long sessionId) {
         GameStateDto gameState = gameplayService.getGameState(sessionId);
         return ResponseEntity.ok(gameState);

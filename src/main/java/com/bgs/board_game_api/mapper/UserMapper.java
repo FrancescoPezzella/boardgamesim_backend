@@ -18,4 +18,3 @@ public final class UserMapper {
     }
 
 }
-

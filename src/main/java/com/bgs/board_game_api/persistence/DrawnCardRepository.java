@@ -19,5 +19,3 @@ public interface DrawnCardRepository extends JpaRepository<DrawnCardEntity, Long
     void deleteBySession_Id(Long sessionId);
 
 }
-
-

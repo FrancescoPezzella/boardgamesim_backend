@@ -109,7 +109,6 @@ public class MetadataServiceImpl implements MetadataService {
         return switch (phase) {
             case ROLLING -> "Player is rolling dice";
             case MOVING -> "Player is moving";
-            case ACTION_RESOLVING -> "Action is resolving";
             default -> "No description added...";
         };
     }
@@ -176,7 +175,6 @@ public class MetadataServiceImpl implements MetadataService {
         return switch (phase) {
             case ROLLING -> "bg-sky-400";
             case MOVING -> "bg-lime-400";
-            case ACTION_RESOLVING -> "bg-violet-400";
             default -> "bg-stone-500";
         };
     }

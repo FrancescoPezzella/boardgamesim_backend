@@ -5,16 +5,22 @@ stages:
   - deploy
 
 variables:
-  MAVEN_OPTS: "-Dmaven.repo.local=$CI_PROJECT_DIR/.m2/repository"
+  MAVEN_OPTS: "-Dmaven.repo.local=.m2/repository"
+  MAVEN_CLI_OPTS: "-B --no-transfer-progress"
+
+cache:
+  key: "maven-$CI_COMMIT_REF_SLUG"
+  paths:
+    - .m2/repository/
 
 build:
   stage: build
   cache:
-    key: maven-$CI_COMMIT_REF_SLUG
+    key: "maven-$CI_COMMIT_REF_SLUG"
     paths:
       - .m2/repository/
   script:
-    - .\mvnw.cmd clean install -DskipTests -B --no-transfer-progress
+    - .\mvnw.cmd clean install -DskipTests %MAVEN_CLI_OPTS%
   artifacts:
     paths:
       - target/*.jar
@@ -23,12 +29,19 @@ build:
 test:
   stage: test
   cache:
-    key: maven-$CI_COMMIT_REF_SLUG
+    key: "maven-$CI_COMMIT_REF_SLUG"
     paths:
       - .m2/repository/
     policy: pull
   script:
-    - .\mvnw.cmd test -B --no-transfer-progress
+    - .\mvnw.cmd test %MAVEN_CLI_OPTS%
+  artifacts:
+    when: always
+    reports:
+      junit: target/surefire-reports/*.xml
+    paths:
+      - target/surefire-reports/
+    expire_in: 1 day
 
 sonarqube-check:
   stage: sonarqube-check

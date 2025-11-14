@@ -62,8 +62,6 @@ class GameplayServiceImplTest {
         private GameSessionPlayerRepository playerRepository;
         @Mock
         private GameTileRepository tileRepository;
-        @Mock
-        private CardDrawer cardDrawer;
 
         @InjectMocks
         private GameplayServiceImpl gameplayService;
@@ -145,12 +143,6 @@ class GameplayServiceImplTest {
                 GameContext context = new GameContext(testSession, testGameState);
                 testGameState.setGamePhase(GamePhase.MOVING);
                 testGameState.setCurrentDiceRoll(3);
-                GameTileEntity tile = GameTileEntity.builder()
-                                .id(1L)
-                                .game(testGame)
-                                .position(3)
-                                .actionType(TileActionType.DEFAULT)
-                                .build();
 
                 when(gameStateValidator.validateAndLoadGameContext(1L, GamePhase.MOVING)).thenReturn(context);
                 when(gameBoardHelper.getLastTilePosition(1L)).thenReturn(9);
@@ -227,19 +219,6 @@ class GameplayServiceImplTest {
                 testGameState.setGamePhase(GamePhase.MOVING);
                 testGameState.setCurrentDiceRoll(3);
                 currentPlayer.setCurrentTilePosition(0);
-                GameTileEntity teleportTile = GameTileEntity.builder()
-                                .id(1L)
-                                .game(testGame)
-                                .position(3)
-                                .actionType(TileActionType.TELEPORT)
-                                .actionValue(7)
-                                .build();
-                GameTileEntity targetTile = GameTileEntity.builder()
-                                .id(2L)
-                                .game(testGame)
-                                .position(7)
-                                .actionType(TileActionType.DEFAULT)
-                                .build();
 
                 when(gameStateValidator.validateAndLoadGameContext(1L, GamePhase.MOVING)).thenReturn(context);
                 when(gameBoardHelper.getLastTilePosition(1L)).thenReturn(9);
@@ -274,12 +253,6 @@ class GameplayServiceImplTest {
                 testGameState.setGamePhase(GamePhase.MOVING);
                 testGameState.setCurrentDiceRoll(5);
                 currentPlayer.setCurrentTilePosition(0);
-                GameTileEntity drawCardTile = GameTileEntity.builder()
-                                .id(1L)
-                                .game(testGame)
-                                .position(5)
-                                .actionType(TileActionType.DRAW_CARD)
-                                .build();
 
                 when(gameStateValidator.validateAndLoadGameContext(1L, GamePhase.MOVING)).thenReturn(context);
                 when(gameBoardHelper.getLastTilePosition(1L)).thenReturn(9);

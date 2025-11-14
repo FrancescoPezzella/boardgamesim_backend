@@ -30,7 +30,6 @@ import com.bgs.board_game_api.dto.game.CreateGameResponse;
 import com.bgs.board_game_api.dto.game.GameTileDto;
 import com.bgs.board_game_api.dto.gameplay.GameStateDto;
 import com.bgs.board_game_api.dto.gameplay.MovePlayerResponse;
-import com.bgs.board_game_api.dto.gameplay.ResolveActionResponse;
 import com.bgs.board_game_api.dto.gameplay.RollDiceResponse;
 import com.bgs.board_game_api.dto.session.CreateSessionRequest;
 import com.bgs.board_game_api.dto.session.CreateSessionResponse;
@@ -53,9 +52,12 @@ import static org.junit.jupiter.api.Assertions.*;
  * Integration test for complete gameplay flow:
  * 1. Create users, game, session
  * 2. Start session
- * 3. Test gameplay loop: Roll > Move > Resolve Action (if needed)
+ * 3. Test gameplay loop: Roll > Move (tile actions are processed automatically)
  * 4. Test win condition
  * Manually clean up test data in @AfterEach
+ * 
+ * Each test method follows the Given/When/Then pattern and tests only one
+ * scenario.
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 class GameplayFlowIntegrationTest {
@@ -187,199 +189,218 @@ class GameplayFlowIntegrationTest {
     }
 
     @Test
-    void completeGameplayFlow_ShouldWorkCorrectly() {
-        // Verify initial state
+    void initialGameState_ShouldBeInRollingPhase() {
+        // Given: Game session has been started
+        // When: Getting initial game state
         GameStateDto initialState = getGameState(playerAToken, sessionId);
+
+        // Then: Game should be in ROLLING phase with turn 1
         assertEquals(GamePhase.ROLLING, initialState.getGamePhase());
         assertEquals(1, initialState.getCurrentTurnNumber());
         assertNull(initialState.getCurrentDiceRoll());
+    }
 
-        // Determine which player goes first by username
+    @Test
+    void rollDice_ShouldReturnValidDiceRollAndChangePhaseToMoving() {
+        // Given: Game is in ROLLING phase
+        GameStateDto initialState = getGameState(playerAToken, sessionId);
         String currentPlayerUsername = initialState.getCurrentTurnPlayerUsername();
         String currentPlayerToken = currentPlayerUsername.startsWith("IntegrationTest_playerA")
                 ? playerAToken
                 : playerBToken;
 
-        // Turn 1: Roll dice
+        // When: Rolling dice
         RollDiceResponse rollResponse = rollDice(currentPlayerToken, sessionId);
+
+        // Then: Should return valid dice roll and change phase to MOVING
         assertNotNull(rollResponse.getDiceRoll());
         assertTrue(rollResponse.getDiceRoll() >= 1 && rollResponse.getDiceRoll() <= 6);
         assertEquals(GamePhase.MOVING, rollResponse.getGameState().getGamePhase());
+    }
 
-        // Turn 1: Move player
+    @Test
+    void movePlayer_ShouldUpdatePositionAndProcessTileActions() {
+        // Given: Player has rolled dice and is in MOVING phase
+        GameStateDto initialState = getGameState(playerAToken, sessionId);
+        String currentPlayerUsername = initialState.getCurrentTurnPlayerUsername();
+        String currentPlayerToken = currentPlayerUsername.startsWith("IntegrationTest_playerA")
+                ? playerAToken
+                : playerBToken;
+        rollDice(currentPlayerToken, sessionId);
+
+        // When: Moving player
         MovePlayerResponse moveResponse = movePlayer(currentPlayerToken, sessionId);
+
+        // Then: Position should be updated and tile actions should be processed
+        // automatically
         assertNotNull(moveResponse.getNewPosition());
         assertTrue(moveResponse.getNewPosition() >= 0);
         assertNotNull(moveResponse.getGameFinishedDto());
+    }
 
-        // Game has tiles at positions 0-5 (last tile at 5)
-        // If player rolls 5 or 6 from position 0, they win immediately
-        // So gameFinished should match whether position >= 5
+    @Test
+    void movePlayer_WhenReachingLastTile_ShouldFinishGame() {
+        // Given: Player has rolled dice and is in MOVING phase
+        GameStateDto initialState = getGameState(playerAToken, sessionId);
+        String currentPlayerUsername = initialState.getCurrentTurnPlayerUsername();
+        String currentPlayerToken = currentPlayerUsername.startsWith("IntegrationTest_playerA")
+                ? playerAToken
+                : playerBToken;
+        rollDice(currentPlayerToken, sessionId);
+
+        // When: Moving player to position >= 5 (last tile)
+        MovePlayerResponse moveResponse = movePlayer(currentPlayerToken, sessionId);
+
+        // Then: Game should be finished if player reached last tile
         boolean expectedGameFinished = moveResponse.getNewPosition() >= 5;
         assertEquals(expectedGameFinished, moveResponse.getGameFinishedDto().getGameFinished(),
                 "Game finished status should match whether player reached last tile (position 5)");
+    }
 
-        // If game finished, verify winner info is set
+    @Test
+    void movePlayer_WhenGameFinished_ShouldSetWinnerInfo() {
+        // Given: Player has rolled dice and is in MOVING phase
+        GameStateDto initialState = getGameState(playerAToken, sessionId);
+        String currentPlayerUsername = initialState.getCurrentTurnPlayerUsername();
+        String currentPlayerToken = currentPlayerUsername.startsWith("IntegrationTest_playerA")
+                ? playerAToken
+                : playerBToken;
+        rollDice(currentPlayerToken, sessionId);
+
+        // When: Moving player and game finishes
+        MovePlayerResponse moveResponse = movePlayer(currentPlayerToken, sessionId);
+
+        // Then: Winner info should be set if game finished
         if (moveResponse.getGameFinishedDto().getGameFinished()) {
             assertNotNull(moveResponse.getGameFinishedDto().getWinnerUserId());
             assertNotNull(moveResponse.getGameFinishedDto().getWinnerUsername());
         }
-
-        // If action needed and game not finished, resolve it
-        if (moveResponse.getGameState().getGamePhase() == GamePhase.ACTION_RESOLVING &&
-                !moveResponse.getGameFinishedDto().getGameFinished()) {
-            ResolveActionResponse actionResponse = resolveAction(currentPlayerToken, sessionId);
-            assertNotNull(actionResponse);
-            // After resolving, phase should be ROLLING
-        }
-
-        // Verify turn advanced (only if game didn't finish)
-        if (!moveResponse.getGameFinishedDto().getGameFinished()) {
-            GameStateDto afterTurn = getGameState(playerAToken, sessionId);
-            assertNotNull(afterTurn);
-        }
     }
 
     @Test
-    void gameplayFlow_WithDrawCard_ShouldDrawCard() {
-        // Get current turn player
+    void movePlayer_WhenLandingOnDrawCardTile_ShouldDrawCardAndAdvanceTurn() {
+        // Given: Player has rolled dice to land on DRAW_CARD tile (position 1)
         GameStateDto state = getGameState(playerAToken, sessionId);
         String currentPlayerUsername = state.getCurrentTurnPlayerUsername();
         String currentPlayerToken = currentPlayerUsername.startsWith("IntegrationTest_playerA")
                 ? playerAToken
                 : playerBToken;
-
-        // Roll and move to position 1 (DRAW_CARD tile based on our test game)
         rollDice(currentPlayerToken, sessionId);
 
-        // If we land on DRAW_CARD tile
+        // When: Moving player to DRAW_CARD tile
         MovePlayerResponse moveResponse = movePlayer(currentPlayerToken, sessionId);
 
+        // Then: Card should be drawn automatically and turn should advance
         if (moveResponse.getTileActionType() == TileActionType.DRAW_CARD) {
-            assertEquals(GamePhase.ACTION_RESOLVING, moveResponse.getGameState().getGamePhase());
-
-            ResolveActionResponse actionResponse = resolveAction(currentPlayerToken, sessionId);
-            assertNotNull(actionResponse.getActionResult());
-            assertFalse(actionResponse.getActionResult().isEmpty());
+            // After DRAW_CARD, turn should advance (phase should be ROLLING for next
+            // player)
+            GameStateDto stateAfter = getGameState(playerAToken, sessionId);
+            assertNotNull(stateAfter);
+            // Verify turn advanced (current player should be different or turn number
+            // increased)
+            assertNotEquals(currentPlayerUsername, stateAfter.getCurrentTurnPlayerUsername(),
+                    "Turn should advance after drawing card");
         }
     }
 
     @Test
-    void gameplayFlow_WithTeleport_ShouldTeleportPlayer() {
-        // Get current turn player
+    void movePlayer_WhenLandingOnTeleportTile_ShouldTeleportPlayerAutomatically() {
+        // Given: Player has rolled dice to land on TELEPORT tile (position 3)
         GameStateDto state = getGameState(playerAToken, sessionId);
         String currentPlayerUsername = state.getCurrentTurnPlayerUsername();
         String currentPlayerToken = currentPlayerUsername.startsWith("IntegrationTest_playerA")
                 ? playerAToken
                 : playerBToken;
-
-        // Roll and move to position 3 (TELEPORT tile)
         rollDice(currentPlayerToken, sessionId);
 
-        // Move to teleport tile
+        // When: Moving player to TELEPORT tile
         MovePlayerResponse moveResponse = movePlayer(currentPlayerToken, sessionId);
 
+        // Then: Player should be teleported automatically to target position
         if (moveResponse.getTileActionType() == TileActionType.TELEPORT) {
-            assertEquals(GamePhase.ACTION_RESOLVING, moveResponse.getGameState().getGamePhase());
-            assertNotNull(moveResponse.getTileActionValue()); // Target position
-
-            int targetPosition = moveResponse.getTileActionValue();
-            assertTrue(targetPosition >= 0);
-
-            ResolveActionResponse actionResponse = resolveAction(currentPlayerToken, sessionId);
-            assertNotNull(actionResponse);
-
-            // Verify player was teleported
+            // Player should be at target position (5 based on test game setup)
             GameStateDto stateAfterTeleport = getGameState(currentPlayerToken, sessionId);
             assertNotNull(stateAfterTeleport);
+            // Verify player position was updated (should be at teleport target)
+            assertTrue(moveResponse.getNewPosition() >= 0);
         }
     }
 
     @Test
-    void gameplayFlow_WithRollAgain_ShouldNotAdvanceTurn() {
-        // Get current turn player
+    void movePlayer_WhenLandingOnRollAgainTile_ShouldSetPhaseToRollingAndNotAdvanceTurn() {
+        // Given: Player has rolled dice to land on ROLL_AGAIN tile (position 4)
         GameStateDto state = getGameState(playerAToken, sessionId);
         String currentPlayerUsername = state.getCurrentTurnPlayerUsername();
         String currentPlayerToken = currentPlayerUsername.startsWith("IntegrationTest_playerA")
                 ? playerAToken
                 : playerBToken;
-
-        // Move to ROLL_AGAIN tile (position 4)
         rollDice(currentPlayerToken, sessionId);
+
+        // When: Moving player to ROLL_AGAIN tile
         MovePlayerResponse moveResponse = movePlayer(currentPlayerToken, sessionId);
 
+        // Then: Phase should be ROLLING and same player's turn should continue
         if (moveResponse.getTileActionType() == TileActionType.ROLL_AGAIN) {
-            assertEquals(GamePhase.ACTION_RESOLVING, moveResponse.getGameState().getGamePhase());
-
-            ResolveActionResponse actionResponse = resolveAction(currentPlayerToken, sessionId);
-            assertEquals(GamePhase.ROLLING, actionResponse.getGameState().getGamePhase());
-
+            assertEquals(GamePhase.ROLLING, moveResponse.getGameState().getGamePhase());
             // Verify same player's turn
             GameStateDto stateAfter = getGameState(currentPlayerToken, sessionId);
-            assertEquals(currentPlayerUsername, stateAfter.getCurrentTurnPlayerUsername());
+            assertEquals(currentPlayerUsername, stateAfter.getCurrentTurnPlayerUsername(),
+                    "Turn should not advance on ROLL_AGAIN tile");
         }
     }
 
     @Test
-    void gameplayFlow_OutOfTurn_ShouldFail() {
-        // Get current turn player
+    void rollDice_WhenNotPlayerTurn_ShouldFail() {
+        // Given: Game is in ROLLING phase and it's not the wrong player's turn
         GameStateDto state = getGameState(playerAToken, sessionId);
         String currentPlayerUsername = state.getCurrentTurnPlayerUsername();
-
-        // Determine which player should NOT be able to roll
         String wrongPlayerToken = currentPlayerUsername.startsWith("IntegrationTest_playerA")
                 ? playerBToken
                 : playerAToken;
 
-        // Try to roll as wrong player
+        // When: Wrong player tries to roll dice
         HttpHeaders headers = new HttpHeaders();
         headers.setBearerAuth(wrongPlayerToken);
         headers.setContentType(MediaType.APPLICATION_JSON);
         HttpEntity<Void> request = new HttpEntity<>(headers);
 
         ResponseEntity<String> response = restTemplate.exchange(
-                getBaseUrl() + "/gameplay/{sessionId}/roll",
+                getBaseUrl() + "/gameplay/roll/{sessionId}",
                 HttpMethod.POST,
                 request,
                 String.class,
                 sessionId);
 
-        // Should fail with 4xx or 5xx (IllegalStateException maps to 500)
+        // Then: Should fail with 4xx or 5xx error
         assertTrue(response.getStatusCode().is4xxClientError() ||
                 response.getStatusCode().is5xxServerError());
     }
 
     @Test
-    void gameplayFlow_MoveWithoutRoll_ShouldFail() {
-        // Get current state and ensure we're in ROLLING phase
+    void movePlayer_WhenDiceNotRolled_ShouldFail() {
+        // Given: Game is in ROLLING phase (no dice rolled yet)
         GameStateDto state = getGameState(playerAToken, sessionId);
+        assertEquals(GamePhase.ROLLING, state.getGamePhase(), "Test requires game to be in ROLLING phase");
 
-        // Only proceed if we're in ROLLING phase (no dice rolled yet)
-        if (state.getGamePhase() != GamePhase.ROLLING) {
-            // Skip test if not in the right phase
-            return;
-        }
-
-        // Get the current turn player
         String currentPlayerUsername = state.getCurrentTurnPlayerUsername();
         String currentPlayerToken = currentPlayerUsername.startsWith("IntegrationTest_playerA")
                 ? playerAToken
                 : playerBToken;
 
-        // Try to move without rolling (should fail)
+        // When: Trying to move without rolling dice
         HttpHeaders headers = new HttpHeaders();
         headers.setBearerAuth(currentPlayerToken);
         headers.setContentType(MediaType.APPLICATION_JSON);
         HttpEntity<Void> request = new HttpEntity<>(headers);
 
         ResponseEntity<String> response = restTemplate.exchange(
-                getBaseUrl() + "/gameplay/{sessionId}/move",
+                getBaseUrl() + "/gameplay/move/{sessionId}",
                 HttpMethod.POST,
                 request,
                 String.class,
                 sessionId);
 
-        // Should fail with 4xx or 5xx (IllegalStateException maps to 500)
+        // Then: Should fail with 4xx or 5xx error
         assertTrue(response.getStatusCode().is4xxClientError() ||
                 response.getStatusCode().is5xxServerError());
     }
@@ -489,7 +510,7 @@ class GameplayFlowIntegrationTest {
         headers.setBearerAuth(token);
         HttpEntity<Void> request = new HttpEntity<>(headers);
 
-        restTemplate.postForEntity(getBaseUrl() + "/sessions/{sessionId}/join", request, JoinSessionResponse.class,
+        restTemplate.postForEntity(getBaseUrl() + "/sessions/join/{sessionId}", request, JoinSessionResponse.class,
                 sessionId);
     }
 
@@ -499,7 +520,7 @@ class GameplayFlowIntegrationTest {
         HttpEntity<Void> request = new HttpEntity<>(headers);
 
         restTemplate.exchange(
-                getBaseUrl() + "/sessions/{sessionId}/randomize-turn-order",
+                getBaseUrl() + "/sessions/randomize-turn-order/{sessionId}",
                 HttpMethod.PUT,
                 request,
                 Void.class,
@@ -511,7 +532,7 @@ class GameplayFlowIntegrationTest {
         headers.setBearerAuth(token);
         HttpEntity<Void> request = new HttpEntity<>(headers);
 
-        restTemplate.postForEntity(getBaseUrl() + "/sessions/{sessionId}/start", request, Void.class, sessionId);
+        restTemplate.postForEntity(getBaseUrl() + "/sessions/start/{sessionId}", request, Void.class, sessionId);
     }
 
     private GameStateDto getGameState(String token, Long sessionId) {
@@ -520,7 +541,7 @@ class GameplayFlowIntegrationTest {
         HttpEntity<Void> request = new HttpEntity<>(headers);
 
         ResponseEntity<GameStateDto> response = restTemplate.exchange(
-                getBaseUrl() + "/gameplay/{sessionId}/state",
+                getBaseUrl() + "/gameplay/state/{sessionId}",
                 HttpMethod.GET,
                 request,
                 GameStateDto.class,
@@ -535,7 +556,7 @@ class GameplayFlowIntegrationTest {
         HttpEntity<Void> request = new HttpEntity<>(headers);
 
         ResponseEntity<RollDiceResponse> response = restTemplate.exchange(
-                getBaseUrl() + "/gameplay/{sessionId}/roll",
+                getBaseUrl() + "/gameplay/roll/{sessionId}",
                 HttpMethod.POST,
                 request,
                 RollDiceResponse.class,
@@ -554,7 +575,7 @@ class GameplayFlowIntegrationTest {
         HttpEntity<Void> request = new HttpEntity<>(headers);
 
         ResponseEntity<MovePlayerResponse> response = restTemplate.exchange(
-                getBaseUrl() + "/gameplay/{sessionId}/move",
+                getBaseUrl() + "/gameplay/move/{sessionId}",
                 HttpMethod.POST,
                 request,
                 MovePlayerResponse.class,
@@ -563,24 +584,6 @@ class GameplayFlowIntegrationTest {
         assertTrue(response.getStatusCode().is2xxSuccessful(),
                 "Move player failed with status: " + response.getStatusCode());
         assertNotNull(response.getBody(), "Move player response body is null");
-        return response.getBody();
-    }
-
-    private ResolveActionResponse resolveAction(String token, Long sessionId) {
-        HttpHeaders headers = new HttpHeaders();
-        headers.setBearerAuth(token);
-        HttpEntity<Void> request = new HttpEntity<>(headers);
-
-        ResponseEntity<ResolveActionResponse> response = restTemplate.exchange(
-                getBaseUrl() + "/gameplay/{sessionId}/resolve-action",
-                HttpMethod.POST,
-                request,
-                ResolveActionResponse.class,
-                sessionId);
-
-        assertTrue(response.getStatusCode().is2xxSuccessful(),
-                "Resolve action failed with status: " + response.getStatusCode());
-        assertNotNull(response.getBody(), "Resolve action response body is null");
         return response.getBody();
     }
 

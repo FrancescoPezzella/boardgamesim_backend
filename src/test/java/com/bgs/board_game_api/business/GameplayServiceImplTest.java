@@ -11,7 +11,6 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import com.bgs.board_game_api.business.game.GameplayServiceImpl;
-import com.bgs.board_game_api.business.game.util.CardDrawer;
 import com.bgs.board_game_api.business.game.util.DiceRoller;
 import com.bgs.board_game_api.business.game.util.GameBoardHelper;
 import com.bgs.board_game_api.business.game.util.GameContext;

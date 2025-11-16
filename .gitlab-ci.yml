@@ -36,7 +36,6 @@ test:
   script:
     - .\mvnw.cmd test %MAVEN_CLI_OPTS%
     - .\mvnw.cmd jacoco:report %MAVEN_CLI_OPTS%
-    # Extract coverage percentage from JaCoCo XML for GitLab parsing
     - |
       $xml = [xml](Get-Content "target\site\jacoco\jacoco.xml")
       $counter = $xml.report.counter | Where-Object { $_.type -eq 'LINE' }
@@ -46,7 +45,6 @@ test:
       $percentage = [math]::Round(($covered / $total) * 100, 2)
       Write-Host "Total coverage: $percentage%"
       Write-Host "Coverage report: target/site/jacoco/index.html"
-    # Run coverage check - will fail if coverage for any package is below 30 %
     - .\mvnw.cmd jacoco:check@jacoco-check %MAVEN_CLI_OPTS%
   coverage: '/Total coverage:\s*(\d+\.?\d*)%/'
   artifacts:

@@ -1,4 +1,4 @@
-package com.bgs.board_game_api.business;
+package com.bgs.board_game_api.business.game;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -18,7 +18,6 @@ import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UserDetails;
 
-import com.bgs.board_game_api.business.game.GameSessionServiceImpl;
 import com.bgs.board_game_api.common.enums.GameStatus;
 import com.bgs.board_game_api.common.enums.WinConditionType;
 import com.bgs.board_game_api.common.exception.ForbiddenException;

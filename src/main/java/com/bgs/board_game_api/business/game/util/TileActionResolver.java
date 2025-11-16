@@ -82,8 +82,11 @@ public class TileActionResolver {
         // Track position progression
         positionProgression.add(teleportTarget);
 
-        // Recursively resolve actions at new position and return the result
-        return resolveAllActionsRecursively(session, gameState, teleportTarget, positionProgression);
+        // Recursively resolve actions at new position, but return the original TELEPORT
+        // action type
+        ActionResolutionResult recursiveResult = resolveAllActionsRecursively(session, gameState, teleportTarget,
+                positionProgression);
+        return new ActionResolutionResult(TileActionType.TELEPORT, recursiveResult.cardMessage());
     }
 
     private ActionResolutionResult handleMoveForward(GameSessionEntity session, GameStateEntity gameState, int position,
@@ -110,8 +113,11 @@ public class TileActionResolver {
                 session, currentPlayer, newForwardPosition, lastTilePosition);
 
         if (!forwardGameFinished) {
-            // Recursively resolve actions at new position and return the result
-            return resolveAllActionsRecursively(session, gameState, newForwardPosition, positionProgression);
+            // Recursively resolve actions at new position, but return the original
+            // MOVE_FORWARD action type
+            ActionResolutionResult recursiveResult = resolveAllActionsRecursively(session, gameState,
+                    newForwardPosition, positionProgression);
+            return new ActionResolutionResult(TileActionType.MOVE_FORWARD, recursiveResult.cardMessage());
         }
         return new ActionResolutionResult(TileActionType.MOVE_FORWARD);
     }
@@ -129,8 +135,11 @@ public class TileActionResolver {
         // Track position progression
         positionProgression.add(newBackPosition);
 
-        // Recursively resolve actions at new position and return the result
-        return resolveAllActionsRecursively(session, gameState, newBackPosition, positionProgression);
+        // Recursively resolve actions at new position, but return the original
+        // MOVE_BACK action type
+        ActionResolutionResult recursiveResult = resolveAllActionsRecursively(session, gameState, newBackPosition,
+                positionProgression);
+        return new ActionResolutionResult(TileActionType.MOVE_BACK, recursiveResult.cardMessage());
     }
 
     private ActionResolutionResult handleRollAgain(GameStateEntity gameState) {

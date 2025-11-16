@@ -35,12 +35,19 @@ test:
     policy: pull
   script:
     - .\mvnw.cmd test %MAVEN_CLI_OPTS%
+    - .\mvnw.cmd jacoco:report %MAVEN_CLI_OPTS%
+    - echo "Coverage report generated at target/site/jacoco/index.html"
+  coverage: '/Total.*?([0-9]{1,3}\.?[0-9]*)%/'
   artifacts:
     when: always
     reports:
       junit: target/surefire-reports/*.xml
+      coverage_report:
+        coverage_format: jacoco
+        path: target/site/jacoco/jacoco.xml
     paths:
       - target/surefire-reports/
+      - target/site/jacoco/
     expire_in: 1 day
 
 sonarqube-check:

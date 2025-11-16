@@ -47,7 +47,7 @@ test:
       Write-Host "Total coverage: $percentage%"
       Write-Host "Coverage report: target/site/jacoco/index.html"
     # Run coverage check - will fail if coverage is below 70%
-    - .\mvnw.cmd jacoco:check %MAVEN_CLI_OPTS%
+    - .\mvnw.cmd jacoco:check@jacoco-check %MAVEN_CLI_OPTS%
   coverage: '/Total coverage:\s*(\d+\.?\d*)%/'
   artifacts:
     when: always

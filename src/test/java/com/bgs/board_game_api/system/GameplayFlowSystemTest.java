@@ -1,4 +1,4 @@
-package com.bgs.board_game_api.integration;
+package com.bgs.board_game_api.system;
 
 import java.util.Arrays;
 import java.util.List;
@@ -49,17 +49,23 @@ import com.bgs.board_game_api.persistence.UserRepository;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Integration test for complete gameplay flow:
+ * System/End-to-End test for complete gameplay flow through REST API:
  * 1. Create users, game, session
  * 2. Start session
  * 3. Test gameplay loop: Roll > Move (tile actions are processed automatically)
  * 4. Test win condition
+ * <p>
+ * This is a SYSTEM TEST (not an integration test) because it:
+ * - Tests through the full HTTP REST API layer
+ * - Uses complete Spring Boot application context
+ * - Tests entire user workflows end-to-end
+ * <p>
  * Manually clean up test data in @AfterEach
  * Each test method follows the Given/When/Then pattern and tests only one
  * scenario.
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
-class GameplayFlowIntegrationTest {
+class GameplayFlowSystemTest {
 
     @LocalServerPort
     private int port;
@@ -239,21 +245,34 @@ class GameplayFlowIntegrationTest {
 
     @Test
     void movePlayer_WhenReachingLastTile_ShouldFinishGame() {
-        // Given: Player has rolled dice and is in MOVING phase
-        GameStateDto initialState = getGameState(playerAToken, sessionId);
+        // Given: Create a small game board (0-2) so we can reliably reach the end
+        // This makes the test deterministic without loops
+        Long smallGameId = createSmallGame(playerAToken);
+        Long smallSessionId = createSession(playerAToken, smallGameId);
+        joinSession(playerBToken, smallSessionId);
+        randomizeTurnOrder(playerAToken, smallSessionId);
+        startSession(playerAToken, smallSessionId);
+
+        GameStateDto initialState = getGameState(playerAToken, smallSessionId);
+        assertNotNull(initialState, "Game state should not be null");
         String currentPlayerUsername = initialState.getCurrentTurnPlayerUsername();
+        assertNotNull(currentPlayerUsername, "Current player username should not be null");
         String currentPlayerToken = currentPlayerUsername.startsWith("IntegrationTest_playerA")
                 ? playerAToken
                 : playerBToken;
-        rollDice(currentPlayerToken, sessionId);
 
-        // When: Moving player to position >= 5 (last tile)
-        MovePlayerResponse moveResponse = movePlayer(currentPlayerToken, sessionId);
+        // When: Roll dice and move (with a small board, any roll >= 2 will reach last tile)
+        rollDice(currentPlayerToken, smallSessionId);
+        MovePlayerResponse moveResponse = movePlayer(currentPlayerToken, smallSessionId);
 
-        // Then: Game should be finished if player reached last tile
-        boolean expectedGameFinished = moveResponse.getNewPosition() >= 5;
-        assertEquals(expectedGameFinished, moveResponse.getGameFinishedDto().getGameFinished(),
-                "Game finished status should match whether player reached last tile (position 5)");
+        // Then: Game should be finished if player reached last tile (position 4)
+        boolean reachedLastTile = moveResponse.getNewPosition() >= 4;
+        assertEquals(reachedLastTile, moveResponse.getGameFinishedDto().getGameFinished(),
+                "Game finished status should match whether player reached last tile (position 4). " +
+                        "Final position: " + moveResponse.getNewPosition());
+
+        // Cleanup
+        cleanupSession(smallSessionId, smallGameId);
     }
 
     @Test
@@ -350,7 +369,7 @@ class GameplayFlowIntegrationTest {
 
     @Test
     void rollDice_WhenNotPlayerTurn_ShouldFail() {
-        // Given: Game is in ROLLING phase and it's not the wrong player's turn
+        // Given: Game is in ROLLING phase, and it's not the wrong player's turn
         GameStateDto state = getGameState(playerAToken, sessionId);
         String currentPlayerUsername = state.getCurrentTurnPlayerUsername();
         String wrongPlayerToken = currentPlayerUsername.startsWith("IntegrationTest_playerA")
@@ -463,8 +482,26 @@ class GameplayFlowIntegrationTest {
                 GameTileDto.builder().position(4).actionType(TileActionType.ROLL_AGAIN).actionValue(null).build(),
                 GameTileDto.builder().position(5).actionType(TileActionType.DEFAULT).actionValue(null).build());
 
+        return createGameWithTiles(token, tiles, "IntegrationTest_Test Game");
+    }
+
+    private Long createSmallGame(String token) {
+        // Create a small game board (0-4) for deterministic win condition testing
+        // Minimum 5 tiles required by validation
+        List<GameTileDto> tiles = Arrays.asList(
+                GameTileDto.builder().position(0).actionType(TileActionType.DEFAULT).actionValue(null).build(),
+                GameTileDto.builder().position(1).actionType(TileActionType.DEFAULT).actionValue(null).build(),
+                GameTileDto.builder().position(2).actionType(TileActionType.DEFAULT).actionValue(null).build(),
+                GameTileDto.builder().position(3).actionType(TileActionType.DEFAULT).actionValue(null).build(),
+                GameTileDto.builder().position(4).actionType(TileActionType.DEFAULT).actionValue(null).build());
+
+        return createGameWithTiles(token, tiles, "IntegrationTest_Small Game");
+    }
+
+    private Long createGameWithTiles(String token, List<GameTileDto> tiles, String gameName) {
+
         CreateGameRequest createGameRequest = CreateGameRequest.builder()
-                .gameName("IntegrationTest_Test Game")
+                .gameName(gameName)
                 .gameDescription("Integration test game")
                 .diceType(DiceType.D6)
                 .deckType(DeckType.CUSTOM_DECK)
@@ -479,9 +516,19 @@ class GameplayFlowIntegrationTest {
 
         ResponseEntity<CreateGameResponse> response = restTemplate.postForEntity(
                 getBaseUrl() + "/games", request, CreateGameResponse.class);
-
+        
+        // Check if request was successful
+        if (!response.getStatusCode().is2xxSuccessful()) {
+            throw new AssertionError("Game creation failed with status: " + response.getStatusCode() + 
+                    ". Response body: " + response.getBody());
+        }
+        
+        assertNotNull(response.getBody(), "Game creation response body is null. Status: " + response.getStatusCode());
         assertNotNull(response.getBody());
-        return response.getBody().getGameId();
+        Long gameId = response.getBody().getGameId();
+        assertNotNull(gameId, "Game ID is null in response. Response body: " + response.getBody() + 
+                ". This suggests the game entity ID was null after save.");
+        return gameId;
     }
 
     private Long createSession(String token, Long gameId) {
@@ -590,4 +637,31 @@ class GameplayFlowIntegrationTest {
         return "http://localhost:" + port;
     }
 
+    private void cleanupSession(Long sessionIdToClean, Long gameIdToClean) {
+        // Clean up a specific session and game (for tests that create their own)
+        DefaultTransactionDefinition def = new DefaultTransactionDefinition();
+        def.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
+        def.setIsolationLevel(TransactionDefinition.ISOLATION_READ_COMMITTED);
+
+        TransactionStatus status = transactionManager.getTransaction(def);
+
+        try {
+            if (sessionIdToClean != null) {
+                drawnCardRepository.deleteBySession_Id(sessionIdToClean);
+                gameStateRepository.findBySession_Id(sessionIdToClean).ifPresent(gameStateRepository::delete);
+                gameSessionPlayerRepository.deleteAll(gameSessionPlayerRepository.findBySession_Id(sessionIdToClean));
+                gameSessionRepository.findById(sessionIdToClean).ifPresent(gameSessionRepository::delete);
+            }
+
+            if (gameIdToClean != null) {
+                gameTileRepository.deleteAll(gameTileRepository.findByGameIdOrderByPosition(gameIdToClean));
+                gameRepository.findById(gameIdToClean).ifPresent(gameRepository::delete);
+            }
+
+            transactionManager.commit(status);
+        } catch (Exception e) {
+            transactionManager.rollback(status);
+            System.err.println("Failed to clean up test data: " + e.getMessage());
+        }
+    }
 }

@@ -1,4 +1,4 @@
-package com.bgs.board_game_api.business;
+package com.bgs.board_game_api.business.game;
 
 import java.util.List;
 import java.util.Optional;
@@ -10,7 +10,6 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import com.bgs.board_game_api.business.game.GameplayServiceImpl;
 import com.bgs.board_game_api.business.game.util.DiceRoller;
 import com.bgs.board_game_api.business.game.util.GameBoardHelper;
 import com.bgs.board_game_api.business.game.util.GameContext;

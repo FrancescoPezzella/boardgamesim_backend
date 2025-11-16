@@ -30,6 +30,8 @@
     <properties>
         <java.version>21</java.version>
         <maven.compiler.release>21</maven.compiler.release>
+        <!-- Override vulnerable logback version -->
+        <logback.version>1.5.19</logback.version>
     </properties>
 	<dependencies>
 		<dependency>
@@ -48,7 +50,6 @@
 			<groupId>org.springframework.boot</groupId>
 			<artifactId>spring-boot-starter-validation</artifactId>
 		</dependency>
-
 <!--		<dependency>-->
 <!--			<groupId>org.springframework.boot</groupId>-->
 <!--			<artifactId>spring-boot-devtools</artifactId>-->
@@ -81,7 +82,6 @@
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-actuator</artifactId>
         </dependency>
-
         <!-- JWT Dependencies -->
         <dependency>
             <groupId>io.jsonwebtoken</groupId>
@@ -109,6 +109,12 @@
             <groupId>org.flywaydb</groupId>
             <artifactId>flyway-mysql</artifactId>
         </dependency>
+        <!-- Override vulnerable logback-core version -->
+        <dependency>
+            <groupId>ch.qos.logback</groupId>
+            <artifactId>logback-core</artifactId>
+            <version>1.5.19</version>
+        </dependency>
 	</dependencies>
 
 	<build>
@@ -127,6 +133,75 @@
                     <threshold>High</threshold>
                     <failOnError>true</failOnError>
                 </configuration>
+            </plugin>
+            <!-- JaCoCo Code Coverage -->
+            <plugin>
+                <groupId>org.jacoco</groupId>
+                <artifactId>jacoco-maven-plugin</artifactId>
+                <version>0.8.12</version>
+                <executions>
+                    <execution>
+                        <id>prepare-agent</id>
+                        <goals>
+                            <goal>prepare-agent</goal>
+                        </goals>
+                    </execution>
+                    <execution>
+                        <id>report</id>
+                        <phase>test</phase>
+                        <goals>
+                            <goal>report</goal>
+                        </goals>
+                    </execution>
+                    <execution>
+                        <id>jacoco-check</id>
+                        <phase>verify</phase>
+                        <goals>
+                            <goal>check</goal>
+                        </goals>
+                        <configuration>
+                            <rules>
+                                <!-- Overall project coverage check (BUNDLE = entire project) -->
+                                <!-- 80/20 rule -->
+                                <rule>
+                                    <element>BUNDLE</element>
+                                    <limits>
+                                        <limit>
+                                            <counter>LINE</counter>
+                                            <value>COVEREDRATIO</value>
+                                            <minimum>0.80</minimum>
+                                        </limit>
+                                    </limits>
+                                </rule>
+                                <!-- Per-package coverage check for business logic -->
+                                <rule>
+                                    <element>PACKAGE</element>
+                                    <limits>
+                                        <limit>
+                                            <counter>LINE</counter>
+                                            <value>COVEREDRATIO</value>
+                                            <minimum>0.80</minimum>
+                                        </limit>
+                                    </limits>
+                                    <excludes>
+                                        <!-- Exclude packages that don't need testing and shouldn't be accounted for in the coverage rule -->
+                                        <!-- DTO packages -->
+                                        <exclude>com.bgs.board_game_api.dto.game</exclude>
+                                        <exclude>com.bgs.board_game_api.dto.gameplay</exclude>
+                                        <exclude>com.bgs.board_game_api.dto.session</exclude>
+                                        <exclude>com.bgs.board_game_api.dto.user</exclude>
+                                        <exclude>com.bgs.board_game_api.dto.util</exclude>
+                                        <!-- Exception and infrastructure packages -->
+                                        <exclude>com.bgs.board_game_api.common.exception</exclude>
+                                        <exclude>com.bgs.board_game_api.common.security</exclude>
+                                        <exclude>com.bgs.board_game_api.controller</exclude>
+                                        <exclude>com.bgs.board_game_api</exclude>
+                                    </excludes>
+                                </rule>
+                            </rules>
+                        </configuration>
+                    </execution>
+                </executions>
             </plugin>
 		</plugins>
 	</build>

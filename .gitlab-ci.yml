@@ -35,12 +35,28 @@ test:
     policy: pull
   script:
     - .\mvnw.cmd test %MAVEN_CLI_OPTS%
+    - .\mvnw.cmd jacoco:report %MAVEN_CLI_OPTS%
+    - |
+      $xml = [xml](Get-Content "target\site\jacoco\jacoco.xml")
+      $counter = $xml.report.counter | Where-Object { $_.type -eq 'LINE' }
+      $missed = [int]$counter.missed
+      $covered = [int]$counter.covered
+      $total = $missed + $covered
+      $percentage = [math]::Round(($covered / $total) * 100, 2)
+      Write-Host "Total coverage: $percentage%"
+      Write-Host "Coverage report: target/site/jacoco/index.html"
+    - .\mvnw.cmd jacoco:check@jacoco-check %MAVEN_CLI_OPTS%
+  coverage: '/Total coverage:\s*(\d+\.?\d*)%/'
   artifacts:
     when: always
     reports:
       junit: target/surefire-reports/*.xml
+      coverage_report:
+        coverage_format: jacoco
+        path: target/site/jacoco/jacoco.xml
     paths:
       - target/surefire-reports/
+      - target/site/jacoco/
     expire_in: 1 day
 
 sonarqube-check:

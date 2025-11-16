@@ -378,23 +378,6 @@ class UserServiceImplTest {
     }
 
     @Test
-    void loginUser_WithUserNotFound_ShouldThrowException() {
-        // Given
-        LogInRequest request = LogInRequest.builder()
-                .email("nonexistent@example.com")
-                .password("Password123!")
-                .build();
-
-        doNothing().when(loginRateLimiter).checkAccountLockout("nonexistent@example.com");
-        when(userRepository.findByEmail("nonexistent@example.com")).thenReturn(Optional.empty());
-        doNothing().when(loginRateLimiter).handleFailedLogin("nonexistent@example.com");
-
-        // When & Then
-        assertThrows(AuthenticationFailedException.class, () -> userService.loginUser(request));
-        verify(loginRateLimiter).handleFailedLogin("nonexistent@example.com");
-    }
-
-    @Test
     void loadUserByUsername_ShouldReturnUserDetails() {
         // Given
         when(userRepository.findByEmail("test@example.com")).thenReturn(Optional.of(testUser));

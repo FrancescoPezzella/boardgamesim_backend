@@ -1,4 +1,4 @@
-package com.bgs.board_game_api.integration;
+package com.bgs.board_game_api.system;
 
 import java.util.Arrays;
 import java.util.List;

@@ -254,7 +254,9 @@ class GameplayFlowSystemTest {
         startSession(playerAToken, smallSessionId);
 
         GameStateDto initialState = getGameState(playerAToken, smallSessionId);
+        assertNotNull(initialState, "Game state should not be null");
         String currentPlayerUsername = initialState.getCurrentTurnPlayerUsername();
+        assertNotNull(currentPlayerUsername, "Current player username should not be null");
         String currentPlayerToken = currentPlayerUsername.startsWith("IntegrationTest_playerA")
                 ? playerAToken
                 : playerBToken;
@@ -263,10 +265,10 @@ class GameplayFlowSystemTest {
         rollDice(currentPlayerToken, smallSessionId);
         MovePlayerResponse moveResponse = movePlayer(currentPlayerToken, smallSessionId);
 
-        // Then: Game should be finished if player reached last tile (position 2)
-        boolean reachedLastTile = moveResponse.getNewPosition() >= 2;
+        // Then: Game should be finished if player reached last tile (position 4)
+        boolean reachedLastTile = moveResponse.getNewPosition() >= 4;
         assertEquals(reachedLastTile, moveResponse.getGameFinishedDto().getGameFinished(),
-                "Game finished status should match whether player reached last tile (position 2). " +
+                "Game finished status should match whether player reached last tile (position 4). " +
                         "Final position: " + moveResponse.getNewPosition());
 
         // Cleanup
@@ -484,11 +486,14 @@ class GameplayFlowSystemTest {
     }
 
     private Long createSmallGame(String token) {
-        // Create a small game board (0-2) for deterministic win condition testing
+        // Create a small game board (0-4) for deterministic win condition testing
+        // Minimum 5 tiles required by validation
         List<GameTileDto> tiles = Arrays.asList(
                 GameTileDto.builder().position(0).actionType(TileActionType.DEFAULT).actionValue(null).build(),
                 GameTileDto.builder().position(1).actionType(TileActionType.DEFAULT).actionValue(null).build(),
-                GameTileDto.builder().position(2).actionType(TileActionType.DEFAULT).actionValue(null).build());
+                GameTileDto.builder().position(2).actionType(TileActionType.DEFAULT).actionValue(null).build(),
+                GameTileDto.builder().position(3).actionType(TileActionType.DEFAULT).actionValue(null).build(),
+                GameTileDto.builder().position(4).actionType(TileActionType.DEFAULT).actionValue(null).build());
 
         return createGameWithTiles(token, tiles, "IntegrationTest_Small Game");
     }
@@ -511,9 +516,19 @@ class GameplayFlowSystemTest {
 
         ResponseEntity<CreateGameResponse> response = restTemplate.postForEntity(
                 getBaseUrl() + "/games", request, CreateGameResponse.class);
-
+        
+        // Check if request was successful
+        if (!response.getStatusCode().is2xxSuccessful()) {
+            throw new AssertionError("Game creation failed with status: " + response.getStatusCode() + 
+                    ". Response body: " + response.getBody());
+        }
+        
+        assertNotNull(response.getBody(), "Game creation response body is null. Status: " + response.getStatusCode());
         assertNotNull(response.getBody());
-        return response.getBody().getGameId();
+        Long gameId = response.getBody().getGameId();
+        assertNotNull(gameId, "Game ID is null in response. Response body: " + response.getBody() + 
+                ". This suggests the game entity ID was null after save.");
+        return gameId;
     }
 
     private Long createSession(String token, Long gameId) {

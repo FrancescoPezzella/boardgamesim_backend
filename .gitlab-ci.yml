@@ -46,7 +46,7 @@ test:
       $percentage = [math]::Round(($covered / $total) * 100, 2)
       Write-Host "Total coverage: $percentage%"
       Write-Host "Coverage report: target/site/jacoco/index.html"
-    # Run coverage check - will fail if coverage is below 70%
+    # Run coverage check - will fail if coverage for any package is below 30 %
     - .\mvnw.cmd jacoco:check@jacoco-check %MAVEN_CLI_OPTS%
   coverage: '/Total coverage:\s*(\d+\.?\d*)%/'
   artifacts:

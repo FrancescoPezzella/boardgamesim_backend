@@ -185,10 +185,16 @@
                                     </limits>
                                     <excludes>
                                         <!-- Exclude packages that don't need testing and shouldn't be accounted for in the coverage rule -->
-                                        <exclude>**/dto/**</exclude>
-                                        <exclude>**/exception/**</exclude>
-                                        <exclude>**/controller/**</exclude>
-                                        <exclude>**/config/**</exclude>
+                                        <!-- DTO packages -->
+                                        <exclude>com.bgs.board_game_api.dto.game</exclude>
+                                        <exclude>com.bgs.board_game_api.dto.gameplay</exclude>
+                                        <exclude>com.bgs.board_game_api.dto.session</exclude>
+                                        <exclude>com.bgs.board_game_api.dto.user</exclude>
+                                        <exclude>com.bgs.board_game_api.dto.util</exclude>
+                                        <!-- Exception and infrastructure packages -->
+                                        <exclude>com.bgs.board_game_api.common.exception</exclude>
+                                        <exclude>com.bgs.board_game_api.common.security</exclude>
+                                        <exclude>com.bgs.board_game_api.controller</exclude>
                                         <exclude>com.bgs.board_game_api</exclude>
                                     </excludes>
                                 </rule>

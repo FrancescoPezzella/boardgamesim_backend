@@ -31,3 +31,6 @@ build/
 
 ### VS Code ###
 .vscode/
+
+### Custom Script for Testing Docker ###
+test-docker.ps1

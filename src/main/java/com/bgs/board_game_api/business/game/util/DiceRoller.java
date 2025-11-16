@@ -13,6 +13,7 @@ public class DiceRoller {
     public int rollDice(DiceType diceType) {
         return switch (diceType) {
             case D6 -> random.nextInt(6) + 1; // 1-6
+            case D3 -> random.nextInt(3) + 1; // 1-3
             case D20 -> random.nextInt(20) + 1; // 1-20
         };
     }

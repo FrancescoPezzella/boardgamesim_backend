@@ -82,9 +82,8 @@ public class TileActionResolver {
         // Track position progression
         positionProgression.add(teleportTarget);
 
-        // Recursively resolve actions at new position
-        resolveAllActionsRecursively(session, gameState, teleportTarget, positionProgression);
-        return new ActionResolutionResult(TileActionType.TELEPORT);
+        // Recursively resolve actions at new position and return the result
+        return resolveAllActionsRecursively(session, gameState, teleportTarget, positionProgression);
     }
 
     private ActionResolutionResult handleMoveForward(GameSessionEntity session, GameStateEntity gameState, int position,
@@ -111,8 +110,8 @@ public class TileActionResolver {
                 session, currentPlayer, newForwardPosition, lastTilePosition);
 
         if (!forwardGameFinished) {
-            // Recursively resolve actions at new position
-            resolveAllActionsRecursively(session, gameState, newForwardPosition, positionProgression);
+            // Recursively resolve actions at new position and return the result
+            return resolveAllActionsRecursively(session, gameState, newForwardPosition, positionProgression);
         }
         return new ActionResolutionResult(TileActionType.MOVE_FORWARD);
     }
@@ -130,9 +129,8 @@ public class TileActionResolver {
         // Track position progression
         positionProgression.add(newBackPosition);
 
-        // Recursively resolve actions at new position
-        resolveAllActionsRecursively(session, gameState, newBackPosition, positionProgression);
-        return new ActionResolutionResult(TileActionType.MOVE_BACK);
+        // Recursively resolve actions at new position and return the result
+        return resolveAllActionsRecursively(session, gameState, newBackPosition, positionProgression);
     }
 
     private ActionResolutionResult handleRollAgain(GameStateEntity gameState) {

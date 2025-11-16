@@ -83,6 +83,7 @@ public class MetadataServiceImpl implements MetadataService {
     private String getDiceDescription(DiceType diceType) {
         return switch (diceType) {
             case D6 -> "Standard 6-sided dice";
+            case D3 -> "Mario Party cursed 3-sided dice";
             case D20 -> "D&D 20-sided dice";
             default -> "No description added...";
         };
@@ -150,6 +151,7 @@ public class MetadataServiceImpl implements MetadataService {
     private String getDiceColor(DiceType diceType) {
         return switch (diceType) {
             case D6 -> "bg-sky-400";
+            case D3 -> "bg-indigo-400";
             case D20 -> "bg-fuchsia-400";
             default -> "bg-stone-500";
         };
@@ -214,6 +216,7 @@ public class MetadataServiceImpl implements MetadataService {
     private String getDiceIcon(DiceType diceType) {
         return switch (diceType) {
             case D6 -> "Dice6";
+            //case D3 -> ""; idk what to use
             case D20 -> "Dices";
             default -> "Egg";
         };

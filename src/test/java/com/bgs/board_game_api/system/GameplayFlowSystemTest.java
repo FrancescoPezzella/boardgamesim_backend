@@ -1,7 +1,14 @@
 package com.bgs.board_game_api.system;
 
+import java.io.BufferedReader;
+import java.io.FileReader;
+import java.io.IOException;
+import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -19,6 +26,8 @@ import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.TransactionStatus;
 import org.springframework.transaction.support.DefaultTransactionDefinition;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
 
 import com.bgs.board_game_api.common.enums.DeckType;
 import com.bgs.board_game_api.common.enums.DiceType;
@@ -66,6 +75,68 @@ import static org.junit.jupiter.api.Assertions.*;
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 class GameplayFlowSystemTest {
+
+    @DynamicPropertySource
+    static void configureProperties(DynamicPropertyRegistry registry) {
+        // Try environment variables first (for CI/CD), then load from .env file (for local development)
+        String url = System.getenv("SPRING_DATASOURCE_URL");
+        String username = System.getenv("SPRING_DATASOURCE_USERNAME");
+        String password = System.getenv("SPRING_DATASOURCE_PASSWORD");
+        
+        // If not found in environment, try loading from .env file in project root
+        if (url == null || url.isEmpty()) {
+            Map<String, String> envMap = loadEnvFile();
+            url = envMap.get("SPRING_DATASOURCE_URL");
+            username = envMap.getOrDefault("SPRING_DATASOURCE_USERNAME", username);
+            password = envMap.getOrDefault("SPRING_DATASOURCE_PASSWORD", password);
+        }
+        
+        if (url == null || url.isEmpty()) {
+            throw new IllegalStateException("SPRING_DATASOURCE_URL not found in environment variables or .env file");
+        }
+        if (username == null || username.isEmpty()) {
+            throw new IllegalStateException("SPRING_DATASOURCE_USERNAME not found in environment variables or .env file");
+        }
+        if (password == null || password.isEmpty()) {
+            throw new IllegalStateException("SPRING_DATASOURCE_PASSWORD not found in environment variables or .env file");
+        }
+
+        String finalUrl = url;
+        registry.add("spring.datasource.url", () -> finalUrl);
+        String finalUsername = username;
+        registry.add("spring.datasource.username", () -> finalUsername);
+        String finalPassword = password;
+        registry.add("spring.datasource.password", () -> finalPassword);
+    }
+    
+    private static Map<String, String> loadEnvFile() {
+        Map<String, String> envMap = new HashMap<>();
+        try {
+            // .env file is in the parent directory
+            Path currentDir = Paths.get(System.getProperty("user.dir"));
+            Path envPath = currentDir.getParent().resolve(".env");
+            
+            if (envPath.toFile().exists()) {
+                try (BufferedReader reader = new BufferedReader(new FileReader(envPath.toFile()))) {
+                    String line;
+                    while ((line = reader.readLine()) != null) {
+                        line = line.trim();
+                        if (line.isEmpty() || line.startsWith("#")) {
+                            continue;
+                        }
+                        int equalsIndex = line.indexOf('=');
+                        if (equalsIndex > 0) {
+                            String key = line.substring(0, equalsIndex).trim();
+                            String value = line.substring(equalsIndex + 1).trim();
+                            envMap.put(key, value);
+                        }
+                    }
+                }
+            }
+        } catch (IOException ignored) {
+        }
+        return envMap;
+    }
 
     @LocalServerPort
     private int port;
@@ -261,7 +332,7 @@ class GameplayFlowSystemTest {
                 ? playerAToken
                 : playerBToken;
 
-        // When: Roll dice and move (with a small board, any roll >= 2 will reach last tile)
+        // When: Roll dice and move
         rollDice(currentPlayerToken, smallSessionId);
         MovePlayerResponse moveResponse = movePlayer(currentPlayerToken, smallSessionId);
 
@@ -516,17 +587,17 @@ class GameplayFlowSystemTest {
 
         ResponseEntity<CreateGameResponse> response = restTemplate.postForEntity(
                 getBaseUrl() + "/games", request, CreateGameResponse.class);
-        
+
         // Check if request was successful
         if (!response.getStatusCode().is2xxSuccessful()) {
-            throw new AssertionError("Game creation failed with status: " + response.getStatusCode() + 
+            throw new AssertionError("Game creation failed with status: " + response.getStatusCode() +
                     ". Response body: " + response.getBody());
         }
-        
+
         assertNotNull(response.getBody(), "Game creation response body is null. Status: " + response.getStatusCode());
         assertNotNull(response.getBody());
         Long gameId = response.getBody().getGameId();
-        assertNotNull(gameId, "Game ID is null in response. Response body: " + response.getBody() + 
+        assertNotNull(gameId, "Game ID is null in response. Response body: " + response.getBody() +
                 ". This suggests the game entity ID was null after save.");
         return gameId;
     }

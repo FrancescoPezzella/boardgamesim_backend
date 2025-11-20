@@ -79,13 +79,13 @@ deploy:
     - if (docker ps -a -q -f name=bgs) { docker stop bgs }
     - if (docker ps -a -q -f name=bgs) { docker rm bgs }
     - docker run -d --name bgs -p 8081:8081 -e SPRING_DATASOURCE_URL="jdbc:mysql://host.docker.internal:3306/boardgame_db" -e SPRING_DATASOURCE_USERNAME="$SPRING_DATASOURCE_USERNAME" -e SPRING_DATASOURCE_PASSWORD="$SPRING_DATASOURCE_PASSWORD" bgs:$CI_COMMIT_SHA
-    - sleep 15
+    - sleep 20
     - curl -f http://localhost:8081/actuator/health
-    - echo "🚀 Deployment successful! App is running on http://localhost:8081"
-    - echo "📋 Deployed commit - $CI_COMMIT_SHA"
-    - echo "👤 Deployed by $GITLAB_USER_NAME"
+    - echo "Deployment successful! App is running on http://localhost:8081"
+    - echo "Deployed commit - $CI_COMMIT_SHA"
+    - echo "Deployed by $GITLAB_USER_NAME"
     - docker image prune -f
-    - echo "🧹 Cleaned up unused Docker images"
+    - echo "Cleaned up unused Docker images"
   after_script:
     - if ($env:CI_JOB_STATUS -eq "failed") { echo "❌ Deployment failed - check logs above" }
   when: manual

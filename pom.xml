@@ -32,6 +32,11 @@
         <maven.compiler.release>21</maven.compiler.release>
         <!-- Override vulnerable logback version -->
         <logback.version>1.5.19</logback.version>
+
+        <!-- Sonarqube Website Config -->
+        <sonar.projectKey>I563434_board-game-simulator-backend_38345fee-9ad7-4d73-92d3-e25883544a3c</sonar.projectKey>
+        <sonar.projectName>BoardGameSimulator-Backend</sonar.projectName>
+        <sonar.qualitygate.wait>true</sonar.qualitygate.wait>
     </properties>
 	<dependencies>
 		<dependency>
@@ -123,7 +128,7 @@
 				<groupId>org.springframework.boot</groupId>
 				<artifactId>spring-boot-maven-plugin</artifactId>
 			</plugin>
-            <!-- Sonarqube Checks -->
+            <!-- SpotBugs Static Analysis -->
             <plugin>
                 <groupId>com.github.spotbugs</groupId>
                 <artifactId>spotbugs-maven-plugin</artifactId>
@@ -133,6 +138,12 @@
                     <threshold>High</threshold>
                     <failOnError>true</failOnError>
                 </configuration>
+            </plugin>
+            <!-- SonarQube Scanner for Maven -->
+            <plugin>
+                <groupId>org.sonarsource.scanner.maven</groupId>
+                <artifactId>sonar-maven-plugin</artifactId>
+                <version>3.11.0.3922</version>
             </plugin>
             <!-- JaCoCo Code Coverage -->
             <plugin>

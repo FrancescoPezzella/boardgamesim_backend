@@ -12,8 +12,6 @@ public interface GameTileRepository extends JpaRepository<GameTileEntity, Long> 
 
     List<GameTileEntity> findByGameIdOrderByPosition(Long gameId);
 
-    void deleteByGameId(Long gameId);
-
     Optional<GameTileEntity> findByGame_IdAndPosition(Long gameId, Integer position);
 
 }

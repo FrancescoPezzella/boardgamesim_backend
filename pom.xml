@@ -34,7 +34,7 @@
         <logback.version>1.5.19</logback.version>
 
         <!-- Sonarqube Website Config -->
-        <sonar.projectKey>I563434_board-game-simulator-backend_38345fee-9ad7-4d73-92d3-e25883544a3c</sonar.projectKey>
+        <sonar.projectKey>I563434_board-game-simulator-backend_38dcf8ad-b764-4681-ad6e-4e723514a1ec</sonar.projectKey>
         <sonar.projectName>BoardGameSimulator-Backend</sonar.projectName>
         <sonar.qualitygate.wait>true</sonar.qualitygate.wait>
     </properties>

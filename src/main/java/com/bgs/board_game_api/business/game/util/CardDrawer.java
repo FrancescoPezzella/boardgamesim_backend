@@ -18,16 +18,15 @@ public class CardDrawer {
 
     private final CardRepository cardRepository;
     private final DrawnCardRepository drawnCardRepository;
-    private static final ThreadLocal<SecureRandom> SECURE_RANDOM =
-            ThreadLocal.withInitial(SecureRandom::new);
+    private final SecureRandom random = new SecureRandom();
 
     public String drawRandomCard(GameSessionEntity session, DeckEntity deck) {
-        SecureRandom random = SECURE_RANDOM.get();
         if (deck == null) {
             return null;
         }
 
         List<CardEntity> allCards = cardRepository.findByDeck(deck);
+
         if (allCards.isEmpty()) {
             return null;
         }
@@ -47,7 +46,8 @@ public class CardDrawer {
         }
 
         // Draw a random card from available cards
-        CardEntity drawnCard = availableCards.get(random.nextInt(availableCards.size()));
+        int randomIndex = random.nextInt(availableCards.size());
+        CardEntity drawnCard = availableCards.get(randomIndex);
 
         // Mark card as drawn for this session
         DrawnCardEntity drawnCardRecord = DrawnCardEntity.builder()

@@ -8,11 +8,9 @@ import java.security.SecureRandom;
 @Component
 public class DiceRoller {
 
-    private static final ThreadLocal<SecureRandom> SECURE_RANDOM =
-            ThreadLocal.withInitial(SecureRandom::new);
+    private final SecureRandom random = new SecureRandom();
 
     public int rollDice(DiceType diceType) {
-        SecureRandom random = SECURE_RANDOM.get();
         return switch (diceType) {
             case D6 -> random.nextInt(6) + 1; // 1-6
             case D3 -> random.nextInt(3) + 1; // 1-3

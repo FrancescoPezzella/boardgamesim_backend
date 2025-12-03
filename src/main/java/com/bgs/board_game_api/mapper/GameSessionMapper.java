@@ -9,7 +9,6 @@ import com.bgs.board_game_api.persistence.entity.GameSessionPlayerEntity;
 
 import java.util.Comparator;
 import java.util.List;
-import java.util.stream.Collectors;
 
 public final class GameSessionMapper {
 
@@ -22,7 +21,7 @@ public final class GameSessionMapper {
                     .map(GameSessionMapper::toPlayerDto)
                     .sorted(Comparator.comparing(SessionPlayerData::getPlayerOrder,
                                     Comparator.nullsLast(Comparator.naturalOrder())))
-                    .collect(Collectors.toList()) : List.of();
+                    .toList() : List.of();
 
         return SessionDto.builder()
                 .sessionId(entity.getId())

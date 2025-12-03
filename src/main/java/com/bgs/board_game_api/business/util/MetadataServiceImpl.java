@@ -9,8 +9,8 @@ import org.springframework.stereotype.Service;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
-import java.util.stream.Collectors;
 
+@SuppressWarnings({"SwitchStatementWithTooFewBranches", "UnnecessaryDefault"})
 @RequiredArgsConstructor
 @Service
 public class MetadataServiceImpl implements MetadataService {
@@ -32,7 +32,7 @@ public class MetadataServiceImpl implements MetadataService {
     private MetadataListDto createMetadataListDto(String type, Enum<?>[] values) {
         List<MetadataDto> metadata = Arrays.stream(values)
                 .map(value -> createMetadataDto(type, value))
-                .collect(Collectors.toList());
+                .toList();
         return new MetadataListDto(type, metadata);
     }
 
@@ -216,18 +216,17 @@ public class MetadataServiceImpl implements MetadataService {
     private String getDiceIcon(DiceType diceType) {
         return switch (diceType) {
             case D6 -> "Dice6";
-            //case D3 -> ""; idk what to use
+            case D3 -> "Dice3";
             case D20 -> "Dices";
             default -> "Egg";
         };
     }
 
     private String getDeckIcon(DeckType deckType) {
-        // Change icons later
         return switch (deckType) {
-            case CUSTOM_DECK -> "Egg";
-            case MONOPOLY_DECK -> "Egg";
-            case GAME_OF_LIFE_DECK -> "Egg";
+            case CUSTOM_DECK -> "Receipt";
+            case MONOPOLY_DECK -> "ReceiptEuro";
+            case GAME_OF_LIFE_DECK -> "ReceiptText";
             default -> "Egg";
         };
     }

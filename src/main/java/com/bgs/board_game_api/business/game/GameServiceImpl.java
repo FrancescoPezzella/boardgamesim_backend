@@ -23,7 +23,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.Arrays;
-import java.util.stream.Collectors;
 
 @Service
 @AllArgsConstructor
@@ -49,7 +48,7 @@ public class GameServiceImpl implements GameService {
         List<GameDto> games = gameRepository.findAll()
                 .stream()
                 .map(GameMapper::toDto)
-                .collect(Collectors.toList());
+                .toList();
 
         return GetAllGamesResponse.builder()
                 .games(games)

@@ -23,7 +23,6 @@ import lombok.AllArgsConstructor;
 import java.time.LocalDateTime;
 import java.util.Collections;
 import java.util.List;
-import java.util.stream.Collectors;
 
 @Service
 @Slf4j
@@ -47,7 +46,7 @@ public class UserServiceImpl implements UserService, UserDetailsService {
         List<UserDto> users = userRepository.findAll()
                 .stream()
                 .map(UserMapper::toDto)
-                .collect(Collectors.toList());
+                .toList();
 
         return GetAllUsersResponse.builder()
                 .users(users)

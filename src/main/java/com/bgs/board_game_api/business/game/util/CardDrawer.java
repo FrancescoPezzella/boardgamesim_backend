@@ -9,9 +9,8 @@ import com.bgs.board_game_api.persistence.entity.GameSessionEntity;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
+import java.security.SecureRandom;
 import java.util.List;
-import java.util.Random;
-import java.util.stream.Collectors;
 
 @Component
 @RequiredArgsConstructor
@@ -19,9 +18,11 @@ public class CardDrawer {
 
     private final CardRepository cardRepository;
     private final DrawnCardRepository drawnCardRepository;
-    private final Random random = new Random();
+    private static final ThreadLocal<SecureRandom> SECURE_RANDOM =
+            ThreadLocal.withInitial(SecureRandom::new);
 
     public String drawRandomCard(GameSessionEntity session, DeckEntity deck) {
+        SecureRandom random = SECURE_RANDOM.get();
         if (deck == null) {
             return null;
         }
@@ -37,7 +38,7 @@ public class CardDrawer {
         // Filter out already drawn cards
         List<CardEntity> availableCards = allCards.stream()
                 .filter(card -> !drawnCardIds.contains(card.getId()))
-                .collect(Collectors.toList());
+                .toList();
 
         // If all cards are drawn, reset the deck for this session
         if (availableCards.isEmpty()) {

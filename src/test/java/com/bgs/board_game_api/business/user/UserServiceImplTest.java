@@ -199,12 +199,12 @@ class UserServiceImplTest {
     void registerUser_WithExistingEmail_ShouldThrowException() {
         // Given
         RegisterRequest request = RegisterRequest.builder()
-                .username("newuser")
+                .username("New User")
                 .email("test@example.com")
                 .password("Password123!")
                 .build();
 
-        when(userRepository.existsByUsername("newuser")).thenReturn(false);
+        when(userRepository.existsByUsername("New User")).thenReturn(false);
         when(userRepository.existsByEmail("test@example.com")).thenReturn(true);
 
         // When & Then
@@ -261,7 +261,7 @@ class UserServiceImplTest {
         // Given
         UpdateUsernameRequest request = UpdateUsernameRequest.builder()
                 .id(1L)
-                .username("newusername")
+                .username("New Username")
                 .build();
 
         when(userRepository.existsById(1L)).thenReturn(true);
@@ -273,7 +273,7 @@ class UserServiceImplTest {
 
         // Then
         verify(userRepository).save(argThat(user -> user.getId().equals(1L) &&
-                user.getUsername().equals("newusername") &&
+                user.getUsername().equals("New Username") &&
                 user.getEmail().equals(testUser.getEmail())));
     }
 
@@ -282,7 +282,7 @@ class UserServiceImplTest {
         // Given
         UpdateUsernameRequest request = UpdateUsernameRequest.builder()
                 .id(999L)
-                .username("newusername")
+                .username("New Username")
                 .build();
 
         when(userRepository.existsById(999L)).thenReturn(false);

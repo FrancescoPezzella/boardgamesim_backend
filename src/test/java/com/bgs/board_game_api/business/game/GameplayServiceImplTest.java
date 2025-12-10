@@ -34,8 +34,6 @@ import com.bgs.board_game_api.persistence.entity.GameStateEntity;
 import com.bgs.board_game_api.persistence.entity.UserEntity;
 
 import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)

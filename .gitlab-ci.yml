@@ -1,12 +1,18 @@
 stages:
   - build
   - test
-  - sonarqube-check
+  - build-sonar
+  - code-quality
   - deploy
+
+image: maven:3-eclipse-temurin-17
 
 variables:
   MAVEN_OPTS: "-Dmaven.repo.local=.m2/repository"
   MAVEN_CLI_OPTS: "-B --no-transfer-progress"
+  # Build-Sonar variables
+  SONAR_USER_HOME: "${CI_PROJECT_DIR}/.sonar"  # Defines the location of the analysis task cache
+  GIT_DEPTH: "0"  # Tells git to fetch all the branches of the project, required by the analysis task
 
 cache:
   key: "maven-$CI_COMMIT_REF_SLUG"
@@ -25,6 +31,9 @@ build:
     paths:
       - target/*.jar
     expire_in: 1 hour
+  rules:
+    - if: $CI_PIPELINE_SOURCE == 'merge_request_event'
+    - if: $CI_COMMIT_BRANCH
 
 test:
   stage: test
@@ -58,19 +67,41 @@ test:
       - target/surefire-reports/
       - target/site/jacoco/
     expire_in: 1 day
+  rules:
+    - if: $CI_PIPELINE_SOURCE == 'merge_request_event'
+    - if: $CI_COMMIT_BRANCH
 
-sonarqube-check:
-  stage: sonarqube-check
+
+build-sonar:
+  stage: build-sonar
+  cache:
+    policy: pull-push
+    key: "sonar-cache-$CI_COMMIT_REF_SLUG"
+    paths:
+      - "${SONAR_USER_HOME}/cache"
+      - sonar-scanner/
+  script:
+  - .\mvnw "verify" "org.sonarsource.scanner.maven:sonar-maven-plugin:sonar" "-Dsonar.host.url=$env:SONAR_HOST_URL" "-Dsonar.login=$env:SONAR_TOKEN"
+  rules:
+    - if: $CI_PIPELINE_SOURCE == 'merge_request_event'
+    - if: $CI_COMMIT_BRANCH == 'main'
+    - if: $CI_COMMIT_BRANCH == 'development'
+
+code-quality:
+  stage: code-quality
   script:
     - .\mvnw.cmd compile spotbugs:spotbugs --no-transfer-progress
     - Get-ChildItem target -Recurse -Name | Select-String spotbugs
     - .\mvnw.cmd spotbugs:check --no-transfer-progress
-    - echo "✅ Static analysis passed - no serious bugs found"
+    - echo "Static analysis passed - no serious bugs found"
   artifacts:
     when: always
     paths:
       - target/**/*spotbugs*
     expire_in: 1 week
+  rules:
+    - if: $CI_PIPELINE_SOURCE == 'merge_request_event'
+    - if: $CI_COMMIT_BRANCH
 
 deploy:
   stage: deploy
@@ -79,15 +110,16 @@ deploy:
     - if (docker ps -a -q -f name=bgs) { docker stop bgs }
     - if (docker ps -a -q -f name=bgs) { docker rm bgs }
     - docker run -d --name bgs -p 8081:8081 -e SPRING_DATASOURCE_URL="jdbc:mysql://host.docker.internal:3306/boardgame_db" -e SPRING_DATASOURCE_USERNAME="$SPRING_DATASOURCE_USERNAME" -e SPRING_DATASOURCE_PASSWORD="$SPRING_DATASOURCE_PASSWORD" bgs:$CI_COMMIT_SHA
-    - sleep 15
+    - sleep 30
     - curl -f http://localhost:8081/actuator/health
-    - echo "🚀 Deployment successful! App is running on http://localhost:8081"
-    - echo "📋 Deployed commit - $CI_COMMIT_SHA"
-    - echo "👤 Deployed by $GITLAB_USER_NAME"
+    - echo "Deployment successful! App is running on http://localhost:8081"
+    - echo "Deployed commit - $CI_COMMIT_SHA"
+    - echo "Deployed by $GITLAB_USER_NAME"
     - docker image prune -f
-    - echo "🧹 Cleaned up unused Docker images"
+    - echo "Cleaned up unused Docker images"
   after_script:
-    - if ($env:CI_JOB_STATUS -eq "failed") { echo "❌ Deployment failed - check logs above" }
+    - if ($env:CI_JOB_STATUS -eq "failed") { echo "Deployment failed - check logs above" }
   when: manual
-  only:
-    - main
+  rules:
+    - if: $CI_PIPELINE_SOURCE == 'merge_request_event'
+    - if: $CI_COMMIT_BRANCH == 'main'

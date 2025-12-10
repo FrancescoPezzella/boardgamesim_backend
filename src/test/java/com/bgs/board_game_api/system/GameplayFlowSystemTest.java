@@ -495,15 +495,7 @@ class GameplayFlowSystemTest {
     }
 
     // Helper methods
-
-    private static class LoginResult {
-        String token;
-        Long userId;
-
-        LoginResult(String token, Long userId) {
-            this.token = token;
-            this.userId = userId;
-        }
+    private record LoginResult(String token, Long userId) {
     }
 
     private LoginResult registerAndLogin(String username, String email) {

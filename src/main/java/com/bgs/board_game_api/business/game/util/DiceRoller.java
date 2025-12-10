@@ -3,12 +3,12 @@ package com.bgs.board_game_api.business.game.util;
 import com.bgs.board_game_api.common.enums.DiceType;
 import org.springframework.stereotype.Component;
 
-import java.util.Random;
+import java.security.SecureRandom;
 
 @Component
 public class DiceRoller {
 
-    private final Random random = new Random();
+    private final SecureRandom random = new SecureRandom();
 
     public int rollDice(DiceType diceType) {
         return switch (diceType) {

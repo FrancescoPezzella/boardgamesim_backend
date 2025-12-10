@@ -21,7 +21,6 @@ import jakarta.persistence.PersistenceContext;
 import java.time.LocalDateTime;
 import java.util.Collections;
 import java.util.List;
-import java.util.stream.Collectors;
 
 @Service
 @AllArgsConstructor
@@ -49,7 +48,7 @@ public class GameSessionServiceImpl implements GameSessionService {
         return sessions.stream()
                 .filter(session -> playerRepository.countBySession_Id(session.getId()) < session.getMaxPlayers())
                 .map(GameSessionMapper::toDto)
-                .collect(Collectors.toList());
+                .toList();
     }
 
     @Override
@@ -71,7 +70,7 @@ public class GameSessionServiceImpl implements GameSessionService {
         return playerSessions.stream()
                 .map(GameSessionPlayerEntity::getSession)
                 .map(GameSessionMapper::toDto)
-                .collect(Collectors.toList());
+                .toList();
     }
 
     @Override

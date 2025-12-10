@@ -9,9 +9,8 @@ import com.bgs.board_game_api.persistence.entity.GameSessionEntity;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
+import java.security.SecureRandom;
 import java.util.List;
-import java.util.Random;
-import java.util.stream.Collectors;
 
 @Component
 @RequiredArgsConstructor
@@ -19,7 +18,7 @@ public class CardDrawer {
 
     private final CardRepository cardRepository;
     private final DrawnCardRepository drawnCardRepository;
-    private final Random random = new Random();
+    private final SecureRandom random = new SecureRandom();
 
     public String drawRandomCard(GameSessionEntity session, DeckEntity deck) {
         if (deck == null) {
@@ -27,6 +26,7 @@ public class CardDrawer {
         }
 
         List<CardEntity> allCards = cardRepository.findByDeck(deck);
+
         if (allCards.isEmpty()) {
             return null;
         }
@@ -37,7 +37,7 @@ public class CardDrawer {
         // Filter out already drawn cards
         List<CardEntity> availableCards = allCards.stream()
                 .filter(card -> !drawnCardIds.contains(card.getId()))
-                .collect(Collectors.toList());
+                .toList();
 
         // If all cards are drawn, reset the deck for this session
         if (availableCards.isEmpty()) {
@@ -46,7 +46,8 @@ public class CardDrawer {
         }
 
         // Draw a random card from available cards
-        CardEntity drawnCard = availableCards.get(random.nextInt(availableCards.size()));
+        int randomIndex = random.nextInt(availableCards.size());
+        CardEntity drawnCard = availableCards.get(randomIndex);
 
         // Mark card as drawn for this session
         DrawnCardEntity drawnCardRecord = DrawnCardEntity.builder()

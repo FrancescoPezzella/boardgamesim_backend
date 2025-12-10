@@ -8,7 +8,6 @@ import com.bgs.board_game_api.persistence.entity.GameTileEntity;
 
 import java.util.Comparator;
 import java.util.List;
-import java.util.stream.Collectors;
 
 public final class GameMapper {
 
@@ -19,7 +18,7 @@ public final class GameMapper {
         List<GameTileDto> tiles = entity.getTiles() != null
                 ? entity.getTiles().stream()
                         .map(GameMapper::toTileDto)
-                        .collect(Collectors.toList())
+                        .toList()
                 : List.of();
 
         return GameDto.builder()
@@ -51,14 +50,14 @@ public final class GameMapper {
                         .actionType(tileDto.getActionType())
                         .actionValue(tileDto.getActionValue())
                         .build())
-                .collect(Collectors.toList());
+                        .toList();
     }
 
     public static CreateGameResponse toCreateResponse(GameEntity entity, String message) {
         List<GameTileDto> tiles = entity.getTiles() != null
                 ? entity.getTiles().stream()
                 .map(GameMapper::toTileDto)
-                .collect(Collectors.toList())
+                .toList()
                 : List.of();
 
         return CreateGameResponse.builder()

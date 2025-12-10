@@ -75,6 +75,7 @@ public class UserServiceImpl implements UserService, UserDetailsService {
                 .username(request.getUsername())
                 .email(request.getEmail())
                 .password(hashedPassword)
+                .hasAgreedToTermsOfService(request.getHasAgreedToTermsOfService())
                 .lastLogin(null)
                 .build();
 
@@ -86,6 +87,7 @@ public class UserServiceImpl implements UserService, UserDetailsService {
                 .id(savedUser.getId())
                 .username(savedUser.getUsername())
                 .email(savedUser.getEmail())
+                .hasAgreedToTermsOfService(savedUser.getHasAgreedToTermsOfService())
                 .lastLogin(savedUser.getLastLogin())
                 .build();
 

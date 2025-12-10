@@ -45,8 +45,8 @@ public class AuthControllerIntegrationTest {
     @BeforeEach
     void setUp() {
         request = RegisterRequest.builder()
-                .username("testuser")
-                .email("test@example.com")
+                .username("TestUser")
+                .email("Test@example.com")
                 .password("Password123")
                 .build();
 
@@ -61,7 +61,7 @@ public class AuthControllerIntegrationTest {
 
     @AfterEach
     void tearDown() {
-        userRepository.findByEmail("test@example.com").ifPresent(userRepository::delete);
+        userRepository.findByEmail("Test@example.com").ifPresent(userRepository::delete);
     }
 
     @Test
@@ -72,19 +72,19 @@ public class AuthControllerIntegrationTest {
         assertEquals(HttpStatus.CREATED, response.getStatusCode());
         assertNotNull(response.getBody());
         assertNotNull(response.getBody().getUser());
-        assertEquals("testuser", response.getBody().getUser().getUsername());
-        assertEquals("test@example.com", response.getBody().getUser().getEmail());
+        assertEquals("TestUser", response.getBody().getUser().getUsername());
+        assertEquals("Test@example.com", response.getBody().getUser().getEmail());
         assertNotNull(response.getBody().getUser().getId());
-        assertTrue(userRepository.existsByUsername("testuser"));
-        assertTrue(userRepository.existsByEmail("test@example.com"));
+        assertTrue(userRepository.existsByUsername("TestUser"));
+        assertTrue(userRepository.existsByEmail("Test@example.com"));
     }
 
     @Test
     void registerUser_WithDuplicateUsername_ShouldReturnConflict() {
         // Given & When: A user already exists
         RegisterRequest duplicateRequest = RegisterRequest.builder()
-                .username("testuser")
-                .email("test@example.com")
+                .username("TestUser")
+                .email("Test@example.com")
                 .password("Password123")
                 .build();
 
@@ -105,8 +105,8 @@ public class AuthControllerIntegrationTest {
     void registerUser_WithDuplicateEmail_ShouldReturnConflict() {
         // Given & When: A user already exists
         RegisterRequest duplicateRequest = RegisterRequest.builder()
-                .username("testuser2")
-                .email("test@example.com")
+                .username("TestUser2")
+                .email("Test@example.com")
                 .password("Password123")
                 .build();
 

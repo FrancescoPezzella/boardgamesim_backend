@@ -44,7 +44,7 @@ import static org.junit.jupiter.api.Assertions.*;
         "spring.jpa.hibernate.ddl-auto=create-drop",
         "spring.flyway.enabled=false"
 })
-public class GameControllerIntegrationTest {
+class GameControllerIntegrationTest {
 
     @Autowired
     private TestRestTemplate restTemplate;

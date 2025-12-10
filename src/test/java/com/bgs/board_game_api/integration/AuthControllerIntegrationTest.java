@@ -27,7 +27,7 @@ import static org.junit.jupiter.api.Assertions.*;
         "spring.jpa.hibernate.ddl-auto=create-drop",
         "spring.flyway.enabled=false"
 })
-public class AuthControllerIntegrationTest {
+class AuthControllerIntegrationTest {
 
     @Autowired
     private TestRestTemplate restTemplate;
@@ -89,16 +89,16 @@ public class AuthControllerIntegrationTest {
                 .build();
 
         HttpEntity<RegisterRequest> duplicateEntity = new HttpEntity<>(duplicateRequest);
-        ResponseEntity<String> response = restTemplate.postForEntity(
+        ResponseEntity<String> responseLocal = restTemplate.postForEntity(
                 "http://localhost:" + port + "/auth/register",
                 duplicateEntity,
                 String.class
         );
 
         // Then
-        assertEquals(HttpStatus.CONFLICT, response.getStatusCode());
-        assertNotNull(response.getBody());
-        assertTrue(response.getBody().contains("Username already taken"));
+        assertEquals(HttpStatus.CONFLICT, responseLocal.getStatusCode());
+        assertNotNull(responseLocal.getBody());
+        assertTrue(responseLocal.getBody().contains("Username already taken"));
     }
 
     @Test
@@ -111,16 +111,16 @@ public class AuthControllerIntegrationTest {
                 .build();
 
         HttpEntity<RegisterRequest> duplicateEntity = new HttpEntity<>(duplicateRequest);
-        ResponseEntity<String> response = restTemplate.postForEntity(
+        ResponseEntity<String> responseLocal = restTemplate.postForEntity(
                 "http://localhost:" + port + "/auth/register",
                 duplicateEntity,
                 String.class
         );
 
         // Then
-        assertEquals(HttpStatus.CONFLICT, response.getStatusCode());
-        assertNotNull(response.getBody());
-        assertTrue(response.getBody().contains("Email already registered"));
+        assertEquals(HttpStatus.CONFLICT, responseLocal.getStatusCode());
+        assertNotNull(responseLocal.getBody());
+        assertTrue(responseLocal.getBody().contains("Email already registered"));
     }
 
 }

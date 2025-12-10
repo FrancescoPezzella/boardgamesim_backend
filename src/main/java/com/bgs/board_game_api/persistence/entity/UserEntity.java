@@ -28,6 +28,9 @@ public class UserEntity {
     @Column(nullable = false)
     private String password;
 
+    @Column (name = "has_agreed_to_terms_of_service")// Users by default have NOT agreed to terms of service
+    private Boolean hasAgreedToTermsOfService;
+
     @Column(name = "last_login")
     private LocalDateTime lastLogin;
 

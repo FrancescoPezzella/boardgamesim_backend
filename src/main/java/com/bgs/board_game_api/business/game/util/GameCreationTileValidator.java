@@ -82,7 +82,7 @@ public class GameCreationTileValidator {
         int currentPosition = startPosition;
 
         // Follow the chain until we hit a non-movement tile or reach max
-        while (chainLength < 4) {
+        while (chainLength < 4 && chainLength <= totalTiles) {
             // Calculate next position based on current tile
             int nextPosition = calculateNextPosition(tileArray[currentPosition], currentPosition, totalTiles);
 
@@ -96,9 +96,6 @@ public class GameCreationTileValidator {
 
             chainLength++;
             currentPosition = nextPosition;
-
-            // Safety check to prevent infinite loops in validation
-            if (chainLength > totalTiles) break;
         }
 
         return chainLength;

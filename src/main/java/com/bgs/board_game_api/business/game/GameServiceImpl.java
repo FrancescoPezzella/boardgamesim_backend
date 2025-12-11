@@ -3,6 +3,8 @@ package com.bgs.board_game_api.business.game;
 import com.bgs.board_game_api.business.game.util.GameCreationTileValidator;
 import com.bgs.board_game_api.business.user.GetUserEmail;
 import com.bgs.board_game_api.common.enums.GameStatus;
+import com.bgs.board_game_api.common.exception.AuthenticatedUserNotFoundException;
+import com.bgs.board_game_api.common.exception.DeckTypeNotFoundException;
 import com.bgs.board_game_api.common.exception.ForbiddenException;
 import com.bgs.board_game_api.common.exception.GameNotFoundException;
 import com.bgs.board_game_api.dto.game.*;
@@ -62,7 +64,7 @@ public class GameServiceImpl implements GameService {
         // Get current authenticated user
         String currentUserEmail = GetUserEmail.getCurrentUserEmail();
         UserEntity currentUser = userRepository.findByEmail(currentUserEmail)
-                .orElseThrow(() -> new IllegalStateException("Authenticated user not found in database"));
+                .orElseThrow(AuthenticatedUserNotFoundException::new);
 
         // Validate tile positions and teleport targets
         gameCreationTileValidator.validateTiles(request.getTiles());
@@ -71,7 +73,7 @@ public class GameServiceImpl implements GameService {
         DeckEntity deckEntity = null;
         if (request.getDeckType() != null) {
             deckEntity = deckRepository.findByDeckType(request.getDeckType())
-                    .orElseThrow(() -> new IllegalArgumentException("Deck type not found: " + request.getDeckType()));
+                    .orElseThrow(() -> new DeckTypeNotFoundException(request.getDeckType().name()));
         }
 
         GameEntity gameEntity = GameEntity.builder()
@@ -98,7 +100,7 @@ public class GameServiceImpl implements GameService {
         // Get current authenticated user
         String currentUserEmail = GetUserEmail.getCurrentUserEmail();
         UserEntity currentUser = userRepository.findByEmail(currentUserEmail)
-                .orElseThrow(() -> new IllegalStateException("Authenticated user not found in database"));
+                .orElseThrow(AuthenticatedUserNotFoundException::new);
 
         // Load existing game
         GameEntity existingGame = gameRepository.findById(gameId)
@@ -127,7 +129,7 @@ public class GameServiceImpl implements GameService {
         DeckEntity deckEntity = null;
         if (request.getDeckType() != null) {
             deckEntity = deckRepository.findByDeckType(request.getDeckType())
-                    .orElseThrow(() -> new IllegalArgumentException("Deck type not found: " + request.getDeckType()));
+                    .orElseThrow(() -> new DeckTypeNotFoundException(request.getDeckType().name()));
         }
 
         // Update game fields (but NOT creator)
@@ -152,7 +154,7 @@ public class GameServiceImpl implements GameService {
         // Get current authenticated user
         String currentUserEmail = GetUserEmail.getCurrentUserEmail();
         UserEntity currentUser = userRepository.findByEmail(currentUserEmail)
-                .orElseThrow(() -> new IllegalStateException("Authenticated user not found in database"));
+                .orElseThrow(AuthenticatedUserNotFoundException::new);
 
         // Load game
         GameEntity game = gameRepository.findById(gameId)

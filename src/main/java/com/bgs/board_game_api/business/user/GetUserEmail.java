@@ -7,6 +7,10 @@ import org.springframework.security.core.userdetails.UserDetails;
 
 public class GetUserEmail {
 
+    private GetUserEmail() {
+        // Utility class - prevent instantiation
+    }
+
     // Gets the email of the currently authenticated user from SecurityContext.
     public static String getCurrentUserEmail() {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
@@ -15,8 +19,8 @@ public class GetUserEmail {
         }
 
         Object principal = authentication.getPrincipal();
-        if (principal instanceof UserDetails) {
-            return ((UserDetails) principal).getUsername();
+        if (principal instanceof UserDetails userDetails) {
+            return userDetails.getUsername();
         } else {
             return principal.toString();
         }

@@ -3,17 +3,18 @@ package com.bgs.board_game_api.business.game;
 import com.bgs.board_game_api.business.user.GetUserEmail;
 import com.bgs.board_game_api.common.enums.GamePhase;
 import com.bgs.board_game_api.common.enums.GameStatus;
+import com.bgs.board_game_api.common.exception.AuthenticatedUserNotFoundException;
 import com.bgs.board_game_api.common.exception.ForbiddenException;
 import com.bgs.board_game_api.common.exception.GameNotFoundException;
-import com.bgs.board_game_api.common.websocket.WebSocketSessionManager;
+import com.bgs.board_game_api.common.exception.SessionNotFoundException;
 import com.bgs.board_game_api.dto.session.CreateSessionRequest;
 import com.bgs.board_game_api.dto.session.CreateSessionResponse;
 import com.bgs.board_game_api.dto.session.JoinSessionResponse;
+import com.bgs.board_game_api.business.game.util.SessionWebSocketBroadcaster;
 import com.bgs.board_game_api.dto.session.SessionDto;
 import com.bgs.board_game_api.mapper.GameSessionMapper;
 import com.bgs.board_game_api.persistence.*;
 import com.bgs.board_game_api.persistence.entity.*;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.AllArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -22,9 +23,7 @@ import jakarta.persistence.PersistenceContext;
 
 import java.time.LocalDateTime;
 import java.util.Collections;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 
 @Service
 @AllArgsConstructor
@@ -35,8 +34,7 @@ public class GameSessionServiceImpl implements GameSessionService {
     private final GameSessionRepository sessionRepository;
     private final GameSessionPlayerRepository playerRepository;
     private final GameStateRepository gameStateRepository;
-    private final WebSocketSessionManager webSocketSessionManager;
-    private final ObjectMapper objectMapper;
+    private final SessionWebSocketBroadcaster sessionWebSocketBroadcaster;
 
     @PersistenceContext
     private EntityManager entityManager;
@@ -60,7 +58,7 @@ public class GameSessionServiceImpl implements GameSessionService {
     @Override
     public SessionDto getSession(long sessionId) {
         GameSessionEntity session = sessionRepository.findById(sessionId)
-                .orElseThrow(() -> new IllegalArgumentException("Session not found with id: " + sessionId));
+                .orElseThrow(() -> new SessionNotFoundException(sessionId));
 
         return GameSessionMapper.toDto(session);
     }
@@ -69,7 +67,7 @@ public class GameSessionServiceImpl implements GameSessionService {
     public List<SessionDto> getUserSessions() {
         String currentUserEmail = GetUserEmail.getCurrentUserEmail();
         UserEntity currentUser = userRepository.findByEmail(currentUserEmail)
-                .orElseThrow(() -> new IllegalStateException("Authenticated user not found in database"));
+                .orElseThrow(AuthenticatedUserNotFoundException::new);
 
         List<GameSessionPlayerEntity> playerSessions = playerRepository.findByUser_Id(currentUser.getId());
 
@@ -84,7 +82,7 @@ public class GameSessionServiceImpl implements GameSessionService {
     public CreateSessionResponse createSession(CreateSessionRequest request) {
         String currentUserEmail = GetUserEmail.getCurrentUserEmail();
         UserEntity currentUser = userRepository.findByEmail(currentUserEmail)
-                .orElseThrow(() -> new IllegalStateException("Authenticated user not found in database"));
+                .orElseThrow(AuthenticatedUserNotFoundException::new);
 
         GameEntity game = gameRepository.findById(request.getGameId())
                 .orElseThrow(() -> new GameNotFoundException(request.getGameId()));
@@ -139,10 +137,10 @@ public class GameSessionServiceImpl implements GameSessionService {
     public JoinSessionResponse joinSession(long sessionId) {
         String currentUserEmail = GetUserEmail.getCurrentUserEmail();
         UserEntity currentUser = userRepository.findByEmail(currentUserEmail)
-                .orElseThrow(() -> new IllegalStateException("Authenticated user not found in database"));
+                .orElseThrow(AuthenticatedUserNotFoundException::new);
 
         GameSessionEntity session = sessionRepository.findById(sessionId)
-                .orElseThrow(() -> new IllegalArgumentException("Session not found with id: " + sessionId));
+                .orElseThrow(() -> new SessionNotFoundException(sessionId));
 
         // Validate session state
         if (session.getStatus() != GameStatus.NOT_STARTED) {
@@ -176,21 +174,7 @@ public class GameSessionServiceImpl implements GameSessionService {
         clearAllTurnOrders(sessionId, players);
 
         // Broadcast session update via WebSocket with full session data
-        try {
-            // Reload session to get updated player list
-            GameSessionEntity updatedSession = sessionRepository.findById(sessionId)
-                    .orElseThrow(() -> new IllegalArgumentException("Session not found"));
-            SessionDto sessionDto = GameSessionMapper.toDto(updatedSession);
-            
-            Map<String, Object> message = new HashMap<>();
-            message.put("type", "SESSION_UPDATE");
-            message.put("data", sessionDto);
-            String jsonMessage = objectMapper.writeValueAsString(message);
-            webSocketSessionManager.broadcastToSession(sessionId, jsonMessage);
-        } catch (Exception e) {
-            // Log error but don't fail the join operation
-            // WebSocket broadcast is best-effort
-        }
+        sessionWebSocketBroadcaster.broadcastSessionUpdate(sessionId);
 
         return JoinSessionResponse.builder()
                 .sessionId(sessionId)
@@ -204,10 +188,10 @@ public class GameSessionServiceImpl implements GameSessionService {
     public void leaveSession(long sessionId) {
         String currentUserEmail = GetUserEmail.getCurrentUserEmail();
         UserEntity currentUser = userRepository.findByEmail(currentUserEmail)
-                .orElseThrow(() -> new IllegalStateException("Authenticated user not found in database"));
+                .orElseThrow(AuthenticatedUserNotFoundException::new);
 
         GameSessionEntity session = sessionRepository.findById(sessionId)
-                .orElseThrow(() -> new IllegalArgumentException("Session not found with id: " + sessionId));
+                .orElseThrow(() -> new SessionNotFoundException(sessionId));
 
         // Find player in session
         GameSessionPlayerEntity player = playerRepository.findBySession_IdAndUser_Id(sessionId, currentUser.getId())
@@ -228,21 +212,7 @@ public class GameSessionServiceImpl implements GameSessionService {
         clearAllTurnOrders(sessionId, players);
 
         // Broadcast session update via WebSocket with full session data
-        try {
-            // Reload session to get updated player list
-            GameSessionEntity updatedSession = sessionRepository.findById(sessionId)
-                    .orElseThrow(() -> new IllegalArgumentException("Session not found"));
-            SessionDto sessionDto = GameSessionMapper.toDto(updatedSession);
-            
-            Map<String, Object> message = new HashMap<>();
-            message.put("type", "SESSION_UPDATE");
-            message.put("data", sessionDto);
-            String jsonMessage = objectMapper.writeValueAsString(message);
-            webSocketSessionManager.broadcastToSession(sessionId, jsonMessage);
-        } catch (Exception e) {
-            // Log error but don't fail the leave operation
-            // WebSocket broadcast is best-effort
-        }
+        sessionWebSocketBroadcaster.broadcastSessionUpdate(sessionId);
     }
 
     @Override
@@ -250,10 +220,10 @@ public class GameSessionServiceImpl implements GameSessionService {
     public void randomizeTurnOrder(long sessionId) {
         String currentUserEmail = GetUserEmail.getCurrentUserEmail();
         UserEntity currentUser = userRepository.findByEmail(currentUserEmail)
-                .orElseThrow(() -> new IllegalStateException("Authenticated user not found in database"));
+                .orElseThrow(AuthenticatedUserNotFoundException::new);
 
         GameSessionEntity session = sessionRepository.findById(sessionId)
-                .orElseThrow(() -> new IllegalArgumentException("Session not found with id: " + sessionId));
+                .orElseThrow(() -> new SessionNotFoundException(sessionId));
 
         // Only host can randomize turn order
         if (!session.getHost().getId().equals(currentUser.getId())) {
@@ -288,21 +258,7 @@ public class GameSessionServiceImpl implements GameSessionService {
         playerRepository.saveAll(players);
 
         // Broadcast session update via WebSocket with updated turn orders
-        try {
-            // Reload session to get updated player list with new turn orders
-            GameSessionEntity updatedSession = sessionRepository.findById(sessionId)
-                    .orElseThrow(() -> new IllegalArgumentException("Session not found"));
-            SessionDto sessionDto = GameSessionMapper.toDto(updatedSession);
-            
-            Map<String, Object> message = new HashMap<>();
-            message.put("type", "SESSION_UPDATE");
-            message.put("data", sessionDto);
-            String jsonMessage = objectMapper.writeValueAsString(message);
-            webSocketSessionManager.broadcastToSession(sessionId, jsonMessage);
-        } catch (Exception e) {
-            // Log error but don't fail the randomize operation
-            // WebSocket broadcast is best-effort
-        }
+        sessionWebSocketBroadcaster.broadcastSessionUpdate(sessionId);
     }
 
     @Override
@@ -310,10 +266,10 @@ public class GameSessionServiceImpl implements GameSessionService {
     public void startSession(long sessionId) {
         String currentUserEmail = GetUserEmail.getCurrentUserEmail();
         UserEntity currentUser = userRepository.findByEmail(currentUserEmail)
-                .orElseThrow(() -> new IllegalStateException("Authenticated user not found in database"));
+                .orElseThrow(AuthenticatedUserNotFoundException::new);
 
         GameSessionEntity session = sessionRepository.findById(sessionId)
-                .orElseThrow(() -> new IllegalArgumentException("Session not found with id: " + sessionId));
+                .orElseThrow(() -> new SessionNotFoundException(sessionId));
 
         // Only host can start
         if (!session.getHost().getId().equals(currentUser.getId())) {
@@ -369,25 +325,10 @@ public class GameSessionServiceImpl implements GameSessionService {
         gameStateRepository.save(gameState);
 
         // Broadcast session update via WebSocket - session has started
-        try {
-            // Reload session to get updated status and game state
-            GameSessionEntity updatedSession = sessionRepository.findById(sessionId)
-                    .orElseThrow(() -> new IllegalArgumentException("Session not found"));
-            SessionDto sessionDto = GameSessionMapper.toDto(updatedSession);
-            
-            Map<String, Object> message = new HashMap<>();
-            message.put("type", "SESSION_UPDATE");
-            message.put("data", sessionDto);
-            String jsonMessage = objectMapper.writeValueAsString(message);
-            webSocketSessionManager.broadcastToSession(sessionId, jsonMessage);
-        } catch (Exception e) {
-            // Log error but don't fail the start operation
-            // WebSocket broadcast is best-effort
-        }
+        sessionWebSocketBroadcaster.broadcastSessionUpdate(sessionId);
     }
 
     @Override
-    @Transactional
     public void clearAllTurnOrders(long sessionId, List<GameSessionPlayerEntity> players) {
         for (GameSessionPlayerEntity player : players) {
             player.setPlayerOrder(null);

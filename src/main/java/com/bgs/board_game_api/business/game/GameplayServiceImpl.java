@@ -4,6 +4,8 @@ import com.bgs.board_game_api.business.game.util.*;
 import com.bgs.board_game_api.common.enums.GamePhase;
 import com.bgs.board_game_api.common.enums.GameStatus;
 import com.bgs.board_game_api.common.enums.TileActionType;
+import com.bgs.board_game_api.common.exception.GameStateNotFoundException;
+import com.bgs.board_game_api.common.exception.SessionNotFoundException;
 import com.bgs.board_game_api.common.websocket.WebSocketSessionManager;
 
 import java.util.ArrayList;
@@ -32,6 +34,7 @@ public class GameplayServiceImpl implements GameplayService {
     private final TurnAdvancer turnAdvancer;
     private final TileActionResolver tileActionResolver;
     private final GameplayMessageBuilder gameplayMessageBuilder;
+    private final GameStateWebSocketBroadcaster gameStateWebSocketBroadcaster;
 
     private final GameStateRepository gameStateRepository;
     private final GameSessionPlayerRepository playerRepository;
@@ -59,18 +62,7 @@ public class GameplayServiceImpl implements GameplayService {
         String message = "Dice rolled: " + diceRoll;
 
         // Broadcast game state update via WebSocket with message
-        try {
-            GameStateDto gameStateDto = GameStateMapper.toDto(gameState);
-            Map<String, Object> wsMessage = new HashMap<>();
-            wsMessage.put("type", "GAME_STATE_UPDATE");
-            wsMessage.put("data", gameStateDto);
-            wsMessage.put("message", message);
-            String jsonMessage = objectMapper.writeValueAsString(wsMessage);
-            webSocketSessionManager.broadcastToSession(sessionId, jsonMessage);
-        } catch (Exception e) {
-            // Log error but don't fail the roll operation
-            // WebSocket broadcast is best-effort
-        }
+        gameStateWebSocketBroadcaster.broadcastGameStateUpdate(sessionId, gameState, message);
 
         return RollDiceResponse.builder()
                 .diceRoll(diceRoll)
@@ -161,18 +153,12 @@ public class GameplayServiceImpl implements GameplayService {
         // Session update is needed because player positions are stored in SessionDto
         try {
             // Broadcast game state update (turn, phase, dice roll) with message
-            GameStateDto gameStateDto = GameStateMapper.toDto(gameState);
-            Map<String, Object> gameStateMessage = new HashMap<>();
-            gameStateMessage.put("type", "GAME_STATE_UPDATE");
-            gameStateMessage.put("data", gameStateDto);
-            gameStateMessage.put("message", message);
-            String gameStateJson = objectMapper.writeValueAsString(gameStateMessage);
-            webSocketSessionManager.broadcastToSession(sessionId, gameStateJson);
+            gameStateWebSocketBroadcaster.broadcastGameStateUpdate(sessionId, gameState, message);
 
             // Broadcast session update (player positions)
             // Reload session to get updated player positions
             GameSessionEntity updatedSession = sessionRepository.findById(sessionId)
-                    .orElseThrow(() -> new IllegalArgumentException("Session not found"));
+                    .orElseThrow(() -> new SessionNotFoundException(sessionId));
             SessionDto sessionDto = GameSessionMapper.toDto(updatedSession);
             Map<String, Object> sessionMessage = new HashMap<>();
             sessionMessage.put("type", "SESSION_UPDATE");
@@ -202,7 +188,7 @@ public class GameplayServiceImpl implements GameplayService {
     @Override
     public GameStateDto getGameState(long sessionId) {
         GameStateEntity gameState = gameStateRepository.findBySession_Id(sessionId)
-                .orElseThrow(() -> new IllegalArgumentException("Game state not found for session: " + sessionId));
+                .orElseThrow(() -> new GameStateNotFoundException(sessionId));
 
         return GameStateMapper.toDto(gameState);
     }

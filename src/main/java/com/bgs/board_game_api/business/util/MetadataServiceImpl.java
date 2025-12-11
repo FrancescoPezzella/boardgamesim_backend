@@ -15,17 +15,24 @@ import java.util.List;
 @Service
 public class MetadataServiceImpl implements MetadataService {
 
+    private static final String TILE_ACTION_TYPE = "TILE_ACTION_TYPE";
+    private static final String DICE_TYPE = "DICE_TYPE";
+    private static final String DECK_TYPE = "DECK_TYPE";
+    private static final String WIN_CONDITION_TYPE = "WIN_CONDITION_TYPE";
+    private static final String GAME_PHASE = "GAME_PHASE";
+    private static final String GAME_STATUS = "GAME_STATUS";
+
     @Override
     public List<MetadataListDto> getMetadata() {
         List<MetadataListDto> metadataList = new ArrayList<>();
         // Game board enums
-        metadataList.add(createMetadataListDto("TILE_ACTION_TYPE", TileActionType.values()));
-        metadataList.add(createMetadataListDto("DICE_TYPE", DiceType.values()));
-        metadataList.add(createMetadataListDto("DECK_TYPE", DeckType.values()));
-        metadataList.add(createMetadataListDto("WIN_CONDITION_TYPE", WinConditionType.values()));
+        metadataList.add(createMetadataListDto(TILE_ACTION_TYPE, TileActionType.values()));
+        metadataList.add(createMetadataListDto(DICE_TYPE, DiceType.values()));
+        metadataList.add(createMetadataListDto(DECK_TYPE, DeckType.values()));
+        metadataList.add(createMetadataListDto(WIN_CONDITION_TYPE, WinConditionType.values()));
         // Game session/state enums
-        metadataList.add(createMetadataListDto("GAME_PHASE", GamePhase.values()));
-        metadataList.add(createMetadataListDto("GAME_STATUS", GameStatus.values()));
+        metadataList.add(createMetadataListDto(GAME_PHASE, GamePhase.values()));
+        metadataList.add(createMetadataListDto(GAME_STATUS, GameStatus.values()));
         return metadataList;
     }
 
@@ -58,12 +65,12 @@ public class MetadataServiceImpl implements MetadataService {
     // Description helpers
     private String getDescription(String type, Enum<?> value) {
         return switch (type) {
-            case "TILE_ACTION_TYPE" -> getTileActionDescription((TileActionType) value);
-            case "DICE_TYPE" -> getDiceDescription((DiceType) value);
-            case "DECK_TYPE" -> getDeckDescription((DeckType) value);
-            case "WIN_CONDITION_TYPE" -> getWinConditionDescription((WinConditionType) value);
-            case "GAME_PHASE" -> getGamePhaseDescription((GamePhase) value);
-            case "GAME_STATUS" -> getGameStatusDescription((GameStatus) value);
+            case TILE_ACTION_TYPE -> getTileActionDescription((TileActionType) value);
+            case DICE_TYPE -> getDiceDescription((DiceType) value);
+            case DECK_TYPE -> getDeckDescription((DeckType) value);
+            case WIN_CONDITION_TYPE -> getWinConditionDescription((WinConditionType) value);
+            case GAME_PHASE -> getGamePhaseDescription((GamePhase) value);
+            case GAME_STATUS -> getGameStatusDescription((GameStatus) value);
             default -> "No description added...";
         };
     }
@@ -126,12 +133,12 @@ public class MetadataServiceImpl implements MetadataService {
     // Color helper
     private String getColor(String type, Enum<?> value) {
         return switch (type) {
-            case "TILE_ACTION_TYPE" -> getTileActionColor((TileActionType) value);
-            case "DICE_TYPE" -> getDiceColor((DiceType) value);
-            case "DECK_TYPE" -> getDeckColor((DeckType) value);
-            case "WIN_CONDITION_TYPE" -> getWinConditionColor((WinConditionType) value);
-            case "GAME_PHASE" -> getGamePhaseColor((GamePhase) value);
-            case "GAME_STATUS" -> getGameStatusColor((GameStatus) value);
+            case TILE_ACTION_TYPE -> getTileActionColor((TileActionType) value);
+            case DICE_TYPE -> getDiceColor((DiceType) value);
+            case DECK_TYPE -> getDeckColor((DeckType) value);
+            case WIN_CONDITION_TYPE -> getWinConditionColor((WinConditionType) value);
+            case GAME_PHASE -> getGamePhaseColor((GamePhase) value);
+            case GAME_STATUS -> getGameStatusColor((GameStatus) value);
             default -> "bg-stone-500";
         };
     }
@@ -193,10 +200,10 @@ public class MetadataServiceImpl implements MetadataService {
     // Icon helper
     private String getIcon(String type, Enum<?> value) {
         return switch (type) {
-            case "TILE_ACTION_TYPE" -> getTileActionIcon((TileActionType) value);
-            case "DICE_TYPE" -> getDiceIcon((DiceType) value);
-            case "DECK_TYPE" -> getDeckIcon((DeckType) value);
-            case "WIN_CONDITION_TYPE" -> getWinConditionIcon((WinConditionType) value);
+            case TILE_ACTION_TYPE -> getTileActionIcon((TileActionType) value);
+            case DICE_TYPE -> getDiceIcon((DiceType) value);
+            case DECK_TYPE -> getDeckIcon((DeckType) value);
+            case WIN_CONDITION_TYPE -> getWinConditionIcon((WinConditionType) value);
             default -> "Egg";
         };
     }
@@ -240,7 +247,7 @@ public class MetadataServiceImpl implements MetadataService {
 
     // Needs value helpers
     private Boolean getNeedsValue(String type, Enum<?> value) {
-        if ("TILE_ACTION_TYPE".equals(type)) {
+        if (TILE_ACTION_TYPE.equals(type)) {
             return getTileActionNeedsValue((TileActionType) value);
         }
         return false;

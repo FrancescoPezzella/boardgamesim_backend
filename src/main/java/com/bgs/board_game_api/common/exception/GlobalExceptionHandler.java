@@ -45,7 +45,7 @@ public class GlobalExceptionHandler {
                 log.warn("Spring authentication exception");
                 return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
                                 .body(new ErrorResponse(HttpStatus.UNAUTHORIZED.value(), "Unauthorized",
-                                                "Authentication failed",
+                                                ex.getMessage(),
                                                 LocalDateTime.now()));
         }
 

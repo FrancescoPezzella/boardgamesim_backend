@@ -19,16 +19,18 @@ import java.util.Map;
 @AllArgsConstructor
 public class JwtWebSocketHandshakeInterceptor implements HandshakeInterceptor {
 
+    private static final String USERNAME_CLAIM = "username";
+
     private final JwtTokenProvider jwtTokenProvider;
 
     @Override
     public boolean beforeHandshake(@NonNull ServerHttpRequest request, @NonNull ServerHttpResponse response,
-                                   @NonNull WebSocketHandler wsHandler, @NonNull Map<String, Object> attributes) throws Exception {
+            @NonNull WebSocketHandler wsHandler, @NonNull Map<String, Object> attributes) {
         try {
             // Extract token from query parameters
             URI uri = request.getURI();
             String query = uri.getQuery();
-            
+
             if (query == null || !query.contains("token=")) {
                 log.warn("WebSocket connection rejected: No token in query parameters");
                 response.setStatusCode(org.springframework.http.HttpStatus.UNAUTHORIZED);
@@ -37,7 +39,7 @@ public class JwtWebSocketHandshakeInterceptor implements HandshakeInterceptor {
 
             // Extract token from query string (format: token=...)
             String token = extractTokenFromQuery(query);
-            
+
             if (token == null || token.isEmpty()) {
                 log.warn("WebSocket connection rejected: Empty token");
                 response.setStatusCode(org.springframework.http.HttpStatus.UNAUTHORIZED);
@@ -55,11 +57,11 @@ public class JwtWebSocketHandshakeInterceptor implements HandshakeInterceptor {
             Claims claims = jwtTokenProvider.getClaimsFromToken(token);
             attributes.put("userEmail", claims.getSubject());
             attributes.put("userId", claims.get("userId"));
-            attributes.put("username", claims.get("username"));
-            
-            log.info("WebSocket handshake successful for user: {}", claims.get("username"));
+            attributes.put(USERNAME_CLAIM, claims.get(USERNAME_CLAIM));
+
+            log.info("WebSocket handshake successful for user: {}", claims.get(USERNAME_CLAIM));
             return true;
-            
+
         } catch (Exception e) {
             log.error("Error during WebSocket handshake: {}", e.getMessage(), e);
             response.setStatusCode(org.springframework.http.HttpStatus.UNAUTHORIZED);
@@ -69,7 +71,7 @@ public class JwtWebSocketHandshakeInterceptor implements HandshakeInterceptor {
 
     @Override
     public void afterHandshake(@NonNull ServerHttpRequest request, @NonNull ServerHttpResponse response,
-                               @NonNull WebSocketHandler wsHandler, @org.springframework.lang.Nullable Exception exception) {
+            @NonNull WebSocketHandler wsHandler, @org.springframework.lang.Nullable Exception exception) {
         // No action needed after handshake
     }
 

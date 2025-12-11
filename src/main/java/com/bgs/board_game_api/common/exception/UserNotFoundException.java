@@ -4,11 +4,11 @@ import lombok.Getter;
 
 @Getter
 public class UserNotFoundException extends RuntimeException {
+    private static final String MESSAGE_TEMPLATE = "User with ID %d not found";
     private final Long userId;
 
     public UserNotFoundException(Long userId) {
-        super("User with ID " + userId + " not found");
+        super(String.format(MESSAGE_TEMPLATE, userId));
         this.userId = userId;
     }
-
 }

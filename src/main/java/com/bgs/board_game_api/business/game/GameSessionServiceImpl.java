@@ -5,6 +5,7 @@ import com.bgs.board_game_api.common.enums.GamePhase;
 import com.bgs.board_game_api.common.enums.GameStatus;
 import com.bgs.board_game_api.common.exception.ForbiddenException;
 import com.bgs.board_game_api.common.exception.GameNotFoundException;
+import com.bgs.board_game_api.common.websocket.WebSocketSessionManager;
 import com.bgs.board_game_api.dto.session.CreateSessionRequest;
 import com.bgs.board_game_api.dto.session.CreateSessionResponse;
 import com.bgs.board_game_api.dto.session.JoinSessionResponse;
@@ -12,6 +13,7 @@ import com.bgs.board_game_api.dto.session.SessionDto;
 import com.bgs.board_game_api.mapper.GameSessionMapper;
 import com.bgs.board_game_api.persistence.*;
 import com.bgs.board_game_api.persistence.entity.*;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.AllArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -20,7 +22,9 @@ import jakarta.persistence.PersistenceContext;
 
 import java.time.LocalDateTime;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 @Service
 @AllArgsConstructor
@@ -31,6 +35,8 @@ public class GameSessionServiceImpl implements GameSessionService {
     private final GameSessionRepository sessionRepository;
     private final GameSessionPlayerRepository playerRepository;
     private final GameStateRepository gameStateRepository;
+    private final WebSocketSessionManager webSocketSessionManager;
+    private final ObjectMapper objectMapper;
 
     @PersistenceContext
     private EntityManager entityManager;
@@ -169,6 +175,23 @@ public class GameSessionServiceImpl implements GameSessionService {
         // Clear all existing player orders when someone joins/leaves
         clearAllTurnOrders(sessionId, players);
 
+        // Broadcast session update via WebSocket with full session data
+        try {
+            // Reload session to get updated player list
+            GameSessionEntity updatedSession = sessionRepository.findById(sessionId)
+                    .orElseThrow(() -> new IllegalArgumentException("Session not found"));
+            SessionDto sessionDto = GameSessionMapper.toDto(updatedSession);
+            
+            Map<String, Object> message = new HashMap<>();
+            message.put("type", "SESSION_UPDATE");
+            message.put("data", sessionDto);
+            String jsonMessage = objectMapper.writeValueAsString(message);
+            webSocketSessionManager.broadcastToSession(sessionId, jsonMessage);
+        } catch (Exception e) {
+            // Log error but don't fail the join operation
+            // WebSocket broadcast is best-effort
+        }
+
         return JoinSessionResponse.builder()
                 .sessionId(sessionId)
                 .currentPlayerCount((int) (currentPlayerCount + 1))
@@ -203,6 +226,23 @@ public class GameSessionServiceImpl implements GameSessionService {
         List<GameSessionPlayerEntity> players = playerRepository.findBySession_Id(sessionId);
         // Clear all existing player orders when someone joins/leaves
         clearAllTurnOrders(sessionId, players);
+
+        // Broadcast session update via WebSocket with full session data
+        try {
+            // Reload session to get updated player list
+            GameSessionEntity updatedSession = sessionRepository.findById(sessionId)
+                    .orElseThrow(() -> new IllegalArgumentException("Session not found"));
+            SessionDto sessionDto = GameSessionMapper.toDto(updatedSession);
+            
+            Map<String, Object> message = new HashMap<>();
+            message.put("type", "SESSION_UPDATE");
+            message.put("data", sessionDto);
+            String jsonMessage = objectMapper.writeValueAsString(message);
+            webSocketSessionManager.broadcastToSession(sessionId, jsonMessage);
+        } catch (Exception e) {
+            // Log error but don't fail the leave operation
+            // WebSocket broadcast is best-effort
+        }
     }
 
     @Override
@@ -246,6 +286,23 @@ public class GameSessionServiceImpl implements GameSessionService {
 
         // Step 4: Save all players with their new orders in one batch operation
         playerRepository.saveAll(players);
+
+        // Broadcast session update via WebSocket with updated turn orders
+        try {
+            // Reload session to get updated player list with new turn orders
+            GameSessionEntity updatedSession = sessionRepository.findById(sessionId)
+                    .orElseThrow(() -> new IllegalArgumentException("Session not found"));
+            SessionDto sessionDto = GameSessionMapper.toDto(updatedSession);
+            
+            Map<String, Object> message = new HashMap<>();
+            message.put("type", "SESSION_UPDATE");
+            message.put("data", sessionDto);
+            String jsonMessage = objectMapper.writeValueAsString(message);
+            webSocketSessionManager.broadcastToSession(sessionId, jsonMessage);
+        } catch (Exception e) {
+            // Log error but don't fail the randomize operation
+            // WebSocket broadcast is best-effort
+        }
     }
 
     @Override
@@ -311,6 +368,22 @@ public class GameSessionServiceImpl implements GameSessionService {
         sessionRepository.save(session);
         gameStateRepository.save(gameState);
 
+        // Broadcast session update via WebSocket - session has started
+        try {
+            // Reload session to get updated status and game state
+            GameSessionEntity updatedSession = sessionRepository.findById(sessionId)
+                    .orElseThrow(() -> new IllegalArgumentException("Session not found"));
+            SessionDto sessionDto = GameSessionMapper.toDto(updatedSession);
+            
+            Map<String, Object> message = new HashMap<>();
+            message.put("type", "SESSION_UPDATE");
+            message.put("data", sessionDto);
+            String jsonMessage = objectMapper.writeValueAsString(message);
+            webSocketSessionManager.broadcastToSession(sessionId, jsonMessage);
+        } catch (Exception e) {
+            // Log error but don't fail the start operation
+            // WebSocket broadcast is best-effort
+        }
     }
 
     @Override

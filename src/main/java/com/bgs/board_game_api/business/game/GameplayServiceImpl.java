@@ -4,14 +4,19 @@ import com.bgs.board_game_api.business.game.util.*;
 import com.bgs.board_game_api.common.enums.GamePhase;
 import com.bgs.board_game_api.common.enums.GameStatus;
 import com.bgs.board_game_api.common.enums.TileActionType;
+import com.bgs.board_game_api.common.websocket.WebSocketSessionManager;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import com.bgs.board_game_api.dto.gameplay.*;
+import com.bgs.board_game_api.dto.session.SessionDto;
 import com.bgs.board_game_api.mapper.GameSessionMapper;
 import com.bgs.board_game_api.mapper.GameStateMapper;
 import com.bgs.board_game_api.persistence.*;
 import com.bgs.board_game_api.persistence.entity.*;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.AllArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -30,6 +35,9 @@ public class GameplayServiceImpl implements GameplayService {
 
     private final GameStateRepository gameStateRepository;
     private final GameSessionPlayerRepository playerRepository;
+    private final GameSessionRepository sessionRepository;
+    private final WebSocketSessionManager webSocketSessionManager;
+    private final ObjectMapper objectMapper;
 
     @Override
     @Transactional
@@ -47,11 +55,28 @@ public class GameplayServiceImpl implements GameplayService {
         gameState.setGamePhase(GamePhase.MOVING);
         gameStateRepository.save(gameState);
 
+        // Build message for WebSocket broadcast
+        String message = "Dice rolled: " + diceRoll;
+
+        // Broadcast game state update via WebSocket with message
+        try {
+            GameStateDto gameStateDto = GameStateMapper.toDto(gameState);
+            Map<String, Object> wsMessage = new HashMap<>();
+            wsMessage.put("type", "GAME_STATE_UPDATE");
+            wsMessage.put("data", gameStateDto);
+            wsMessage.put("message", message);
+            String jsonMessage = objectMapper.writeValueAsString(wsMessage);
+            webSocketSessionManager.broadcastToSession(sessionId, jsonMessage);
+        } catch (Exception e) {
+            // Log error but don't fail the roll operation
+            // WebSocket broadcast is best-effort
+        }
+
         return RollDiceResponse.builder()
                 .diceRoll(diceRoll)
                 .gameState(GameStateMapper.toDto(gameState))
                 .gameFinishedDto(GameSessionMapper.toFinishedDto(session))
-                .message("Dice rolled: " + diceRoll)
+                .message(message)
                 .build();
     }
 
@@ -123,13 +148,40 @@ public class GameplayServiceImpl implements GameplayService {
 
         gameStateRepository.save(gameState);
 
-        // Build response message with tile progression
+        // Build response message with tile progression (before broadcast so it can be included)
         String message;
         if (gameFinished) {
             message = "Game finished! Winner: " + currentPlayer.getUser().getUsername();
         } else {
             // Build progression message: "Moved to Tile 1 > Moved to Tile 4"
             message = gameplayMessageBuilder.buildPositionProgressionMessage(positionProgression, cardMessage);
+        }
+
+        // Broadcast both game state and session updates via WebSocket
+        // Session update is needed because player positions are stored in SessionDto
+        try {
+            // Broadcast game state update (turn, phase, dice roll) with message
+            GameStateDto gameStateDto = GameStateMapper.toDto(gameState);
+            Map<String, Object> gameStateMessage = new HashMap<>();
+            gameStateMessage.put("type", "GAME_STATE_UPDATE");
+            gameStateMessage.put("data", gameStateDto);
+            gameStateMessage.put("message", message);
+            String gameStateJson = objectMapper.writeValueAsString(gameStateMessage);
+            webSocketSessionManager.broadcastToSession(sessionId, gameStateJson);
+
+            // Broadcast session update (player positions)
+            // Reload session to get updated player positions
+            GameSessionEntity updatedSession = sessionRepository.findById(sessionId)
+                    .orElseThrow(() -> new IllegalArgumentException("Session not found"));
+            SessionDto sessionDto = GameSessionMapper.toDto(updatedSession);
+            Map<String, Object> sessionMessage = new HashMap<>();
+            sessionMessage.put("type", "SESSION_UPDATE");
+            sessionMessage.put("data", sessionDto);
+            String sessionJson = objectMapper.writeValueAsString(sessionMessage);
+            webSocketSessionManager.broadcastToSession(sessionId, sessionJson);
+        } catch (Exception e) {
+            // Log error but don't fail the move operation
+            // WebSocket broadcast is best-effort
         }
 
         // Get final position (last in progression)

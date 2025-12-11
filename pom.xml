@@ -204,6 +204,7 @@
                                         <!-- Exception and infrastructure packages -->
                                         <exclude>com.bgs.board_game_api.common.exception</exclude>
                                         <exclude>com.bgs.board_game_api.common.security</exclude>
+                                        <exclude>com.bgs.board_game_api.common.websocket</exclude>
                                         <exclude>com.bgs.board_game_api.controller</exclude>
                                         <exclude>com.bgs.board_game_api</exclude>
                                     </excludes>

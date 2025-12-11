@@ -60,12 +60,12 @@ public class UserServiceImpl implements UserService, UserDetailsService {
     public RegisterResponse registerUser(RegisterRequest request) {
         // Check if username already exists
         if (userRepository.existsByUsername(request.getUsername())) {
-            throw new UserAlreadyExistsException("Username already taken");
+            throw new UserAlreadyExistsException("Username", "taken");
         }
 
         // Check if email already exists
         if (userRepository.existsByEmail(request.getEmail())) {
-            throw new UserAlreadyExistsException("Email already registered");
+            throw new UserAlreadyExistsException("Email", "registered");
         }
 
         // Hash the password before saving
@@ -187,7 +187,7 @@ public class UserServiceImpl implements UserService, UserDetailsService {
         // Check if the new email is already in use by another user
         if (userRepository.existsByEmail(request.getEmail()) &&
                 !existingUser.getEmail().equals(request.getEmail())) {
-            throw new UserAlreadyExistsException("Email already registered");
+            throw new UserAlreadyExistsException("Email", "registered");
         }
 
         // Update email

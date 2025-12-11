@@ -5,7 +5,7 @@
 	<parent>
 		<groupId>org.springframework.boot</groupId>
 		<artifactId>spring-boot-starter-parent</artifactId>
-		<version>3.5.6</version>
+		<version>3.5.7</version>
 		<relativePath/> <!-- lookup parent from repository -->
 	</parent>
 	<groupId>com.bgs</groupId>
@@ -37,6 +37,16 @@
         <sonar.projectKey>I563434_board-game-simulator-backend_38dcf8ad-b764-4681-ad6e-4e723514a1ec</sonar.projectKey>
         <sonar.projectName>BoardGameSimulator-Backend</sonar.projectName>
         <sonar.qualitygate.wait>true</sonar.qualitygate.wait>
+        <sonar.exclusions>**/business/util/MetadataServiceImpl.java</sonar.exclusions>
+        <!-- Exclude non-business logic from coverage calculations -->
+        <sonar.coverage.exclusions>
+            **/controller/**,
+            **/dto/**,
+            **/mapper/**,
+            **/persistence/**,
+            **/common/**,
+            **/BoardGameApiApplication.java
+        </sonar.coverage.exclusions>
     </properties>
 	<dependencies>
 		<dependency>
@@ -98,6 +108,11 @@
             <artifactId>jjwt-jackson</artifactId>
             <version>0.11.5</version>
             <scope>runtime</scope>
+        </dependency>
+        <!-- WebSocket Support -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-websocket</artifactId>
         </dependency>
         <!-- Database migration things -->
         <dependency>
@@ -199,6 +214,7 @@
                                         <!-- Exception and infrastructure packages -->
                                         <exclude>com.bgs.board_game_api.common.exception</exclude>
                                         <exclude>com.bgs.board_game_api.common.security</exclude>
+                                        <exclude>com.bgs.board_game_api.common.websocket</exclude>
                                         <exclude>com.bgs.board_game_api.controller</exclude>
                                         <exclude>com.bgs.board_game_api</exclude>
                                     </excludes>

@@ -18,6 +18,11 @@ import java.util.Map;
 @Slf4j
 public class GlobalExceptionHandler {
 
+    private static final String ERROR_INTERNAL_SERVER_ERROR = "Internal Server Error";
+    private static final String ERROR_NOT_FOUND = "Not Found";
+    private static final String ERROR_BAD_REQUEST = "Bad Request";
+    private static final String ERROR_FORBIDDEN = "Forbidden";
+
         @ExceptionHandler(UserAlreadyExistsException.class)
         public ResponseEntity<ErrorResponse> handleUserAlreadyExists(UserAlreadyExistsException ex) {
                 log.warn("User already exists: {}", ex.getMessage());
@@ -40,7 +45,7 @@ public class GlobalExceptionHandler {
                 log.warn("Spring authentication exception");
                 return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
                                 .body(new ErrorResponse(HttpStatus.UNAUTHORIZED.value(), "Unauthorized",
-                                                "Authentication failed",
+                                                ex.getMessage(),
                                                 LocalDateTime.now()));
         }
 
@@ -48,7 +53,17 @@ public class GlobalExceptionHandler {
         public ResponseEntity<ErrorResponse> handleUserNotFound(UserNotFoundException ex) {
                 log.warn("User not found: {}", ex.getUserId());
                 return ResponseEntity.status(HttpStatus.NOT_FOUND)
-                                .body(new ErrorResponse(HttpStatus.NOT_FOUND.value(), "Not Found", ex.getMessage(),
+                                .body(new ErrorResponse(HttpStatus.NOT_FOUND.value(), ERROR_NOT_FOUND, ex.getMessage(),
+                                                LocalDateTime.now()));
+        }
+
+        @ExceptionHandler(AuthenticatedUserNotFoundException.class)
+        public ResponseEntity<ErrorResponse> handleAuthenticatedUserNotFound(AuthenticatedUserNotFoundException ex) {
+                log.error("Authenticated user not found in database (data inconsistency): {}", ex.getMessage(), ex);
+                return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                                .body(new ErrorResponse(HttpStatus.INTERNAL_SERVER_ERROR.value(),
+                                                ERROR_INTERNAL_SERVER_ERROR,
+                                                ex.getMessage(),
                                                 LocalDateTime.now()));
         }
 
@@ -56,7 +71,31 @@ public class GlobalExceptionHandler {
         public ResponseEntity<ErrorResponse> handleGameNotFound(GameNotFoundException ex) {
                 log.warn("Game not found: {}", ex.getGameId());
                 return ResponseEntity.status(HttpStatus.NOT_FOUND)
-                                .body(new ErrorResponse(HttpStatus.NOT_FOUND.value(), "Not Found", ex.getMessage(),
+                                .body(new ErrorResponse(HttpStatus.NOT_FOUND.value(), ERROR_NOT_FOUND, ex.getMessage(),
+                                                LocalDateTime.now()));
+        }
+
+        @ExceptionHandler(SessionNotFoundException.class)
+        public ResponseEntity<ErrorResponse> handleSessionNotFound(SessionNotFoundException ex) {
+                log.warn("Session not found: {}", ex.getSessionId());
+                return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                                .body(new ErrorResponse(HttpStatus.NOT_FOUND.value(), ERROR_NOT_FOUND, ex.getMessage(),
+                                                LocalDateTime.now()));
+        }
+
+        @ExceptionHandler(GameStateNotFoundException.class)
+        public ResponseEntity<ErrorResponse> handleGameStateNotFound(GameStateNotFoundException ex) {
+                log.warn("Game state not found for session: {}", ex.getSessionId());
+                return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                                .body(new ErrorResponse(HttpStatus.NOT_FOUND.value(), ERROR_NOT_FOUND, ex.getMessage(),
+                                                LocalDateTime.now()));
+        }
+
+        @ExceptionHandler(DeckTypeNotFoundException.class)
+        public ResponseEntity<ErrorResponse> handleDeckTypeNotFound(DeckTypeNotFoundException ex) {
+                log.warn("Deck type not found: {}", ex.getDeckType());
+                return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                                .body(new ErrorResponse(HttpStatus.NOT_FOUND.value(), ERROR_NOT_FOUND, ex.getMessage(),
                                                 LocalDateTime.now()));
         }
 
@@ -64,7 +103,7 @@ public class GlobalExceptionHandler {
         public ResponseEntity<ErrorResponse> handleForbidden(ForbiddenException ex) {
                 log.warn("Forbidden: {}", ex.getMessage());
                 return ResponseEntity.status(HttpStatus.FORBIDDEN)
-                                .body(new ErrorResponse(HttpStatus.FORBIDDEN.value(), "Forbidden", ex.getMessage(),
+                                .body(new ErrorResponse(HttpStatus.FORBIDDEN.value(), ERROR_FORBIDDEN, ex.getMessage(),
                                                 LocalDateTime.now()));
         }
 
@@ -72,7 +111,7 @@ public class GlobalExceptionHandler {
         public ResponseEntity<ErrorResponse> handleNotPartOfGame(NotPartOfGameException ex) {
                 log.warn("User not part of game session: {}", ex.getMessage());
                 return ResponseEntity.status(HttpStatus.FORBIDDEN)
-                                .body(new ErrorResponse(HttpStatus.FORBIDDEN.value(), "Forbidden",
+                                .body(new ErrorResponse(HttpStatus.FORBIDDEN.value(), ERROR_FORBIDDEN,
                                                 ex.getMessage(), LocalDateTime.now()));
         }
 
@@ -80,7 +119,7 @@ public class GlobalExceptionHandler {
         public ResponseEntity<ErrorResponse> handleNotYourTurn(NotYourTurnException ex) {
                 log.warn("Not user's turn: {}", ex.getMessage());
                 return ResponseEntity.status(HttpStatus.FORBIDDEN)
-                                .body(new ErrorResponse(HttpStatus.FORBIDDEN.value(), "Forbidden",
+                                .body(new ErrorResponse(HttpStatus.FORBIDDEN.value(), ERROR_FORBIDDEN,
                                                 ex.getMessage(), LocalDateTime.now()));
         }
 
@@ -88,14 +127,14 @@ public class GlobalExceptionHandler {
         public ResponseEntity<ErrorResponse> handleWrongGamePhase(WrongGamePhaseException ex) {
                 log.warn("Wrong game phase: {}", ex.getMessage());
                 return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                                .body(new ErrorResponse(HttpStatus.BAD_REQUEST.value(), "Bad Request",
+                                .body(new ErrorResponse(HttpStatus.BAD_REQUEST.value(), ERROR_BAD_REQUEST,
                                                 ex.getMessage(), LocalDateTime.now()));
         }
 
         @ExceptionHandler(MethodArgumentNotValidException.class)
         public ResponseEntity<Map<String, Object>> handleValidationErrors(MethodArgumentNotValidException ex) {
                 Map<String, String> fieldErrors = new HashMap<>();
-                ex.getBindingResult().getAllErrors().forEach((error) -> {
+                ex.getBindingResult().getAllErrors().forEach(error -> {
                         String fieldName = ((FieldError) error).getField();
                         String errorMessage = error.getDefaultMessage();
                         fieldErrors.put(fieldName, errorMessage);
@@ -114,7 +153,7 @@ public class GlobalExceptionHandler {
         public ResponseEntity<ErrorResponse> handleTypeMismatch(MethodArgumentTypeMismatchException ex) {
                 log.warn("Type mismatch for parameter: {}", ex.getName());
                 return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                                .body(new ErrorResponse(HttpStatus.BAD_REQUEST.value(), "Bad Request",
+                                .body(new ErrorResponse(HttpStatus.BAD_REQUEST.value(), ERROR_BAD_REQUEST,
                                                 "Invalid parameter format",
                                                 LocalDateTime.now()));
         }
@@ -123,7 +162,7 @@ public class GlobalExceptionHandler {
         public ResponseEntity<ErrorResponse> handleIllegalArgument(IllegalArgumentException ex) {
                 log.warn("Bad request: {}", ex.getMessage());
                 return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                                .body(new ErrorResponse(HttpStatus.BAD_REQUEST.value(), "Bad Request", ex.getMessage(),
+                                .body(new ErrorResponse(HttpStatus.BAD_REQUEST.value(), ERROR_BAD_REQUEST, ex.getMessage(),
                                                 LocalDateTime.now()));
         }
 
@@ -132,7 +171,7 @@ public class GlobalExceptionHandler {
                 log.error("Illegal state (data inconsistency): {}", ex.getMessage(), ex);
                 return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
                                 .body(new ErrorResponse(HttpStatus.INTERNAL_SERVER_ERROR.value(),
-                                                "Internal Server Error",
+                                                ERROR_INTERNAL_SERVER_ERROR,
                                                 "A data inconsistency occurred. Please contact support.",
                                                 LocalDateTime.now()));
         }
@@ -142,7 +181,7 @@ public class GlobalExceptionHandler {
                 log.error("Unexpected error", ex);
                 return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
                                 .body(new ErrorResponse(HttpStatus.INTERNAL_SERVER_ERROR.value(),
-                                                "Internal Server Error",
+                                                ERROR_INTERNAL_SERVER_ERROR,
                                                 "An unexpected error occurred", LocalDateTime.now()));
         }
 

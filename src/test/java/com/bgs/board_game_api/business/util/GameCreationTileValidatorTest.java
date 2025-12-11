@@ -27,9 +27,12 @@ class GameCreationTileValidatorTest {
 
     @Test
     void validateTiles_WhenEmpty_ShouldThrow() {
-        // Given & When & Then
+        // Given
+        List<GameTileDto> emptyTiles = List.of();
+        
+        // When & Then
         IllegalArgumentException ex = assertThrows(IllegalArgumentException.class,
-                () -> validator.validateTiles(List.of()));
+                () -> validator.validateTiles(emptyTiles));
         assertEquals("Game must have at least one tile", ex.getMessage());
     }
 

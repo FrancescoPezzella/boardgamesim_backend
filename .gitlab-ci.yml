@@ -105,19 +105,35 @@ code-quality:
 deploy:
   stage: deploy
   script:
-    - docker build -t bgs:$CI_COMMIT_SHA .
-    - if (docker ps -a -q -f name=bgs) { docker stop bgs }
-    - if (docker ps -a -q -f name=bgs) { docker rm bgs }
-    - docker run -d --name bgs -p 8081:8081 -e SPRING_DATASOURCE_URL="jdbc:mysql://host.docker.internal:3306/boardgame_db" -e SPRING_DATASOURCE_USERNAME="$SPRING_DATASOURCE_USERNAME" -e SPRING_DATASOURCE_PASSWORD="$SPRING_DATASOURCE_PASSWORD" bgs:$CI_COMMIT_SHA
-    - sleep 30
-    - curl -f http://localhost:8081/actuator/health
-    - echo "Deployment successful! App is running on http://localhost:8081"
-    - echo "Deployed commit - $CI_COMMIT_SHA"
-    - echo "Deployed by $GITLAB_USER_NAME"
-    - docker image prune -f
-    - echo "Cleaned up unused Docker images"
-  after_script:
-    - if ($env:CI_JOB_STATUS -eq "failed") { echo "Deployment failed - check logs above" }
+    - docker --version
+    - docker build -t bgs-backend-image-${CI_COMMIT_SHA} .
+    - Write-Host "Docker build successful"
+
+    - |
+      $containerExists = docker ps -a --filter "name=bgs-backend" --format "{{.Names}}" | Select-String "bgs-backend"
+      if ($containerExists) {
+        Write-Host "Stopping existing container..."
+        docker stop bgs-backend
+        docker rm bgs-backend
+        Write-Host "Container stopped and removed"
+      } else {
+        Write-Host "No existing container found - skipping stop/remove"
+      }
+
+    - docker run -d --name bgs-backend -p 8081:8081 -e SPRING_DATASOURCE_URL="jdbc:mysql://host.docker.internal:3306/boardgame_db" -e SPRING_DATASOURCE_USERNAME="$SPRING_DATASOURCE_USERNAME" -e SPRING_DATASOURCE_PASSWORD="$SPRING_DATASOURCE_PASSWORD" bgs-backend-image-${CI_COMMIT_SHA}
+    - Write-Host "Backend deployed and running on http://localhost:8081"
+
+    - Start-Sleep -Seconds 30
+    - |
+      try {
+        $response = Invoke-WebRequest -Uri "http://localhost:8081/actuator/health" -UseBasicParsing
+        Write-Host "Backend is responding successfully"
+        Write-Host "Health check response: $($response.Content)"
+      } catch {
+        Write-Host "Backend did not respond to health check"
+        docker logs bgs-backend
+        exit 1
+      }
   when: manual
   rules:
     - if: $CI_PIPELINE_SOURCE == 'merge_request_event'

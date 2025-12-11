@@ -237,7 +237,7 @@ class TileActionResolverTest {
         when(tileRepository.findByGame_IdAndPosition(1L, 2)).thenReturn(Optional.of(moveForwardTile));
         when(tileRepository.findByGame_IdAndPosition(1L, 5)).thenReturn(Optional.of(targetTile));
         when(gameBoardHelper.getLastTilePosition(1L)).thenReturn(9);
-        when(winConditionHandler.checkAndHandleWinCondition(eq(testSession), eq(currentPlayer), eq(5), eq(9)))
+        when(winConditionHandler.checkAndHandleWinCondition((testSession), (currentPlayer), (5), (9)))
                 .thenReturn(false);
         when(playerRepository.save(any(GameSessionPlayerEntity.class))).thenReturn(currentPlayer);
 
@@ -277,7 +277,7 @@ class TileActionResolverTest {
         when(tileRepository.findByGame_IdAndPosition(1L, 2)).thenReturn(Optional.of(moveForwardTile));
         when(tileRepository.findByGame_IdAndPosition(1L, 3)).thenReturn(Optional.of(targetTile));
         when(gameBoardHelper.getLastTilePosition(1L)).thenReturn(9);
-        when(winConditionHandler.checkAndHandleWinCondition(eq(testSession), eq(currentPlayer), eq(3), eq(9)))
+        when(winConditionHandler.checkAndHandleWinCondition((testSession), (currentPlayer), (3), (9)))
                 .thenReturn(false);
         when(playerRepository.save(any(GameSessionPlayerEntity.class))).thenReturn(currentPlayer);
 
@@ -306,7 +306,7 @@ class TileActionResolverTest {
 
         when(tileRepository.findByGame_IdAndPosition(1L, 8)).thenReturn(Optional.of(moveForwardTile));
         when(gameBoardHelper.getLastTilePosition(1L)).thenReturn(9);
-        when(winConditionHandler.checkAndHandleWinCondition(eq(testSession), eq(currentPlayer), eq(9), eq(9)))
+        when(winConditionHandler.checkAndHandleWinCondition((testSession), (currentPlayer), (9), (9)))
                 .thenReturn(false);
         when(playerRepository.save(any(GameSessionPlayerEntity.class))).thenReturn(currentPlayer);
 
@@ -335,7 +335,7 @@ class TileActionResolverTest {
 
         when(tileRepository.findByGame_IdAndPosition(1L, 8)).thenReturn(Optional.of(moveForwardTile));
         when(gameBoardHelper.getLastTilePosition(1L)).thenReturn(9);
-        when(winConditionHandler.checkAndHandleWinCondition(eq(testSession), eq(currentPlayer), eq(9), eq(9)))
+        when(winConditionHandler.checkAndHandleWinCondition((testSession), (currentPlayer), (9), (9)))
                 .thenReturn(true);
         when(playerRepository.save(any(GameSessionPlayerEntity.class))).thenReturn(currentPlayer);
 
@@ -542,7 +542,7 @@ class TileActionResolverTest {
         when(tileRepository.findByGame_IdAndPosition(1L, 7)).thenReturn(Optional.of(moveForwardTile));
         when(tileRepository.findByGame_IdAndPosition(1L, 9)).thenReturn(Optional.of(finalTile));
         when(gameBoardHelper.getLastTilePosition(1L)).thenReturn(9);
-        when(winConditionHandler.checkAndHandleWinCondition(eq(testSession), eq(currentPlayer), eq(9), eq(9)))
+        when(winConditionHandler.checkAndHandleWinCondition((testSession), (currentPlayer), (9), (9)))
                 .thenReturn(false);
         when(playerRepository.save(any(GameSessionPlayerEntity.class))).thenReturn(currentPlayer);
 

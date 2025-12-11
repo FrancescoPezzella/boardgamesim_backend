@@ -4,14 +4,21 @@ import com.bgs.board_game_api.business.game.util.*;
 import com.bgs.board_game_api.common.enums.GamePhase;
 import com.bgs.board_game_api.common.enums.GameStatus;
 import com.bgs.board_game_api.common.enums.TileActionType;
+import com.bgs.board_game_api.common.exception.GameStateNotFoundException;
+import com.bgs.board_game_api.common.exception.SessionNotFoundException;
+import com.bgs.board_game_api.common.websocket.WebSocketSessionManager;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import com.bgs.board_game_api.dto.gameplay.*;
+import com.bgs.board_game_api.dto.session.SessionDto;
 import com.bgs.board_game_api.mapper.GameSessionMapper;
 import com.bgs.board_game_api.mapper.GameStateMapper;
 import com.bgs.board_game_api.persistence.*;
 import com.bgs.board_game_api.persistence.entity.*;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.AllArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -27,9 +34,13 @@ public class GameplayServiceImpl implements GameplayService {
     private final TurnAdvancer turnAdvancer;
     private final TileActionResolver tileActionResolver;
     private final GameplayMessageBuilder gameplayMessageBuilder;
+    private final GameStateWebSocketBroadcaster gameStateWebSocketBroadcaster;
 
     private final GameStateRepository gameStateRepository;
     private final GameSessionPlayerRepository playerRepository;
+    private final GameSessionRepository sessionRepository;
+    private final WebSocketSessionManager webSocketSessionManager;
+    private final ObjectMapper objectMapper;
 
     @Override
     @Transactional
@@ -47,11 +58,17 @@ public class GameplayServiceImpl implements GameplayService {
         gameState.setGamePhase(GamePhase.MOVING);
         gameStateRepository.save(gameState);
 
+        // Build message for WebSocket broadcast
+        String message = "Dice rolled: " + diceRoll;
+
+        // Broadcast game state update via WebSocket with message
+        gameStateWebSocketBroadcaster.broadcastGameStateUpdate(sessionId, gameState, message);
+
         return RollDiceResponse.builder()
                 .diceRoll(diceRoll)
                 .gameState(GameStateMapper.toDto(gameState))
                 .gameFinishedDto(GameSessionMapper.toFinishedDto(session))
-                .message("Dice rolled: " + diceRoll)
+                .message(message)
                 .build();
     }
 
@@ -123,13 +140,34 @@ public class GameplayServiceImpl implements GameplayService {
 
         gameStateRepository.save(gameState);
 
-        // Build response message with tile progression
+        // Build response message with tile progression (before broadcast so it can be included)
         String message;
         if (gameFinished) {
             message = "Game finished! Winner: " + currentPlayer.getUser().getUsername();
         } else {
             // Build progression message: "Moved to Tile 1 > Moved to Tile 4"
             message = gameplayMessageBuilder.buildPositionProgressionMessage(positionProgression, cardMessage);
+        }
+
+        // Broadcast both game state and session updates via WebSocket
+        // Session update is needed because player positions are stored in SessionDto
+        try {
+            // Broadcast game state update (turn, phase, dice roll) with message
+            gameStateWebSocketBroadcaster.broadcastGameStateUpdate(sessionId, gameState, message);
+
+            // Broadcast session update (player positions)
+            // Reload session to get updated player positions
+            GameSessionEntity updatedSession = sessionRepository.findById(sessionId)
+                    .orElseThrow(() -> new SessionNotFoundException(sessionId));
+            SessionDto sessionDto = GameSessionMapper.toDto(updatedSession);
+            Map<String, Object> sessionMessage = new HashMap<>();
+            sessionMessage.put("type", "SESSION_UPDATE");
+            sessionMessage.put("data", sessionDto);
+            String sessionJson = objectMapper.writeValueAsString(sessionMessage);
+            webSocketSessionManager.broadcastToSession(sessionId, sessionJson);
+        } catch (Exception e) {
+            // Log error but don't fail the move operation
+            // WebSocket broadcast is best-effort
         }
 
         // Get final position (last in progression)
@@ -150,7 +188,7 @@ public class GameplayServiceImpl implements GameplayService {
     @Override
     public GameStateDto getGameState(long sessionId) {
         GameStateEntity gameState = gameStateRepository.findBySession_Id(sessionId)
-                .orElseThrow(() -> new IllegalArgumentException("Game state not found for session: " + sessionId));
+                .orElseThrow(() -> new GameStateNotFoundException(sessionId));
 
         return GameStateMapper.toDto(gameState);
     }

@@ -4,11 +4,11 @@ import lombok.Getter;
 
 @Getter
 public class GameNotFoundException extends RuntimeException {
+    private static final String MESSAGE_TEMPLATE = "Game with ID %d not found";
     private final Long gameId;
 
     public GameNotFoundException(Long gameId) {
-        super("Game with ID " + gameId + " not found");
+        super(String.format(MESSAGE_TEMPLATE, gameId));
         this.gameId = gameId;
     }
-
 }

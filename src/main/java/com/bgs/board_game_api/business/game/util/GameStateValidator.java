@@ -3,8 +3,11 @@ package com.bgs.board_game_api.business.game.util;
 import com.bgs.board_game_api.business.user.GetUserEmail;
 import com.bgs.board_game_api.common.enums.GamePhase;
 import com.bgs.board_game_api.common.enums.GameStatus;
+import com.bgs.board_game_api.common.exception.AuthenticatedUserNotFoundException;
+import com.bgs.board_game_api.common.exception.GameStateNotFoundException;
 import com.bgs.board_game_api.common.exception.NotPartOfGameException;
 import com.bgs.board_game_api.common.exception.NotYourTurnException;
+import com.bgs.board_game_api.common.exception.SessionNotFoundException;
 import com.bgs.board_game_api.common.exception.WrongGamePhaseException;
 import com.bgs.board_game_api.persistence.*;
 import com.bgs.board_game_api.persistence.entity.*;
@@ -24,11 +27,11 @@ public class GameStateValidator {
         // Get current user and validate they're authenticated
         String currentUserEmail = GetUserEmail.getCurrentUserEmail();
         UserEntity currentUser = userRepository.findByEmail(currentUserEmail)
-                .orElseThrow(() -> new IllegalStateException("Authenticated user not found in database"));
+                .orElseThrow(AuthenticatedUserNotFoundException::new);
 
         // Load session and validate it exists
         GameSessionEntity session = sessionRepository.findById(sessionId)
-                .orElseThrow(() -> new IllegalArgumentException("Session not found with id: " + sessionId));
+                .orElseThrow(() -> new SessionNotFoundException(sessionId));
 
         // Validate game is in progress
         if (session.getStatus() != GameStatus.IN_PROGRESS) {
@@ -44,7 +47,7 @@ public class GameStateValidator {
 
         // Load game state
         GameStateEntity gameState = gameStateRepository.findBySession_Id(sessionId)
-                .orElseThrow(() -> new IllegalStateException("Game state not found for session: " + sessionId));
+                .orElseThrow(() -> new GameStateNotFoundException(sessionId));
 
         // Validate it's the player's turn
         UserEntity currentTurnPlayer = gameState.getCurrentTurnPlayer().getUser();

@@ -34,6 +34,7 @@ public class SecurityConfig {
                         .requestMatchers("/swagger-ui/**", "/actuator/health").permitAll()
                         .requestMatchers("/api/v1/metadata/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/games", "/games/{id}", "/sessions", "/sessions/{id}").permitAll() // Only GET requests are public
+                        .requestMatchers("/ws/**").permitAll() // WebSocket handshakes - authentication handled by interceptor
                         .anyRequest().authenticated());
 
         http.addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);

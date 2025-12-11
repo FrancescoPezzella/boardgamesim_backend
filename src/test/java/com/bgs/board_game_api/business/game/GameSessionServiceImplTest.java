@@ -10,6 +10,9 @@ import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -18,10 +21,12 @@ import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UserDetails;
 
+import com.bgs.board_game_api.business.game.util.SessionWebSocketBroadcaster;
 import com.bgs.board_game_api.common.enums.GameStatus;
 import com.bgs.board_game_api.common.enums.WinConditionType;
 import com.bgs.board_game_api.common.exception.ForbiddenException;
 import com.bgs.board_game_api.common.exception.GameNotFoundException;
+import com.bgs.board_game_api.common.exception.SessionNotFoundException;
 import com.bgs.board_game_api.dto.session.*;
 import com.bgs.board_game_api.persistence.GameRepository;
 import com.bgs.board_game_api.persistence.GameSessionPlayerRepository;
@@ -60,6 +65,8 @@ class GameSessionServiceImplTest {
     private Authentication authentication;
     @Mock
     private UserDetails userDetails;
+    @Mock
+    private SessionWebSocketBroadcaster sessionWebSocketBroadcaster;
 
     @InjectMocks
     private GameSessionServiceImpl sessionService;
@@ -186,16 +193,10 @@ class GameSessionServiceImplTest {
         assertThrows(GameNotFoundException.class, () -> sessionService.createSession(request));
     }
 
-    @Test
-    void createSession_WithInvalidMinPlayers_ShouldThrowException() {
+    @ParameterizedTest
+    @MethodSource("invalidCreateSessionRequestProvider")
+    void createSession_WithInvalidRequest_ShouldThrowException(CreateSessionRequest request) {
         // Given
-        CreateSessionRequest request = CreateSessionRequest.builder()
-                .gameId(1L)
-                .sessionName("Test Session")
-                .minPlayers(0)
-                .maxPlayers(4)
-                .build();
-
         SecurityContextHolder.setContext(securityContext);
         when(securityContext.getAuthentication()).thenReturn(authentication);
         when(authentication.isAuthenticated()).thenReturn(true);
@@ -208,48 +209,27 @@ class GameSessionServiceImplTest {
         assertThrows(IllegalArgumentException.class, () -> sessionService.createSession(request));
     }
 
-    @Test
-    void createSession_WithMaxLessThanMin_ShouldThrowException() {
-        // Given
-        CreateSessionRequest request = CreateSessionRequest.builder()
-                .gameId(1L)
-                .sessionName("Test Session")
-                .minPlayers(4)
-                .maxPlayers(2)
-                .build();
-
-        SecurityContextHolder.setContext(securityContext);
-        when(securityContext.getAuthentication()).thenReturn(authentication);
-        when(authentication.isAuthenticated()).thenReturn(true);
-        when(authentication.getPrincipal()).thenReturn(userDetails);
-        when(userDetails.getUsername()).thenReturn("host@test.com");
-        when(userRepository.findByEmail("host@test.com")).thenReturn(Optional.of(hostUser));
-        when(gameRepository.findById(1L)).thenReturn(Optional.of(testGame));
-
-        // When & Then
-        assertThrows(IllegalArgumentException.class, () -> sessionService.createSession(request));
-    }
-
-    @Test
-    void createSession_WithEmptySessionName_ShouldThrowException() {
-        // Given
-        CreateSessionRequest request = CreateSessionRequest.builder()
-                .gameId(1L)
-                .sessionName("   ")
-                .minPlayers(2)
-                .maxPlayers(4)
-                .build();
-
-        SecurityContextHolder.setContext(securityContext);
-        when(securityContext.getAuthentication()).thenReturn(authentication);
-        when(authentication.isAuthenticated()).thenReturn(true);
-        when(authentication.getPrincipal()).thenReturn(userDetails);
-        when(userDetails.getUsername()).thenReturn("host@test.com");
-        when(userRepository.findByEmail("host@test.com")).thenReturn(Optional.of(hostUser));
-        when(gameRepository.findById(1L)).thenReturn(Optional.of(testGame));
-
-        // When & Then
-        assertThrows(IllegalArgumentException.class, () -> sessionService.createSession(request));
+    private static java.util.stream.Stream<Arguments> invalidCreateSessionRequestProvider() {
+        return java.util.stream.Stream.of(
+                Arguments.of(CreateSessionRequest.builder()
+                        .gameId(1L)
+                        .sessionName("Test Session")
+                        .minPlayers(0)
+                        .maxPlayers(4)
+                        .build()),
+                Arguments.of(CreateSessionRequest.builder()
+                        .gameId(1L)
+                        .sessionName("Test Session")
+                        .minPlayers(4)
+                        .maxPlayers(2)
+                        .build()),
+                Arguments.of(CreateSessionRequest.builder()
+                        .gameId(1L)
+                        .sessionName("   ")
+                        .minPlayers(2)
+                        .maxPlayers(4)
+                        .build())
+        );
     }
 
     // GET AVAILABLE SESSIONS TESTS
@@ -316,7 +296,7 @@ class GameSessionServiceImplTest {
         when(sessionRepository.findById(999L)).thenReturn(Optional.empty());
 
         // When & Then
-        assertThrows(IllegalArgumentException.class, () -> sessionService.getSession(999L));
+        assertThrows(SessionNotFoundException.class, () -> sessionService.getSession(999L));
     }
 
     // GET USER SESSIONS TESTS
@@ -356,6 +336,7 @@ class GameSessionServiceImplTest {
         when(playerRepository.countBySession_Id(1L)).thenReturn(1L);
         when(playerRepository.save(any(GameSessionPlayerEntity.class))).thenReturn(testPlayer2);
         doNothing().when(entityManager).flush();
+        doNothing().when(sessionWebSocketBroadcaster).broadcastSessionUpdate(1L);
 
         // When
         JoinSessionResponse response = sessionService.joinSession(1L);
@@ -433,6 +414,7 @@ class GameSessionServiceImplTest {
         when(sessionRepository.findById(1L)).thenReturn(Optional.of(testSession));
         when(playerRepository.findBySession_IdAndUser_Id(1L, 2L)).thenReturn(Optional.of(testPlayer2));
         doNothing().when(entityManager).flush();
+        doNothing().when(sessionWebSocketBroadcaster).broadcastSessionUpdate(1L);
 
         // When
         sessionService.leaveSession(1L);

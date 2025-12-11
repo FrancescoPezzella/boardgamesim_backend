@@ -7,6 +7,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
 
+import com.bgs.board_game_api.common.exception.AuthenticatedUserNotFoundException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -151,7 +152,7 @@ class GameServiceImplTest {
                 when(userRepository.findByEmail("nonexistent@example.com")).thenReturn(Optional.empty());
 
                 // When & Then
-                assertThrows(IllegalStateException.class, () -> gameService.createGame(request));
+                assertThrows(AuthenticatedUserNotFoundException.class, () -> gameService.createGame(request));
                 verify(userRepository).findByEmail("nonexistent@example.com");
         }
 

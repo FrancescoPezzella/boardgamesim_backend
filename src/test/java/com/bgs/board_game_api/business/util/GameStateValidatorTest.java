@@ -17,8 +17,10 @@ import com.bgs.board_game_api.business.game.util.GameContext;
 import com.bgs.board_game_api.business.game.util.GameStateValidator;
 import com.bgs.board_game_api.common.enums.GamePhase;
 import com.bgs.board_game_api.common.enums.GameStatus;
+import com.bgs.board_game_api.common.exception.AuthenticatedUserNotFoundException;
 import com.bgs.board_game_api.common.exception.NotPartOfGameException;
 import com.bgs.board_game_api.common.exception.NotYourTurnException;
+import com.bgs.board_game_api.common.exception.SessionNotFoundException;
 import com.bgs.board_game_api.common.exception.WrongGamePhaseException;
 import com.bgs.board_game_api.persistence.GameSessionPlayerRepository;
 import com.bgs.board_game_api.persistence.GameSessionRepository;
@@ -119,7 +121,7 @@ class GameStateValidatorTest {
         when(userRepository.findByEmail("player1@test.com")).thenReturn(Optional.empty());
 
         // When & Then
-        IllegalStateException exception = assertThrows(IllegalStateException.class,
+        AuthenticatedUserNotFoundException exception = assertThrows(AuthenticatedUserNotFoundException.class,
                 () -> gameStateValidator.validateAndLoadGameContext(1L, GamePhase.ROLLING));
         assertEquals("Authenticated user not found in database", exception.getMessage());
     }
@@ -136,9 +138,10 @@ class GameStateValidatorTest {
         when(sessionRepository.findById(1L)).thenReturn(Optional.empty());
 
         // When & Then
-        IllegalArgumentException exception = assertThrows(IllegalArgumentException.class,
+        SessionNotFoundException exception = assertThrows(SessionNotFoundException.class,
                 () -> gameStateValidator.validateAndLoadGameContext(1L, GamePhase.ROLLING));
         assertEquals("Session not found with id: 1", exception.getMessage());
+        assertEquals(1L, exception.getSessionId());
     }
 
     @Test

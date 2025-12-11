@@ -134,6 +134,7 @@ class GameplayFlowSystemTest {
                 }
             }
         } catch (IOException ignored) {
+            // Ignore IOException - if .env file can't be read, we'll use environment variables or fail later
         }
         return envMap;
     }
@@ -588,10 +589,10 @@ class GameplayFlowSystemTest {
 
         assertNotNull(response.getBody(), "Game creation response body is null. Status: " + response.getStatusCode());
         assertNotNull(response.getBody());
-        Long gameId = response.getBody().getGameId();
-        assertNotNull(gameId, "Game ID is null in response. Response body: " + response.getBody() +
+        Long createdGameId = response.getBody().getGameId();
+        assertNotNull(createdGameId, "Game ID is null in response. Response body: " + response.getBody() +
                 ". This suggests the game entity ID was null after save.");
-        return gameId;
+        return createdGameId;
     }
 
     private Long createSession(String token, Long gameId) {

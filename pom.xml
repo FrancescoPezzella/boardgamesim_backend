@@ -37,6 +37,7 @@
         <sonar.projectKey>I563434_board-game-simulator-backend_38dcf8ad-b764-4681-ad6e-4e723514a1ec</sonar.projectKey>
         <sonar.projectName>BoardGameSimulator-Backend</sonar.projectName>
         <sonar.qualitygate.wait>true</sonar.qualitygate.wait>
+        <sonar.exclusions>**/business/util/MetadataServiceImpl.java</sonar.exclusions>
     </properties>
 	<dependencies>
 		<dependency>

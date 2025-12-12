@@ -21,20 +21,20 @@ class MetadataServiceImplTest {
 
     @Test
     void getMetadata_ShouldReturnAllMetadataLists() {
-        // When
+        // Act
         List<MetadataListDto> result = metadataService.getMetadata();
 
-        // Then
+        // Assert
         assertNotNull(result);
         assertEquals(6, result.size(), "Should return 6 metadata lists");
     }
 
     @Test
     void getMetadata_ShouldContainAllExpectedTypes() {
-        // When
+        // Act
         List<MetadataListDto> result = metadataService.getMetadata();
 
-        // Then
+        // Assert
         List<String> types = result.stream()
                 .map(MetadataListDto::getType)
                 .toList();
@@ -49,14 +49,14 @@ class MetadataServiceImplTest {
 
     @Test
     void getMetadata_ShouldContainAllTileActionTypes() {
-        // When
+        // Act
         List<MetadataListDto> result = metadataService.getMetadata();
         MetadataListDto tileActionMetadata = result.stream()
                 .filter(m -> "TILE_ACTION_TYPE".equals(m.getType()))
                 .findFirst()
                 .orElseThrow();
 
-        // Then
+        // Assert
         assertNotNull(tileActionMetadata.getMetadata());
         assertEquals(TileActionType.values().length, tileActionMetadata.getMetadata().size());
 
@@ -84,14 +84,14 @@ class MetadataServiceImplTest {
 
     @Test
     void getMetadata_ShouldContainAllDiceTypes() {
-        // When
+        // Act
         List<MetadataListDto> result = metadataService.getMetadata();
         MetadataListDto diceMetadata = result.stream()
                 .filter(m -> "DICE_TYPE".equals(m.getType()))
                 .findFirst()
                 .orElseThrow();
 
-        // Then
+        // Assert
         assertNotNull(diceMetadata.getMetadata());
         assertEquals(DiceType.values().length, diceMetadata.getMetadata().size());
 
@@ -108,14 +108,14 @@ class MetadataServiceImplTest {
 
     @Test
     void getMetadata_ShouldContainAllDeckTypes() {
-        // When
+        // Act
         List<MetadataListDto> result = metadataService.getMetadata();
         MetadataListDto deckMetadata = result.stream()
                 .filter(m -> "DECK_TYPE".equals(m.getType()))
                 .findFirst()
                 .orElseThrow();
 
-        // Then
+        // Assert
         assertNotNull(deckMetadata.getMetadata());
         assertEquals(DeckType.values().length, deckMetadata.getMetadata().size());
 
@@ -131,14 +131,14 @@ class MetadataServiceImplTest {
 
     @Test
     void getMetadata_ShouldContainAllWinConditionTypes() {
-        // When
+        // Act
         List<MetadataListDto> result = metadataService.getMetadata();
         MetadataListDto winConditionMetadata = result.stream()
                 .filter(m -> "WIN_CONDITION_TYPE".equals(m.getType()))
                 .findFirst()
                 .orElseThrow();
 
-        // Then
+        // Assert
         assertNotNull(winConditionMetadata.getMetadata());
         assertEquals(WinConditionType.values().length, winConditionMetadata.getMetadata().size());
 
@@ -155,14 +155,14 @@ class MetadataServiceImplTest {
 
     @Test
     void getMetadata_ShouldContainAllGamePhases() {
-        // When
+        // Act
         List<MetadataListDto> result = metadataService.getMetadata();
         MetadataListDto gamePhaseMetadata = result.stream()
                 .filter(m -> "GAME_PHASE".equals(m.getType()))
                 .findFirst()
                 .orElseThrow();
 
-        // Then
+        // Assert
         assertNotNull(gamePhaseMetadata.getMetadata());
         assertEquals(GamePhase.values().length, gamePhaseMetadata.getMetadata().size());
 
@@ -178,14 +178,14 @@ class MetadataServiceImplTest {
 
     @Test
     void getMetadata_ShouldContainAllGameStatuses() {
-        // When
+        // Act
         List<MetadataListDto> result = metadataService.getMetadata();
         MetadataListDto gameStatusMetadata = result.stream()
                 .filter(m -> "GAME_STATUS".equals(m.getType()))
                 .findFirst()
                 .orElseThrow();
 
-        // Then
+        // Assert
         assertNotNull(gameStatusMetadata.getMetadata());
         assertEquals(GameStatus.values().length, gameStatusMetadata.getMetadata().size());
 
@@ -201,14 +201,14 @@ class MetadataServiceImplTest {
 
     @Test
     void getMetadata_ShouldSetNeedsValueCorrectlyForTileActions() {
-        // When
+        // Act
         List<MetadataListDto> result = metadataService.getMetadata();
         MetadataListDto tileActionMetadata = result.stream()
                 .filter(m -> "TILE_ACTION_TYPE".equals(m.getType()))
                 .findFirst()
                 .orElseThrow();
 
-        // Then
+        // Assert
         Optional<MetadataDto> teleport = tileActionMetadata.getMetadata().stream()
                 .filter(m -> "TELEPORT".equals(m.getParamKey()))
                 .findFirst();
@@ -230,10 +230,10 @@ class MetadataServiceImplTest {
 
     @Test
     void getMetadata_ShouldHaveAllMetadataFieldsPopulated() {
-        // When
+        // Act
         List<MetadataListDto> result = metadataService.getMetadata();
 
-        // Then
+        // Assert
         for (MetadataListDto metadataList : result) {
             assertNotNull(metadataList.getType(), "Type should not be null");
             assertNotNull(metadataList.getMetadata(), "Metadata list should not be null");

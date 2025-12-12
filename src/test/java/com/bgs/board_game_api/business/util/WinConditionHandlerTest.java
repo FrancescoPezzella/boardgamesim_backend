@@ -52,16 +52,16 @@ class WinConditionHandlerTest {
 
     @Test
     void checkAndHandleWinCondition_WhenPositionReachesLastTile_ShouldFinishGame() {
-        // Given
+        // Arrange
         int position = 9;
         int lastTilePosition = 9;
         when(sessionRepository.save(any(GameSessionEntity.class))).thenReturn(testSession);
 
-        // When
+        // Act
         boolean result = winConditionHandler.checkAndHandleWinCondition(testSession, testPlayer, position,
                 lastTilePosition);
 
-        // Then
+        // Assert
         assertTrue(result);
         assertEquals(GameStatus.FINISHED, testSession.getStatus());
         assertEquals(testUser, testSession.getWinner());
@@ -71,16 +71,16 @@ class WinConditionHandlerTest {
 
     @Test
     void checkAndHandleWinCondition_WhenPositionExceedsLastTile_ShouldFinishGame() {
-        // Given
+        // Arrange
         int position = 10;
         int lastTilePosition = 9;
         when(sessionRepository.save(any(GameSessionEntity.class))).thenReturn(testSession);
 
-        // When
+        // Act
         boolean result = winConditionHandler.checkAndHandleWinCondition(testSession, testPlayer, position,
                 lastTilePosition);
 
-        // Then
+        // Assert
         assertTrue(result);
         assertEquals(GameStatus.FINISHED, testSession.getStatus());
         assertEquals(testUser, testSession.getWinner());

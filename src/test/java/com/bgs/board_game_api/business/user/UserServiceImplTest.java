@@ -55,7 +55,7 @@ class UserServiceImplTest {
 
     @Test
     void registerUser_ShouldCreateUser() {
-        // Given
+        // Arrange
         RegisterRequest request = RegisterRequest.builder()
                 .username("testuser")
                 .email("test@example.com")
@@ -67,10 +67,10 @@ class UserServiceImplTest {
         when(passwordEncoder.encode("Password123!")).thenReturn("hashedPassword");
         when(userRepository.save(any(UserEntity.class))).thenReturn(testUser);
 
-        // When
+        // Act
         RegisterResponse response = userService.registerUser(request);
 
-        // Then
+        // Assert
         assertEquals("User successfully registered", response.getMessage());
         assertNotNull(response.getUser());
         assertEquals(1L, response.getUser().getId());
@@ -81,7 +81,7 @@ class UserServiceImplTest {
 
     @Test
     void registerUser_WithExistingUsername_ShouldThrowException() {
-        // Given
+        // Arrange
         RegisterRequest request = RegisterRequest.builder()
                 .username("testuser")
                 .email("test@example.com")
@@ -90,35 +90,35 @@ class UserServiceImplTest {
 
         when(userRepository.existsByUsername("testuser")).thenReturn(true);
 
-        // When & Then
+        // Act & Assert
         assertThrows(UserAlreadyExistsException.class, () -> userService.registerUser(request));
     }
 
     @Test
     void getUser_ShouldReturnUser() {
-        // Given
+        // Arrange
         when(userRepository.findById(1L)).thenReturn(Optional.of(testUser));
 
-        // When
+        // Act
         UserDto userDto = userService.getUser(1L);
 
-        // Then
+        // Assert
         assertEquals(1L, userDto.getId());
         assertEquals("testuser", userDto.getUsername());
     }
 
     @Test
     void getUser_WithInvalidId_ShouldThrowException() {
-        // Given
+        // Arrange
         when(userRepository.findById(999L)).thenReturn(Optional.empty());
 
-        // When & Then
+        // Act & Assert
         assertThrows(UserNotFoundException.class, () -> userService.getUser(999L));
     }
 
     @Test
     void loginUser_ShouldReturnTokens() {
-        // Given
+        // Arrange
         LogInRequest request = LogInRequest.builder()
                 .email("test@example.com")
                 .password("Password123!")
@@ -131,10 +131,10 @@ class UserServiceImplTest {
         when(jwtTokenProvider.generateToken(testUser)).thenReturn("accessToken");
         when(jwtTokenProvider.getTokenExpirationTime()).thenReturn(604800L);
 
-        // When
+        // Act
         LogInResponse response = userService.loginUser(request);
 
-        // Then
+        // Assert
         assertEquals("accessToken", response.getAccessToken());
         assertEquals("Bearer", response.getTokenType());
         verify(loginRateLimiter).checkAccountLockout("test@example.com");
@@ -143,7 +143,7 @@ class UserServiceImplTest {
 
     @Test
     void loginUser_WithInvalidCredentials_ShouldThrowException() {
-        // Given
+        // Arrange
         LogInRequest request = LogInRequest.builder()
                 .email("test@example.com")
                 .password("wrongpassword")
@@ -154,14 +154,14 @@ class UserServiceImplTest {
         when(passwordEncoder.matches("wrongpassword", "hashedPassword")).thenReturn(false);
         doNothing().when(loginRateLimiter).handleFailedLogin("test@example.com");
 
-        // When & Then
+        // Act & Assert
         assertThrows(AuthenticationFailedException.class, () -> userService.loginUser(request));
         verify(loginRateLimiter).handleFailedLogin("test@example.com");
     }
 
     @Test
     void updateUserPassword_ShouldUpdatePassword() {
-        // Given
+        // Arrange
         UpdateUserPasswordRequest request = UpdateUserPasswordRequest.builder()
                 .id(1L)
                 .currentPassword("oldPassword")
@@ -172,16 +172,16 @@ class UserServiceImplTest {
         when(passwordEncoder.matches("oldPassword", "hashedPassword")).thenReturn(true);
         when(passwordEncoder.encode("NewPassword123!")).thenReturn("newHashedPassword");
 
-        // When
+        // Act
         userService.updateUserPassword(request);
 
-        // Then
+        // Assert
         verify(userRepository).save(any(UserEntity.class));
     }
 
     @Test
     void updateUserPassword_WithWrongCurrentPassword_ShouldThrowException() {
-        // Given
+        // Arrange
         UpdateUserPasswordRequest request = UpdateUserPasswordRequest.builder()
                 .id(1L)
                 .currentPassword("wrongPassword")
@@ -191,13 +191,13 @@ class UserServiceImplTest {
         when(userRepository.findById(1L)).thenReturn(Optional.of(testUser));
         when(passwordEncoder.matches("wrongPassword", "hashedPassword")).thenReturn(false);
 
-        // When & Then
+        // Act & Assert
         assertThrows(AuthenticationFailedException.class, () -> userService.updateUserPassword(request));
     }
 
     @Test
     void registerUser_WithExistingEmail_ShouldThrowException() {
-        // Given
+        // Arrange
         RegisterRequest request = RegisterRequest.builder()
                 .username("New User")
                 .email("test@example.com")
@@ -207,14 +207,14 @@ class UserServiceImplTest {
         when(userRepository.existsByUsername("New User")).thenReturn(false);
         when(userRepository.existsByEmail("test@example.com")).thenReturn(true);
 
-        // When & Then
+        // Act & Assert
         assertThrows(UserAlreadyExistsException.class, () -> userService.registerUser(request));
         verify(userRepository, never()).save(any(UserEntity.class));
     }
 
     @Test
     void getUsers_ShouldReturnAllUsers() {
-        // Given
+        // Arrange
         UserEntity user1 = UserEntity.builder()
                 .id(1L)
                 .username("user1")
@@ -232,10 +232,10 @@ class UserServiceImplTest {
 
         BaseUserRequest request = BaseUserRequest.builder().build();
 
-        // When
+        // Act
         GetAllUsersResponse response = userService.getUsers(request);
 
-        // Then
+        // Assert
         assertNotNull(response);
         assertEquals(2, response.getTotalCount());
         assertEquals(2, response.getUsers().size());
@@ -245,20 +245,20 @@ class UserServiceImplTest {
 
     @Test
     void deleteUser_ShouldDeleteUser() {
-        // Given
+        // Arrange
         long userId = 1L;
         doNothing().when(userRepository).deleteById(userId);
 
-        // When
+        // Act
         userService.deleteUser(userId);
 
-        // Then
+        // Assert
         verify(userRepository).deleteById(userId);
     }
 
     @Test
     void updateUsername_ShouldUpdateUsername() {
-        // Given
+        // Arrange
         UpdateUsernameRequest request = UpdateUsernameRequest.builder()
                 .id(1L)
                 .username("New Username")
@@ -268,10 +268,10 @@ class UserServiceImplTest {
         when(userRepository.findById(1L)).thenReturn(Optional.of(testUser));
         when(userRepository.save(any(UserEntity.class))).thenReturn(testUser);
 
-        // When
+        // Act
         userService.updateUsername(request);
 
-        // Then
+        // Assert
         verify(userRepository).save(argThat(user -> user.getId().equals(1L) &&
                 user.getUsername().equals("New Username") &&
                 user.getEmail().equals(testUser.getEmail())));
@@ -279,7 +279,7 @@ class UserServiceImplTest {
 
     @Test
     void updateUsername_WithNonExistentUser_ShouldThrowException() {
-        // Given
+        // Arrange
         UpdateUsernameRequest request = UpdateUsernameRequest.builder()
                 .id(999L)
                 .username("New Username")
@@ -287,14 +287,14 @@ class UserServiceImplTest {
 
         when(userRepository.existsById(999L)).thenReturn(false);
 
-        // When & Then
+        // Act & Assert
         assertThrows(UserNotFoundException.class, () -> userService.updateUsername(request));
         verify(userRepository, never()).save(any(UserEntity.class));
     }
 
     @Test
     void updateUserEmail_ShouldUpdateEmail() {
-        // Given
+        // Arrange
         UpdateUserEmailRequest request = UpdateUserEmailRequest.builder()
                 .id(1L)
                 .email("newemail@example.com")
@@ -304,17 +304,17 @@ class UserServiceImplTest {
         when(userRepository.existsByEmail("newemail@example.com")).thenReturn(false);
         when(userRepository.save(any(UserEntity.class))).thenReturn(testUser);
 
-        // When
+        // Act
         userService.updateUserEmail(request);
 
-        // Then
+        // Assert
         verify(userRepository).save(argThat(user -> user.getId().equals(1L) &&
                 user.getEmail().equals("newemail@example.com")));
     }
 
     @Test
     void updateUserEmail_WithExistingEmailForOtherUser_ShouldThrowException() {
-        // Given
+        // Arrange
         UpdateUserEmailRequest request = UpdateUserEmailRequest.builder()
                 .id(1L)
                 .email("existing@example.com")
@@ -323,14 +323,14 @@ class UserServiceImplTest {
         when(userRepository.findById(1L)).thenReturn(Optional.of(testUser));
         when(userRepository.existsByEmail("existing@example.com")).thenReturn(true);
 
-        // When & Then
+        // Act & Assert
         assertThrows(UserAlreadyExistsException.class, () -> userService.updateUserEmail(request));
         verify(userRepository, never()).save(any(UserEntity.class));
     }
 
     @Test
     void updateUserEmail_WithSameEmail_ShouldNotThrowException() {
-        // Given - updating to the same email should be allowed
+        // Arrange - updating to the same email should be allowed
         UpdateUserEmailRequest request = UpdateUserEmailRequest.builder()
                 .id(1L)
                 .email("test@example.com") // Same as testUser's email
@@ -340,14 +340,14 @@ class UserServiceImplTest {
         when(userRepository.existsByEmail("test@example.com")).thenReturn(true);
         when(userRepository.save(any(UserEntity.class))).thenReturn(testUser);
 
-        // When & Then - should not throw exception
+        // Act & Assert - should not throw exception
         assertDoesNotThrow(() -> userService.updateUserEmail(request));
         verify(userRepository).save(any(UserEntity.class));
     }
 
     @Test
     void updateUserEmail_WithNonExistentUser_ShouldThrowException() {
-        // Given
+        // Arrange
         UpdateUserEmailRequest request = UpdateUserEmailRequest.builder()
                 .id(999L)
                 .email("newemail@example.com")
@@ -355,14 +355,14 @@ class UserServiceImplTest {
 
         when(userRepository.findById(999L)).thenReturn(Optional.empty());
 
-        // When & Then
+        // Act & Assert
         assertThrows(UserNotFoundException.class, () -> userService.updateUserEmail(request));
         verify(userRepository, never()).save(any(UserEntity.class));
     }
 
     @Test
     void loginUser_WithLockedAccount_ShouldThrowException() {
-        // Given
+        // Arrange
         LogInRequest request = LogInRequest.builder()
                 .email("test@example.com")
                 .password("Password123!")
@@ -371,7 +371,7 @@ class UserServiceImplTest {
         doThrow(new AuthenticationFailedException("Account is temporarily locked"))
                 .when(loginRateLimiter).checkAccountLockout("test@example.com");
 
-        // When & Then
+        // Act & Assert
         assertThrows(AuthenticationFailedException.class, () -> userService.loginUser(request));
         verify(userRepository, never()).findByEmail(anyString());
         verify(loginRateLimiter, never()).resetLoginAttempts(anyString());
@@ -379,13 +379,13 @@ class UserServiceImplTest {
 
     @Test
     void loadUserByUsername_ShouldReturnUserDetails() {
-        // Given
+        // Arrange
         when(userRepository.findByEmail("test@example.com")).thenReturn(Optional.of(testUser));
 
-        // When
+        // Act
         UserDetails userDetails = userService.loadUserByUsername("test@example.com");
 
-        // Then
+        // Assert
         assertNotNull(userDetails);
         assertEquals("test@example.com", userDetails.getUsername());
         assertEquals("hashedPassword", userDetails.getPassword());
@@ -395,10 +395,10 @@ class UserServiceImplTest {
 
     @Test
     void loadUserByUsername_WithNonExistentUser_ShouldThrowException() {
-        // Given
+        // Arrange
         when(userRepository.findByEmail("nonexistent@example.com")).thenReturn(Optional.empty());
 
-        // When & Then
+        // Act & Assert
         UsernameNotFoundException exception = assertThrows(
                 UsernameNotFoundException.class,
                 () -> userService.loadUserByUsername("nonexistent@example.com"));
@@ -407,7 +407,7 @@ class UserServiceImplTest {
 
     @Test
     void loginUser_ShouldUpdateLastLoginTime() {
-        // Given
+        // Arrange
         LogInRequest request = LogInRequest.builder()
                 .email("test@example.com")
                 .password("Password123!")
@@ -429,10 +429,10 @@ class UserServiceImplTest {
         when(jwtTokenProvider.getTokenExpirationTime()).thenReturn(604800L);
         when(userRepository.save(any(UserEntity.class))).thenReturn(userWithoutLastLogin);
 
-        // When
+        // Act
         userService.loginUser(request);
 
-        // Then
+        // Assert
         verify(userRepository).save(argThat(user -> user.getLastLogin() != null));
     }
 }

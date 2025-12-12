@@ -25,18 +25,18 @@ class LoginRateLimiterTest {
 
     @Test
     void checkAccountLockout_WhenNotLocked_ShouldNotThrowException() {
-        // When & Then - should not throw exception
+        // Act & Assert - should not throw exception
         assertDoesNotThrow(() -> loginRateLimiter.checkAccountLockout(TEST_EMAIL));
     }
 
     @Test
     void checkAccountLockout_WhenLocked_ShouldThrowException() {
-        // Given - lock the account by making max failed attempts
+        // Arrange - lock the account by making max failed attempts
         for (int i = 0; i < 5; i++) {
             loginRateLimiter.handleFailedLogin(TEST_EMAIL);
         }
 
-        // When & Then
+        // Act & Assert
         AuthenticationFailedException exception = assertThrows(
                 AuthenticationFailedException.class,
                 () -> loginRateLimiter.checkAccountLockout(TEST_EMAIL)
@@ -46,22 +46,22 @@ class LoginRateLimiterTest {
 
     @Test
     void handleFailedLogin_ShouldIncrementAttempts() {
-        // When
+        // Act
         loginRateLimiter.handleFailedLogin(TEST_EMAIL);
         loginRateLimiter.handleFailedLogin(TEST_EMAIL);
 
-        // Then - should not be locked yet (only 2 attempts)
+        // Assert - should not be locked yet (only 2 attempts)
         assertDoesNotThrow(() -> loginRateLimiter.checkAccountLockout(TEST_EMAIL));
     }
 
     @Test
     void handleFailedLogin_AfterMaxAttempts_ShouldLockAccount() {
-        // Given - make exactly MAX_LOGIN_ATTEMPTS (5) failed attempts
+        // Arrange - make exactly MAX_LOGIN_ATTEMPTS (5) failed attempts
         for (int i = 0; i < 5; i++) {
             loginRateLimiter.handleFailedLogin(TEST_EMAIL);
         }
 
-        // When & Then - account should be locked
+        // Act & Assert - account should be locked
         assertThrows(
                 AuthenticationFailedException.class,
                 () -> loginRateLimiter.checkAccountLockout(TEST_EMAIL)
@@ -70,12 +70,12 @@ class LoginRateLimiterTest {
 
     @Test
     void handleFailedLogin_MoreThanMaxAttempts_ShouldStillLockAccount() {
-        // Given - make more than MAX_LOGIN_ATTEMPTS failed attempts
+        // Arrange - make more than MAX_LOGIN_ATTEMPTS failed attempts
         for (int i = 0; i < 7; i++) {
             loginRateLimiter.handleFailedLogin(TEST_EMAIL);
         }
 
-        // When & Then - account should be locked
+        // Act & Assert - account should be locked
         assertThrows(
                 AuthenticationFailedException.class,
                 () -> loginRateLimiter.checkAccountLockout(TEST_EMAIL)
@@ -84,46 +84,46 @@ class LoginRateLimiterTest {
 
     @Test
     void resetLoginAttempts_ShouldClearLockout() {
-        // Given - lock the account
+        // Arrange - lock the account
         for (int i = 0; i < 5; i++) {
             loginRateLimiter.handleFailedLogin(TEST_EMAIL);
         }
         assertThrows(AuthenticationFailedException.class, 
                 () -> loginRateLimiter.checkAccountLockout(TEST_EMAIL));
 
-        // When - reset attempts
+        // Act - reset attempts
         loginRateLimiter.resetLoginAttempts(TEST_EMAIL);
 
-        // Then - account should no longer be locked
+        // Assert - account should no longer be locked
         assertDoesNotThrow(() -> loginRateLimiter.checkAccountLockout(TEST_EMAIL));
     }
 
     @Test
     void resetLoginAttempts_ShouldAllowNewLoginAttempts() {
-        // Given - make some failed attempts
+        // Arrange - make some failed attempts
         loginRateLimiter.handleFailedLogin(TEST_EMAIL);
         loginRateLimiter.handleFailedLogin(TEST_EMAIL);
 
-        // When - reset
+        // Act - reset
         loginRateLimiter.resetLoginAttempts(TEST_EMAIL);
 
-        // Then - should be able to make new attempts without immediate lockout
+        // Assert - should be able to make new attempts without immediate lockout
         loginRateLimiter.handleFailedLogin(TEST_EMAIL);
         assertDoesNotThrow(() -> loginRateLimiter.checkAccountLockout(TEST_EMAIL));
     }
 
     @Test
     void multipleUsers_ShouldHaveIndependentRateLimiting() {
-        // Given
+        // Arrange
         String email1 = "user1@example.com";
         String email2 = "user2@example.com";
 
-        // When - lock account for user1
+        // Act - lock account for user1
         for (int i = 0; i < 5; i++) {
             loginRateLimiter.handleFailedLogin(email1);
         }
 
-        // Then - user1 should be locked, user2 should not be
+        // Assert - user1 should be locked, user2 should not be
         assertThrows(AuthenticationFailedException.class, 
                 () -> loginRateLimiter.checkAccountLockout(email1));
         assertDoesNotThrow(() -> loginRateLimiter.checkAccountLockout(email2));

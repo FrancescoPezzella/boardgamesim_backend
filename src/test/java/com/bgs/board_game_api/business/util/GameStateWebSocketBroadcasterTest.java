@@ -62,7 +62,7 @@ class GameStateWebSocketBroadcasterTest {
 
     @Test
     void broadcastGameStateUpdate_ShouldBroadcastSuccessfully() throws JsonProcessingException {
-        // Given
+        // Arrange
         long sessionId = 1L;
         String message = "Dice rolled: 4";
         String jsonMessage = "{\"type\":\"GAME_STATE_UPDATE\",\"data\":{},\"message\":\"Dice rolled: 4\"}";
@@ -70,17 +70,17 @@ class GameStateWebSocketBroadcasterTest {
         when(objectMapper.writeValueAsString(any())).thenReturn(jsonMessage);
         doNothing().when(webSocketSessionManager).broadcastToSession(sessionId, jsonMessage);
 
-        // When
+        // Act
         broadcaster.broadcastGameStateUpdate(sessionId, testGameState, message);
 
-        // Then
+        // Assert
         verify(objectMapper).writeValueAsString(any());
         verify(webSocketSessionManager).broadcastToSession(sessionId, jsonMessage);
     }
 
     @Test
     void broadcastGameStateUpdate_WithNullMessage_ShouldBroadcastSuccessfully() throws JsonProcessingException {
-        // Given
+        // Arrange
         long sessionId = 1L;
         String message = null;
         String jsonMessage = "{\"type\":\"GAME_STATE_UPDATE\",\"data\":{},\"message\":null}";
@@ -88,22 +88,22 @@ class GameStateWebSocketBroadcasterTest {
         when(objectMapper.writeValueAsString(any())).thenReturn(jsonMessage);
         doNothing().when(webSocketSessionManager).broadcastToSession(sessionId, jsonMessage);
 
-        // When
+        // Act
         broadcaster.broadcastGameStateUpdate(sessionId, testGameState, message);
 
-        // Then
+        // Assert
         verify(objectMapper).writeValueAsString(any());
         verify(webSocketSessionManager).broadcastToSession(sessionId, jsonMessage);
     }
 
     @Test
     void broadcastGameStateUpdate_WhenJsonProcessingFails_ShouldLogAndNotThrow() throws JsonProcessingException {
-        // Given
+        // Arrange
         long sessionId = 1L;
         String message = "Test message";
         when(objectMapper.writeValueAsString(any())).thenThrow(new JsonProcessingException("JSON error") {});
 
-        // When & Then
+        // Act & Assert
         assertDoesNotThrow(() -> broadcaster.broadcastGameStateUpdate(sessionId, testGameState, message));
         verify(objectMapper).writeValueAsString(any());
         verify(webSocketSessionManager, never()).broadcastToSession(anyLong(), anyString());
@@ -111,7 +111,7 @@ class GameStateWebSocketBroadcasterTest {
 
     @Test
     void broadcastGameStateUpdate_WhenBroadcastFails_ShouldLogAndNotThrow() throws JsonProcessingException {
-        // Given
+        // Arrange
         long sessionId = 1L;
         String message = "Test message";
         String jsonMessage = "{\"type\":\"GAME_STATE_UPDATE\",\"data\":{},\"message\":\"Test message\"}";
@@ -119,7 +119,7 @@ class GameStateWebSocketBroadcasterTest {
         when(objectMapper.writeValueAsString(any())).thenReturn(jsonMessage);
         doThrow(new RuntimeException("Broadcast failed")).when(webSocketSessionManager).broadcastToSession(sessionId, jsonMessage);
 
-        // When & Then
+        // Act & Assert
         assertDoesNotThrow(() -> broadcaster.broadcastGameStateUpdate(sessionId, testGameState, message));
         verify(objectMapper).writeValueAsString(any());
         verify(webSocketSessionManager).broadcastToSession(sessionId, jsonMessage);

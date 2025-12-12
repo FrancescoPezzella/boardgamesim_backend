@@ -22,132 +22,132 @@ class GameplayMessageBuilderTest {
 
     @Test
     void buildPositionProgressionMessage_WithNullPositions_ShouldReturnMoved() {
-        // When
+        // Act
         String result = gameplayMessageBuilder.buildPositionProgressionMessage(null, null);
 
-        // Then
+        // Assert
         assertEquals("Moved", result);
     }
 
     @Test
     void buildPositionProgressionMessage_WithEmptyPositions_ShouldReturnMoved() {
-        // When
+        // Act
         String result = gameplayMessageBuilder.buildPositionProgressionMessage(Collections.emptyList(), null);
 
-        // Then
+        // Assert
         assertEquals("Moved", result);
     }
 
     @Test
     void buildPositionProgressionMessage_WithSinglePosition_ShouldReturnSimpleMessage() {
-        // Given
+        // Arrange
         List<Integer> positions = List.of(5);
 
-        // When
+        // Act
         String result = gameplayMessageBuilder.buildPositionProgressionMessage(positions, null);
 
-        // Then
+        // Assert
         assertEquals("Moved to Tile 5", result);
     }
 
     @Test
     void buildPositionProgressionMessage_WithSinglePositionAndCardMessage_ShouldIncludeCard() {
-        // Given
+        // Arrange
         List<Integer> positions = List.of(5);
         String cardMessage = "drink water";
 
-        // When
+        // Act
         String result = gameplayMessageBuilder.buildPositionProgressionMessage(positions, cardMessage);
 
-        // Then
+        // Assert
         assertEquals("Moved to Tile 5 - Card: drink water", result);
     }
 
     @Test
     void buildPositionProgressionMessage_WithMultiplePositions_ShouldBuildProgressionMessage() {
-        // Given
+        // Arrange
         List<Integer> positions = Arrays.asList(0, 3, 7);
 
-        // When
+        // Act
         String result = gameplayMessageBuilder.buildPositionProgressionMessage(positions, null);
 
-        // Then
+        // Assert
         assertEquals("Moved to Tile 0 > Moved to Tile 3 > Moved to Tile 7", result);
     }
 
     @Test
     void buildPositionProgressionMessage_WithMultiplePositionsAndCardMessage_ShouldIncludeCard() {
-        // Given
+        // Arrange
         List<Integer> positions = Arrays.asList(0, 3, 7);
         String cardMessage = "eat a banana";
 
-        // When
+        // Act
         String result = gameplayMessageBuilder.buildPositionProgressionMessage(positions, cardMessage);
 
-        // Then
+        // Assert
         assertEquals("Moved to Tile 0 > Moved to Tile 3 > Moved to Tile 7 - Card: eat a banana", result);
     }
 
     @Test
     void buildPositionProgressionMessage_WithTwoPositions_ShouldBuildProgressionMessage() {
-        // Given
+        // Arrange
         List<Integer> positions = Arrays.asList(1, 4);
 
-        // When
+        // Act
         String result = gameplayMessageBuilder.buildPositionProgressionMessage(positions, null);
 
-        // Then
+        // Assert
         assertEquals("Moved to Tile 1 > Moved to Tile 4", result);
     }
 
     @Test
     void buildPositionProgressionMessage_WithEmptyCardMessage_ShouldNotIncludeCard() {
-        // Given
+        // Arrange
         List<Integer> positions = List.of(5);
         String cardMessage = "";
 
-        // When
+        // Act
         String result = gameplayMessageBuilder.buildPositionProgressionMessage(positions, cardMessage);
 
-        // Then
+        // Assert
         assertEquals("Moved to Tile 5", result);
     }
 
     @Test
     void buildPositionProgressionMessage_WithNullCardMessage_ShouldNotIncludeCard() {
-        // Given
+        // Arrange
         List<Integer> positions = Arrays.asList(5, 8);
 
-        // When
+        // Act
         String result = gameplayMessageBuilder.buildPositionProgressionMessage(positions, null);
 
-        // Then
+        // Assert
         assertEquals("Moved to Tile 5 > Moved to Tile 8", result);
     }
 
     @Test
     void buildPositionProgressionMessage_WithLongProgression_ShouldBuildCorrectMessage() {
-        // Given
+        // Arrange
         List<Integer> positions = Arrays.asList(0, 2, 5, 8, 10, 12);
 
-        // When
+        // Act
         String result = gameplayMessageBuilder.buildPositionProgressionMessage(positions, null);
 
-        // Then
+        // Assert
         assertEquals("Moved to Tile 0 > Moved to Tile 2 > Moved to Tile 5 > Moved to Tile 8 > Moved to Tile 10 > Moved to Tile 12", result);
     }
 
     @Test
     void buildPositionProgressionMessage_WithMutableList_ShouldWorkCorrectly() {
-        // Given
+        // Arrange
         List<Integer> positions = new ArrayList<>();
         positions.add(0);
         positions.add(3);
 
-        // When
+        // Act
         String result = gameplayMessageBuilder.buildPositionProgressionMessage(positions, null);
 
-        // Then
+        // Assert
         assertEquals("Moved to Tile 0 > Moved to Tile 3", result);
     }
 }

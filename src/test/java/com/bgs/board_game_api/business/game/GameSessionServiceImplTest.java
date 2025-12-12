@@ -139,7 +139,7 @@ class GameSessionServiceImplTest {
 
     @Test
     void createSession_ShouldCreateSessionAndAddHost() {
-        // Given
+        // Arrange
         CreateSessionRequest request = CreateSessionRequest.builder()
                 .gameId(1L)
                 .sessionName("Friday Game Night")
@@ -157,10 +157,10 @@ class GameSessionServiceImplTest {
         when(sessionRepository.save(any(GameSessionEntity.class))).thenReturn(testSession);
         when(playerRepository.save(any(GameSessionPlayerEntity.class))).thenReturn(hostPlayer);
 
-        // When
+        // Act
         CreateSessionResponse response = sessionService.createSession(request);
 
-        // Then
+        // Assert
         assertEquals(1L, response.getSessionId());
         assertEquals("Test Session", response.getSessionName());
         assertEquals(1L, response.getGameId());
@@ -173,7 +173,7 @@ class GameSessionServiceImplTest {
 
     @Test
     void createSession_WithInvalidGameId_ShouldThrowException() {
-        // Given
+        // Arrange
         CreateSessionRequest request = CreateSessionRequest.builder()
                 .gameId(999L)
                 .sessionName("Test Session")
@@ -189,14 +189,14 @@ class GameSessionServiceImplTest {
         when(userRepository.findByEmail("host@test.com")).thenReturn(Optional.of(hostUser));
         when(gameRepository.findById(999L)).thenReturn(Optional.empty());
 
-        // When & Then
+        // Act & Assert
         assertThrows(GameNotFoundException.class, () -> sessionService.createSession(request));
     }
 
     @ParameterizedTest
     @MethodSource("invalidCreateSessionRequestProvider")
     void createSession_WithInvalidRequest_ShouldThrowException(CreateSessionRequest request) {
-        // Given
+        // Arrange
         SecurityContextHolder.setContext(securityContext);
         when(securityContext.getAuthentication()).thenReturn(authentication);
         when(authentication.isAuthenticated()).thenReturn(true);
@@ -205,7 +205,7 @@ class GameSessionServiceImplTest {
         when(userRepository.findByEmail("host@test.com")).thenReturn(Optional.of(hostUser));
         when(gameRepository.findById(1L)).thenReturn(Optional.of(testGame));
 
-        // When & Then
+        // Act & Assert
         assertThrows(IllegalArgumentException.class, () -> sessionService.createSession(request));
     }
 
@@ -236,7 +236,7 @@ class GameSessionServiceImplTest {
 
     @Test
     void getAvailableSessions_ShouldReturnNotStartedSessionsNotFull() {
-        // Given
+        // Arrange
         GameSessionEntity session2 = GameSessionEntity.builder()
                 .id(2L)
                 .game(testGame)
@@ -251,25 +251,25 @@ class GameSessionServiceImplTest {
         when(playerRepository.countBySession_Id(1L)).thenReturn(1L);
         when(playerRepository.countBySession_Id(2L)).thenReturn(2L); // Full
 
-        // When
+        // Act
         List<SessionDto> sessions = sessionService.getAvailableSessions(null);
 
-        // Then
+        // Assert
         assertEquals(1, sessions.size());
         assertEquals(1L, sessions.getFirst().getSessionId());
     }
 
     @Test
     void getAvailableSessions_WithGameIdFilter_ShouldReturnFilteredSessions() {
-        // Given
+        // Arrange
         when(sessionRepository.findByGame_IdAndStatus(1L, GameStatus.NOT_STARTED))
                 .thenReturn(Collections.singletonList(testSession));
         when(playerRepository.countBySession_Id(1L)).thenReturn(1L);
 
-        // When
+        // Act
         List<SessionDto> sessions = sessionService.getAvailableSessions(1L);
 
-        // Then
+        // Assert
         assertEquals(1, sessions.size());
         verify(sessionRepository).findByGame_IdAndStatus(1L, GameStatus.NOT_STARTED);
     }
@@ -278,13 +278,13 @@ class GameSessionServiceImplTest {
 
     @Test
     void getSession_ShouldReturnSessionData() {
-        // Given
+        // Arrange
         when(sessionRepository.findById(1L)).thenReturn(Optional.of(testSession));
 
-        // When
+        // Act
         SessionDto sessionDto = sessionService.getSession(1L);
 
-        // Then
+        // Assert
         assertEquals(1L, sessionDto.getSessionId());
         assertEquals("Test Session", sessionDto.getSessionName());
         assertEquals(GameStatus.NOT_STARTED, sessionDto.getStatus());
@@ -292,10 +292,10 @@ class GameSessionServiceImplTest {
 
     @Test
     void getSession_WithInvalidId_ShouldThrowException() {
-        // Given
+        // Arrange
         when(sessionRepository.findById(999L)).thenReturn(Optional.empty());
 
-        // When & Then
+        // Act & Assert
         assertThrows(SessionNotFoundException.class, () -> sessionService.getSession(999L));
     }
 
@@ -303,7 +303,7 @@ class GameSessionServiceImplTest {
 
     @Test
     void getUserSessions_ShouldReturnUserSessions() {
-        // Given
+        // Arrange
         SecurityContextHolder.setContext(securityContext);
         when(securityContext.getAuthentication()).thenReturn(authentication);
         when(authentication.isAuthenticated()).thenReturn(true);
@@ -312,10 +312,10 @@ class GameSessionServiceImplTest {
         when(userRepository.findByEmail("host@test.com")).thenReturn(Optional.of(hostUser));
         when(playerRepository.findByUser_Id(1L)).thenReturn(Collections.singletonList(hostPlayer));
 
-        // When
+        // Act
         List<SessionDto> sessions = sessionService.getUserSessions();
 
-        // Then
+        // Assert
         assertEquals(1, sessions.size());
         assertEquals(1L, sessions.getFirst().getSessionId());
     }
@@ -324,7 +324,7 @@ class GameSessionServiceImplTest {
 
     @Test
     void joinSession_ShouldAddPlayerToSession() {
-        // Given
+        // Arrange
         SecurityContextHolder.setContext(securityContext);
         when(securityContext.getAuthentication()).thenReturn(authentication);
         when(authentication.isAuthenticated()).thenReturn(true);
@@ -338,10 +338,10 @@ class GameSessionServiceImplTest {
         doNothing().when(entityManager).flush();
         doNothing().when(sessionWebSocketBroadcaster).broadcastSessionUpdate(1L);
 
-        // When
+        // Act
         JoinSessionResponse response = sessionService.joinSession(1L);
 
-        // Then
+        // Assert
         assertEquals(1L, response.getSessionId());
         assertEquals(2, response.getCurrentPlayerCount());
         verify(playerRepository).save(any(GameSessionPlayerEntity.class));
@@ -350,7 +350,7 @@ class GameSessionServiceImplTest {
 
     @Test
     void joinSession_WhenAlreadyStarted_ShouldThrowException() {
-        // Given
+        // Arrange
         testSession.setStatus(GameStatus.IN_PROGRESS);
 
         SecurityContextHolder.setContext(securityContext);
@@ -361,13 +361,13 @@ class GameSessionServiceImplTest {
         when(userRepository.findByEmail("player2@test.com")).thenReturn(Optional.of(player2));
         when(sessionRepository.findById(1L)).thenReturn(Optional.of(testSession));
 
-        // When & Then
+        // Act & Assert
         assertThrows(IllegalStateException.class, () -> sessionService.joinSession(1L));
     }
 
     @Test
     void joinSession_WhenAlreadyInSession_ShouldThrowException() {
-        // Given
+        // Arrange
         SecurityContextHolder.setContext(securityContext);
         when(securityContext.getAuthentication()).thenReturn(authentication);
         when(authentication.isAuthenticated()).thenReturn(true);
@@ -377,13 +377,13 @@ class GameSessionServiceImplTest {
         when(sessionRepository.findById(1L)).thenReturn(Optional.of(testSession));
         when(playerRepository.existsBySession_IdAndUser_Id(1L, 2L)).thenReturn(true);
 
-        // When & Then
+        // Act & Assert
         assertThrows(IllegalStateException.class, () -> sessionService.joinSession(1L));
     }
 
     @Test
     void joinSession_WhenSessionFull_ShouldThrowException() {
-        // Given
+        // Arrange
         testSession.setMaxPlayers(2);
 
         SecurityContextHolder.setContext(securityContext);
@@ -396,7 +396,7 @@ class GameSessionServiceImplTest {
         when(playerRepository.existsBySession_IdAndUser_Id(1L, 2L)).thenReturn(false);
         when(playerRepository.countBySession_Id(1L)).thenReturn(2L);
 
-        // When & Then
+        // Act & Assert
         assertThrows(IllegalStateException.class, () -> sessionService.joinSession(1L));
     }
 
@@ -404,7 +404,7 @@ class GameSessionServiceImplTest {
 
     @Test
     void leaveSession_AsRegularPlayer_ShouldRemovePlayer() {
-        // Given
+        // Arrange
         SecurityContextHolder.setContext(securityContext);
         when(securityContext.getAuthentication()).thenReturn(authentication);
         when(authentication.isAuthenticated()).thenReturn(true);
@@ -416,10 +416,10 @@ class GameSessionServiceImplTest {
         doNothing().when(entityManager).flush();
         doNothing().when(sessionWebSocketBroadcaster).broadcastSessionUpdate(1L);
 
-        // When
+        // Act
         sessionService.leaveSession(1L);
 
-        // Then
+        // Assert
         verify(playerRepository).delete(testPlayer2);
         verify(sessionRepository, never()).delete(any());
         verify(entityManager).flush();
@@ -427,7 +427,7 @@ class GameSessionServiceImplTest {
 
     @Test
     void leaveSession_AsHost_ShouldDeleteEntireSession() {
-        // Given
+        // Arrange
         SecurityContextHolder.setContext(securityContext);
         when(securityContext.getAuthentication()).thenReturn(authentication);
         when(authentication.isAuthenticated()).thenReturn(true);
@@ -437,17 +437,17 @@ class GameSessionServiceImplTest {
         when(sessionRepository.findById(1L)).thenReturn(Optional.of(testSession));
         when(playerRepository.findBySession_IdAndUser_Id(1L, 1L)).thenReturn(Optional.of(hostPlayer));
 
-        // When
+        // Act
         sessionService.leaveSession(1L);
 
-        // Then
+        // Assert
         verify(sessionRepository).delete(testSession);
         verify(playerRepository, never()).delete(any());
     }
 
     @Test
     void leaveSession_WhenNotInSession_ShouldThrowException() {
-        // Given
+        // Arrange
         SecurityContextHolder.setContext(securityContext);
         when(securityContext.getAuthentication()).thenReturn(authentication);
         when(authentication.isAuthenticated()).thenReturn(true);
@@ -457,7 +457,7 @@ class GameSessionServiceImplTest {
         when(sessionRepository.findById(1L)).thenReturn(Optional.of(testSession));
         when(playerRepository.findBySession_IdAndUser_Id(1L, 2L)).thenReturn(Optional.empty());
 
-        // When & Then
+        // Act & Assert
         assertThrows(IllegalStateException.class, () -> sessionService.leaveSession(1L));
     }
 
@@ -465,7 +465,7 @@ class GameSessionServiceImplTest {
 
     @Test
     void startSession_AsHost_ShouldStartSession() {
-        // Given
+        // Arrange
         hostPlayer.setPlayerOrder(1);
         testPlayer2.setPlayerOrder(2);
         testSession.getPlayers().add(testPlayer2);
@@ -482,10 +482,10 @@ class GameSessionServiceImplTest {
         when(sessionRepository.save(any(GameSessionEntity.class))).thenReturn(testSession);
         when(gameStateRepository.save(any(GameStateEntity.class))).thenReturn(new GameStateEntity());
 
-        // When
+        // Act
         sessionService.startSession(1L);
 
-        // Then
+        // Assert
         verify(sessionRepository).save(argThat(session -> session.getStatus() == GameStatus.IN_PROGRESS &&
                 session.getStartedAt() != null));
 
@@ -499,7 +499,7 @@ class GameSessionServiceImplTest {
 
     @Test
     void startSession_AsNonHost_ShouldThrowForbiddenException() {
-        // Given
+        // Arrange
         SecurityContextHolder.setContext(securityContext);
         when(securityContext.getAuthentication()).thenReturn(authentication);
         when(authentication.isAuthenticated()).thenReturn(true);
@@ -508,13 +508,13 @@ class GameSessionServiceImplTest {
         when(userRepository.findByEmail("player2@test.com")).thenReturn(Optional.of(player2));
         when(sessionRepository.findById(1L)).thenReturn(Optional.of(testSession));
 
-        // When & Then
+        // Act & Assert
         assertThrows(ForbiddenException.class, () -> sessionService.startSession(1L));
     }
 
     @Test
     void startSession_WhenAlreadyStarted_ShouldThrowException() {
-        // Given
+        // Arrange
         testSession.setStatus(GameStatus.IN_PROGRESS);
 
         SecurityContextHolder.setContext(securityContext);
@@ -525,13 +525,13 @@ class GameSessionServiceImplTest {
         when(userRepository.findByEmail("host@test.com")).thenReturn(Optional.of(hostUser));
         when(sessionRepository.findById(1L)).thenReturn(Optional.of(testSession));
 
-        // When & Then
+        // Act & Assert
         assertThrows(IllegalStateException.class, () -> sessionService.startSession(1L));
     }
 
     @Test
     void startSession_WithoutMinimumPlayers_ShouldThrowException() {
-        // Given
+        // Arrange
         testSession.setMinPlayers(3);
 
         SecurityContextHolder.setContext(securityContext);
@@ -543,13 +543,13 @@ class GameSessionServiceImplTest {
         when(sessionRepository.findById(1L)).thenReturn(Optional.of(testSession));
         when(playerRepository.countBySession_Id(1L)).thenReturn(2L);
 
-        // When & Then
+        // Act & Assert
         assertThrows(IllegalStateException.class, () -> sessionService.startSession(1L));
     }
 
     @Test
     void startSession_WithoutAllPlayerOrdersSet_ShouldThrowException() {
-        // Given
+        // Arrange
         hostPlayer.setPlayerOrder(1);
         testPlayer2.setPlayerOrder(null); // Not set
         testSession.getPlayers().add(testPlayer2);
@@ -564,13 +564,13 @@ class GameSessionServiceImplTest {
         when(playerRepository.countBySession_Id(1L)).thenReturn(2L);
         when(playerRepository.findBySession_Id(1L)).thenReturn(Arrays.asList(hostPlayer, testPlayer2));
 
-        // When & Then
+        // Act & Assert
         assertThrows(IllegalStateException.class, () -> sessionService.startSession(1L));
     }
 
     @Test
     void startSession_WithoutPlayerOrder1_ShouldThrowException() {
-        // Given
+        // Arrange
         hostPlayer.setPlayerOrder(2);
         testPlayer2.setPlayerOrder(3);
         testSession.getPlayers().add(testPlayer2);
@@ -585,7 +585,7 @@ class GameSessionServiceImplTest {
         when(playerRepository.countBySession_Id(1L)).thenReturn(2L);
         when(playerRepository.findBySession_Id(1L)).thenReturn(Arrays.asList(hostPlayer, testPlayer2));
 
-        // When & Then
+        // Act & Assert
         assertThrows(IllegalStateException.class, () -> sessionService.startSession(1L));
     }
 

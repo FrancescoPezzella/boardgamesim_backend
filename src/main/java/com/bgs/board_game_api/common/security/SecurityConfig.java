@@ -31,7 +31,7 @@ public class SecurityConfig {
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/auth/register", "/auth/login").permitAll()
-                        .requestMatchers("/swagger-ui/**", "/actuator/health").permitAll()
+                        .requestMatchers("/v3/api-docs/**", "/swagger-resources/**", "/webjars/**", "/swagger-ui.html","/swagger-ui/**", "/actuator/health").permitAll()
                         .requestMatchers("/api/v1/metadata/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/games", "/games/{id}", "/sessions", "/sessions/{id}").permitAll() // Only GET requests are public
                         .requestMatchers("/ws/**").permitAll() // WebSocket handshakes - authentication handled by interceptor

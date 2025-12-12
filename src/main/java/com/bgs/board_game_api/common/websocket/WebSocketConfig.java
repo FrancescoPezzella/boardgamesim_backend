@@ -17,6 +17,9 @@ public class WebSocketConfig implements WebSocketConfigurer {
 
     @Override
     public void registerWebSocketHandlers(@NonNull WebSocketHandlerRegistry registry) {
+        if (sessionWebSocketHandler == null || jwtWebSocketHandshakeInterceptor == null) {
+            throw new IllegalStateException("WebSocket handler or interceptor is null");
+        }
         registry.addHandler(sessionWebSocketHandler, "/ws/game/{sessionId}")
                 .addInterceptors(jwtWebSocketHandshakeInterceptor)
                 .setAllowedOrigins("http://localhost:5173", "http://localhost:3000");

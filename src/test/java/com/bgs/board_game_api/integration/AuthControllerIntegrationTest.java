@@ -67,6 +67,7 @@ class AuthControllerIntegrationTest {
     @Test
     void registerUser_WithValidData_ShouldCreateUser() {
         // Given & When
+        // In setup
 
         // Then
         assertEquals(HttpStatus.CREATED, response.getStatusCode());

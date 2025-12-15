@@ -5,7 +5,7 @@ import com.bgs.board_game_api.dto.user.*;
 public interface UserService {
     // Get user implementations
     UserDto getUser(long userId);
-    GetAllUsersResponse getUsers(BaseUserRequest request);
+    GetAllUsersResponse getUsers();
 
     // Create account and log in
     RegisterResponse registerUser(RegisterRequest request);
@@ -17,5 +17,6 @@ public interface UserService {
     void updateUserPassword(UpdateUserPasswordRequest request);
 
     // Delete method
-    void deleteUser(long userId);
+    void deleteCurrentUser();
+    
 }

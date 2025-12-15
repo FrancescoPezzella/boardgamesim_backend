@@ -4,14 +4,12 @@ import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 import lombok.*;
-import lombok.experimental.SuperBuilder;
 
 @Data
-@EqualsAndHashCode(callSuper = true)
-@SuperBuilder
+@Builder
 @NoArgsConstructor
 @AllArgsConstructor
-public class UpdateUserEmailRequest extends BaseUserRequest {
+public class UpdateUserEmailRequest {
 
     @NotBlank(message = "Email is required")
     @Email(message = "Email must be valid")

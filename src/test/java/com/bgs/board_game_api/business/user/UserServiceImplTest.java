@@ -10,9 +10,10 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.security.core.userdetails.UserDetails;
-import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContext;
+import org.springframework.security.core.context.SecurityContextHolder;
 
 import com.bgs.board_game_api.common.exception.AuthenticationFailedException;
 import com.bgs.board_game_api.common.exception.UserAlreadyExistsException;
@@ -163,12 +164,19 @@ class UserServiceImplTest {
     void updateUserPassword_ShouldUpdatePassword() {
         // Arrange
         UpdateUserPasswordRequest request = UpdateUserPasswordRequest.builder()
-                .id(1L)
                 .currentPassword("oldPassword")
                 .newPassword("NewPassword123!")
                 .build();
 
-        when(userRepository.findById(1L)).thenReturn(Optional.of(testUser));
+        // Mock authenticated user email in SecurityContext
+        SecurityContext securityContext = mock(SecurityContext.class);
+        Authentication authentication = mock(Authentication.class);
+        SecurityContextHolder.setContext(securityContext);
+        when(securityContext.getAuthentication()).thenReturn(authentication);
+        when(authentication.isAuthenticated()).thenReturn(true);
+        when(authentication.getPrincipal()).thenReturn("test@example.com");
+
+        when(userRepository.findByEmail("test@example.com")).thenReturn(Optional.of(testUser));
         when(passwordEncoder.matches("oldPassword", "hashedPassword")).thenReturn(true);
         when(passwordEncoder.encode("NewPassword123!")).thenReturn("newHashedPassword");
 
@@ -183,12 +191,19 @@ class UserServiceImplTest {
     void updateUserPassword_WithWrongCurrentPassword_ShouldThrowException() {
         // Arrange
         UpdateUserPasswordRequest request = UpdateUserPasswordRequest.builder()
-                .id(1L)
                 .currentPassword("wrongPassword")
                 .newPassword("NewPassword123!")
                 .build();
 
-        when(userRepository.findById(1L)).thenReturn(Optional.of(testUser));
+        // Mock authenticated user email in SecurityContext
+        SecurityContext securityContext = mock(SecurityContext.class);
+        Authentication authentication = mock(Authentication.class);
+        SecurityContextHolder.setContext(securityContext);
+        when(securityContext.getAuthentication()).thenReturn(authentication);
+        when(authentication.isAuthenticated()).thenReturn(true);
+        when(authentication.getPrincipal()).thenReturn("test@example.com");
+
+        when(userRepository.findByEmail("test@example.com")).thenReturn(Optional.of(testUser));
         when(passwordEncoder.matches("wrongPassword", "hashedPassword")).thenReturn(false);
 
         // Act & Assert
@@ -230,10 +245,8 @@ class UserServiceImplTest {
 
         when(userRepository.findAll()).thenReturn(Arrays.asList(user1, user2));
 
-        BaseUserRequest request = BaseUserRequest.builder().build();
-
         // Act
-        GetAllUsersResponse response = userService.getUsers(request);
+        GetAllUsersResponse response = userService.getUsers();
 
         // Assert
         assertNotNull(response);
@@ -246,26 +259,38 @@ class UserServiceImplTest {
     @Test
     void deleteUser_ShouldDeleteUser() {
         // Arrange
-        long userId = 1L;
-        doNothing().when(userRepository).deleteById(userId);
+        SecurityContext securityContext = mock(SecurityContext.class);
+        Authentication authentication = mock(Authentication.class);
+        SecurityContextHolder.setContext(securityContext);
+        when(securityContext.getAuthentication()).thenReturn(authentication);
+        when(authentication.isAuthenticated()).thenReturn(true);
+        when(authentication.getPrincipal()).thenReturn("test@example.com");
+
+        when(userRepository.findByEmail("test@example.com")).thenReturn(Optional.of(testUser));
+        doNothing().when(userRepository).deleteById(1L);
 
         // Act
-        userService.deleteUser(userId);
+        userService.deleteCurrentUser();
 
         // Assert
-        verify(userRepository).deleteById(userId);
+        verify(userRepository).deleteById(1L);
     }
 
     @Test
-    void updateUsername_ShouldUpdateUsername() {
+    void updateUsername_ShouldUpdateUsername_WhenUserIsAuthenticated() {
         // Arrange
         UpdateUsernameRequest request = UpdateUsernameRequest.builder()
-                .id(1L)
                 .username("New Username")
                 .build();
 
-        when(userRepository.existsById(1L)).thenReturn(true);
-        when(userRepository.findById(1L)).thenReturn(Optional.of(testUser));
+        SecurityContext securityContext = mock(SecurityContext.class);
+        Authentication authentication = mock(Authentication.class);
+        SecurityContextHolder.setContext(securityContext);
+        when(securityContext.getAuthentication()).thenReturn(authentication);
+        when(authentication.isAuthenticated()).thenReturn(true);
+        when(authentication.getPrincipal()).thenReturn("test@example.com");
+
+        when(userRepository.findByEmail("test@example.com")).thenReturn(Optional.of(testUser));
         when(userRepository.save(any(UserEntity.class))).thenReturn(testUser);
 
         // Act
@@ -281,11 +306,17 @@ class UserServiceImplTest {
     void updateUsername_WithNonExistentUser_ShouldThrowException() {
         // Arrange
         UpdateUsernameRequest request = UpdateUsernameRequest.builder()
-                .id(999L)
                 .username("New Username")
                 .build();
 
-        when(userRepository.existsById(999L)).thenReturn(false);
+        SecurityContext securityContext = mock(SecurityContext.class);
+        Authentication authentication = mock(Authentication.class);
+        SecurityContextHolder.setContext(securityContext);
+        when(securityContext.getAuthentication()).thenReturn(authentication);
+        when(authentication.isAuthenticated()).thenReturn(true);
+        when(authentication.getPrincipal()).thenReturn("nonexistent@example.com");
+
+        when(userRepository.findByEmail("nonexistent@example.com")).thenReturn(Optional.empty());
 
         // Act & Assert
         assertThrows(UserNotFoundException.class, () -> userService.updateUsername(request));
@@ -296,11 +327,17 @@ class UserServiceImplTest {
     void updateUserEmail_ShouldUpdateEmail() {
         // Arrange
         UpdateUserEmailRequest request = UpdateUserEmailRequest.builder()
-                .id(1L)
                 .email("newemail@example.com")
                 .build();
 
-        when(userRepository.findById(1L)).thenReturn(Optional.of(testUser));
+        SecurityContext securityContext = mock(SecurityContext.class);
+        Authentication authentication = mock(Authentication.class);
+        SecurityContextHolder.setContext(securityContext);
+        when(securityContext.getAuthentication()).thenReturn(authentication);
+        when(authentication.isAuthenticated()).thenReturn(true);
+        when(authentication.getPrincipal()).thenReturn("test@example.com");
+
+        when(userRepository.findByEmail("test@example.com")).thenReturn(Optional.of(testUser));
         when(userRepository.existsByEmail("newemail@example.com")).thenReturn(false);
         when(userRepository.save(any(UserEntity.class))).thenReturn(testUser);
 
@@ -316,11 +353,17 @@ class UserServiceImplTest {
     void updateUserEmail_WithExistingEmailForOtherUser_ShouldThrowException() {
         // Arrange
         UpdateUserEmailRequest request = UpdateUserEmailRequest.builder()
-                .id(1L)
                 .email("existing@example.com")
                 .build();
 
-        when(userRepository.findById(1L)).thenReturn(Optional.of(testUser));
+        SecurityContext securityContext = mock(SecurityContext.class);
+        Authentication authentication = mock(Authentication.class);
+        SecurityContextHolder.setContext(securityContext);
+        when(securityContext.getAuthentication()).thenReturn(authentication);
+        when(authentication.isAuthenticated()).thenReturn(true);
+        when(authentication.getPrincipal()).thenReturn("test@example.com");
+
+        when(userRepository.findByEmail("test@example.com")).thenReturn(Optional.of(testUser));
         when(userRepository.existsByEmail("existing@example.com")).thenReturn(true);
 
         // Act & Assert
@@ -332,11 +375,17 @@ class UserServiceImplTest {
     void updateUserEmail_WithSameEmail_ShouldNotThrowException() {
         // Arrange - updating to the same email should be allowed
         UpdateUserEmailRequest request = UpdateUserEmailRequest.builder()
-                .id(1L)
                 .email("test@example.com") // Same as testUser's email
                 .build();
 
-        when(userRepository.findById(1L)).thenReturn(Optional.of(testUser));
+        SecurityContext securityContext = mock(SecurityContext.class);
+        Authentication authentication = mock(Authentication.class);
+        SecurityContextHolder.setContext(securityContext);
+        when(securityContext.getAuthentication()).thenReturn(authentication);
+        when(authentication.isAuthenticated()).thenReturn(true);
+        when(authentication.getPrincipal()).thenReturn("test@example.com");
+
+        when(userRepository.findByEmail("test@example.com")).thenReturn(Optional.of(testUser));
         when(userRepository.existsByEmail("test@example.com")).thenReturn(true);
         when(userRepository.save(any(UserEntity.class))).thenReturn(testUser);
 
@@ -349,11 +398,17 @@ class UserServiceImplTest {
     void updateUserEmail_WithNonExistentUser_ShouldThrowException() {
         // Arrange
         UpdateUserEmailRequest request = UpdateUserEmailRequest.builder()
-                .id(999L)
                 .email("newemail@example.com")
                 .build();
 
-        when(userRepository.findById(999L)).thenReturn(Optional.empty());
+        SecurityContext securityContext = mock(SecurityContext.class);
+        Authentication authentication = mock(Authentication.class);
+        SecurityContextHolder.setContext(securityContext);
+        when(securityContext.getAuthentication()).thenReturn(authentication);
+        when(authentication.isAuthenticated()).thenReturn(true);
+        when(authentication.getPrincipal()).thenReturn("nonexistent@example.com");
+
+        when(userRepository.findByEmail("nonexistent@example.com")).thenReturn(Optional.empty());
 
         // Act & Assert
         assertThrows(UserNotFoundException.class, () -> userService.updateUserEmail(request));
@@ -375,34 +430,6 @@ class UserServiceImplTest {
         assertThrows(AuthenticationFailedException.class, () -> userService.loginUser(request));
         verify(userRepository, never()).findByEmail(anyString());
         verify(loginRateLimiter, never()).resetLoginAttempts(anyString());
-    }
-
-    @Test
-    void loadUserByUsername_ShouldReturnUserDetails() {
-        // Arrange
-        when(userRepository.findByEmail("test@example.com")).thenReturn(Optional.of(testUser));
-
-        // Act
-        UserDetails userDetails = userService.loadUserByUsername("test@example.com");
-
-        // Assert
-        assertNotNull(userDetails);
-        assertEquals("test@example.com", userDetails.getUsername());
-        assertEquals("hashedPassword", userDetails.getPassword());
-        assertTrue(userDetails.getAuthorities().stream()
-                .anyMatch(auth -> auth.getAuthority().equals("ROLE_USER")));
-    }
-
-    @Test
-    void loadUserByUsername_WithNonExistentUser_ShouldThrowException() {
-        // Arrange
-        when(userRepository.findByEmail("nonexistent@example.com")).thenReturn(Optional.empty());
-
-        // Act & Assert
-        UsernameNotFoundException exception = assertThrows(
-                UsernameNotFoundException.class,
-                () -> userService.loadUserByUsername("nonexistent@example.com"));
-        assertTrue(exception.getMessage().contains("User not found with email"));
     }
 
     @Test

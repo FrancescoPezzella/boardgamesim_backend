@@ -10,28 +10,24 @@ import com.bgs.board_game_api.persistence.entity.UserEntity;
 import com.bgs.board_game_api.common.security.JwtTokenProvider;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.authentication.BadCredentialsException;
-import org.springframework.security.core.authority.SimpleGrantedAuthority;
-import org.springframework.security.core.userdetails.User;
-import org.springframework.security.core.userdetails.UserDetails;
-import org.springframework.security.core.userdetails.UserDetailsService;
-import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import lombok.AllArgsConstructor;
 
 import java.time.LocalDateTime;
-import java.util.Collections;
 import java.util.List;
 
 @Service
 @Slf4j
 @AllArgsConstructor
-public class UserServiceImpl implements UserService, UserDetailsService {
+public class UserServiceImpl implements UserService {
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtTokenProvider jwtTokenProvider;
     private final LoginRateLimiter loginRateLimiter;
+
+    private static final String USER_NOT_FOUND = "User not found";
 
     // Get user implementations
     @Override
@@ -42,7 +38,7 @@ public class UserServiceImpl implements UserService, UserDetailsService {
     }
 
     @Override
-    public GetAllUsersResponse getUsers(BaseUserRequest request) {
+    public GetAllUsersResponse getUsers() {
         List<UserDto> users = userRepository.findAll()
                 .stream()
                 .map(UserMapper::toDto)
@@ -81,8 +77,6 @@ public class UserServiceImpl implements UserService, UserDetailsService {
 
         UserEntity savedUser = userRepository.save(userEntity);
 
-        log.info("User registered successfully: {}", savedUser.getUsername());
-
         UserDto userDto = UserDto.builder()
                 .id(savedUser.getId())
                 .username(savedUser.getUsername())
@@ -106,15 +100,12 @@ public class UserServiceImpl implements UserService, UserDetailsService {
         loginRateLimiter.checkAccountLockout(email);
 
         try {
-            log.info("Attempting login for email: {}", email);
-
             // Get user from database and validate credentials
             UserEntity user = userRepository.findByEmail(email)
-                    .orElseThrow(() -> new AuthenticationFailedException("User not found"));
+                    .orElseThrow(() -> new AuthenticationFailedException(USER_NOT_FOUND));
 
             // Validate password directly
-            UserDetails userDetails = loadUserByUsername(email);
-            if (!passwordEncoder.matches(request.getPassword(), userDetails.getPassword())) {
+            if (!passwordEncoder.matches(request.getPassword(), user.getPassword())) {
                 throw new BadCredentialsException("Invalid credentials");
             }
 
@@ -124,8 +115,6 @@ public class UserServiceImpl implements UserService, UserDetailsService {
             // Update last login time
             user.setLastLogin(LocalDateTime.now());
             userRepository.save(user);
-
-            log.info("User {} authenticated successfully", user.getUsername());
 
             // Generate token
             String accessToken = jwtTokenProvider.generateToken(user);
@@ -150,24 +139,14 @@ public class UserServiceImpl implements UserService, UserDetailsService {
     }
 
     @Override
-    public void deleteUser(long userId) {
-        this.userRepository.deleteById(userId);
-    }
-
-    @Override
     public void updateUsername(UpdateUsernameRequest request) {
-        // Check if user exists
-        if (!userRepository.existsById(request.getId())) {
-            throw new UserNotFoundException(request.getId());
-        }
-
-        // Get existing user to preserve other fields
-        UserEntity existingUser = userRepository.findById(request.getId())
-                .orElseThrow(() -> new UserNotFoundException(request.getId()));
+        String currentUserEmail = GetUserEmail.getCurrentUserEmail();
+        UserEntity existingUser = userRepository.findByEmail(currentUserEmail)
+                .orElseThrow(() -> new AuthenticationFailedException(USER_NOT_FOUND));
 
         // Update only the username
         UserEntity updatedUser = UserEntity.builder()
-                .id(request.getId())
+                .id(existingUser.getId())
                 .username(request.getUsername())
                 .email(existingUser.getEmail())
                 .password(existingUser.getPassword())
@@ -180,9 +159,9 @@ public class UserServiceImpl implements UserService, UserDetailsService {
     @Override
     @Transactional
     public void updateUserEmail(UpdateUserEmailRequest request) {
-        // Check if user exists
-        UserEntity existingUser = userRepository.findById(request.getId())
-                .orElseThrow(() -> new UserNotFoundException(request.getId()));
+        String currentUserEmail = GetUserEmail.getCurrentUserEmail();
+        UserEntity existingUser = userRepository.findByEmail(currentUserEmail)
+                .orElseThrow(() -> new AuthenticationFailedException(USER_NOT_FOUND));
 
         // Check if the new email is already in use by another user
         if (userRepository.existsByEmail(request.getEmail()) &&
@@ -193,16 +172,14 @@ public class UserServiceImpl implements UserService, UserDetailsService {
         // Update email
         existingUser.setEmail(request.getEmail());
         userRepository.save(existingUser);
-
-        log.info("Email updated for user ID: {}", request.getId());
     }
 
     @Override
     @Transactional
     public void updateUserPassword(UpdateUserPasswordRequest request) {
-        // Check if user exists
-        UserEntity existingUser = userRepository.findById(request.getId())
-                .orElseThrow(() -> new UserNotFoundException(request.getId()));
+        String currentUserEmail = GetUserEmail.getCurrentUserEmail();
+        UserEntity existingUser = userRepository.findByEmail(currentUserEmail)
+                .orElseThrow(() -> new AuthenticationFailedException(USER_NOT_FOUND));
 
         // Verify the current password
         if (!passwordEncoder.matches(request.getCurrentPassword(), existingUser.getPassword())) {
@@ -211,23 +188,16 @@ public class UserServiceImpl implements UserService, UserDetailsService {
 
         // Hash the new password before storing
         String hashedNewPassword = passwordEncoder.encode(request.getNewPassword());
-
-        // Update password
         existingUser.setPassword(hashedNewPassword);
         userRepository.save(existingUser);
-
-        log.info("Password updated for user ID: {}", request.getId());
     }
 
     @Override
-    public UserDetails loadUserByUsername(String email) throws UsernameNotFoundException {
-        UserEntity user = userRepository.findByEmail(email)
-                .orElseThrow(() -> new UsernameNotFoundException("User not found with email: " + email));
-
-        return new User(
-                user.getEmail(),
-                user.getPassword(),
-                Collections.singletonList(new SimpleGrantedAuthority("ROLE_USER")));
+    public void deleteCurrentUser() {
+        String currentUserEmail = GetUserEmail.getCurrentUserEmail();
+        UserEntity existingUser = userRepository.findByEmail(currentUserEmail)
+                .orElseThrow(() -> new AuthenticationFailedException(USER_NOT_FOUND));
+        this.userRepository.deleteById(existingUser.getId());
     }
 
 }

@@ -15,14 +15,14 @@ import java.util.Date;
 @Slf4j
 public class JwtTokenProvider {
 
-    @Value("${jwt.secret}")
-    private String jwtSecret;
+    @Value("${jwt.secret.key}")
+    private String jwtSecretKey;
 
-    @Value("${jwt.token-expiration:604800}") // 7 days in seconds
+    @Value("${jwt.token-expiration}")
     private long tokenExpirationInSeconds;
 
     private SecretKey getSigningKey() {
-        return Keys.hmacShaKeyFor(jwtSecret.getBytes(StandardCharsets.UTF_8));
+        return Keys.hmacShaKeyFor(jwtSecretKey.getBytes(StandardCharsets.UTF_8));
     }
 
     // Generates a JWT token for the user. Token contains: email (subject), userId, username, issued/expiration times.
@@ -73,4 +73,5 @@ public class JwtTokenProvider {
     public long getTokenExpirationTime() {
         return tokenExpirationInSeconds;
     }
+
 }

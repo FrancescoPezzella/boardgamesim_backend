@@ -91,15 +91,15 @@ class TileActionResolverTest {
 
     @Test
     void resolveAllActionsRecursively_WhenGameFinished_ShouldReturnNullAction() {
-        // Given
+        // Arrange
         testSession.setStatus(GameStatus.FINISHED);
         List<Integer> positionProgression = new ArrayList<>();
 
-        // When
+        // Act
         TileActionResolver.ActionResolutionResult result = tileActionResolver.resolveAllActionsRecursively(
                 testSession, testGameState, 5, positionProgression);
 
-        // Then
+        // Assert
         assertNotNull(result);
         assertNull(result.actionType());
         assertNull(result.cardMessage());
@@ -108,15 +108,15 @@ class TileActionResolverTest {
 
     @Test
     void resolveAllActionsRecursively_WhenNoTileFound_ShouldReturnDefault() {
-        // Given
+        // Arrange
         List<Integer> positionProgression = new ArrayList<>();
         when(tileRepository.findByGame_IdAndPosition(1L, 5)).thenReturn(Optional.empty());
 
-        // When
+        // Act
         TileActionResolver.ActionResolutionResult result = tileActionResolver.resolveAllActionsRecursively(
                 testSession, testGameState, 5, positionProgression);
 
-        // Then
+        // Assert
         assertNotNull(result);
         assertEquals(TileActionType.DEFAULT, result.actionType());
         assertNull(result.cardMessage());
@@ -125,7 +125,7 @@ class TileActionResolverTest {
 
     @Test
     void resolveAllActionsRecursively_WhenDefaultAction_ShouldReturnDefault() {
-        // Given
+        // Arrange
         List<Integer> positionProgression = new ArrayList<>();
         GameTileEntity tile = GameTileEntity.builder()
                 .id(1L)
@@ -135,11 +135,11 @@ class TileActionResolverTest {
                 .build();
         when(tileRepository.findByGame_IdAndPosition(1L, 5)).thenReturn(Optional.of(tile));
 
-        // When
+        // Act
         TileActionResolver.ActionResolutionResult result = tileActionResolver.resolveAllActionsRecursively(
                 testSession, testGameState, 5, positionProgression);
 
-        // Then
+        // Assert
         assertNotNull(result);
         assertEquals(TileActionType.DEFAULT, result.actionType());
         assertNull(result.cardMessage());
@@ -148,7 +148,7 @@ class TileActionResolverTest {
 
     @Test
     void resolveAllActionsRecursively_WhenTeleportAction_ShouldTeleportAndResolveRecursively() {
-        // Given
+        // Arrange
         List<Integer> positionProgression = new ArrayList<>();
         GameTileEntity teleportTile = GameTileEntity.builder()
                 .id(1L)
@@ -168,11 +168,11 @@ class TileActionResolverTest {
         when(tileRepository.findByGame_IdAndPosition(1L, 7)).thenReturn(Optional.of(targetTile));
         when(playerRepository.save(any(GameSessionPlayerEntity.class))).thenReturn(currentPlayer);
 
-        // When
+        // Act
         TileActionResolver.ActionResolutionResult result = tileActionResolver.resolveAllActionsRecursively(
                 testSession, testGameState, 3, positionProgression);
 
-        // Then
+        // Assert
         assertNotNull(result);
         assertEquals(TileActionType.TELEPORT, result.actionType());
         assertEquals(7, currentPlayer.getCurrentTilePosition());
@@ -184,7 +184,7 @@ class TileActionResolverTest {
 
     @Test
     void resolveAllActionsRecursively_WhenTeleportActionWithNullValue_ShouldDefaultTo1() {
-        // Given
+        // Arrange
         List<Integer> positionProgression = new ArrayList<>();
         GameTileEntity teleportTile = GameTileEntity.builder()
                 .id(1L)
@@ -204,11 +204,11 @@ class TileActionResolverTest {
         when(tileRepository.findByGame_IdAndPosition(1L, 1)).thenReturn(Optional.of(targetTile));
         when(playerRepository.save(any(GameSessionPlayerEntity.class))).thenReturn(currentPlayer);
 
-        // When
+        // Act
         TileActionResolver.ActionResolutionResult result = tileActionResolver.resolveAllActionsRecursively(
                 testSession, testGameState, 3, positionProgression);
 
-        // Then
+        // Assert
         assertNotNull(result);
         assertEquals(TileActionType.TELEPORT, result.actionType());
         assertEquals(1, currentPlayer.getCurrentTilePosition());
@@ -218,7 +218,7 @@ class TileActionResolverTest {
 
     @Test
     void resolveAllActionsRecursively_WhenMoveForwardAction_ShouldMoveForwardAndResolveRecursively() {
-        // Given
+        // Arrange
         List<Integer> positionProgression = new ArrayList<>();
         GameTileEntity moveForwardTile = GameTileEntity.builder()
                 .id(1L)
@@ -241,11 +241,11 @@ class TileActionResolverTest {
                 .thenReturn(false);
         when(playerRepository.save(any(GameSessionPlayerEntity.class))).thenReturn(currentPlayer);
 
-        // When
+        // Act
         TileActionResolver.ActionResolutionResult result = tileActionResolver.resolveAllActionsRecursively(
                 testSession, testGameState, 2, positionProgression);
 
-        // Then
+        // Assert
         assertNotNull(result);
         assertEquals(TileActionType.MOVE_FORWARD, result.actionType());
         assertEquals(5, currentPlayer.getCurrentTilePosition());
@@ -258,7 +258,7 @@ class TileActionResolverTest {
 
     @Test
     void resolveAllActionsRecursively_WhenMoveForwardActionWithNullValue_ShouldDefaultTo1() {
-        // Given
+        // Arrange
         List<Integer> positionProgression = new ArrayList<>();
         GameTileEntity moveForwardTile = GameTileEntity.builder()
                 .id(1L)
@@ -281,11 +281,11 @@ class TileActionResolverTest {
                 .thenReturn(false);
         when(playerRepository.save(any(GameSessionPlayerEntity.class))).thenReturn(currentPlayer);
 
-        // When
+        // Act
         TileActionResolver.ActionResolutionResult result = tileActionResolver.resolveAllActionsRecursively(
                 testSession, testGameState, 2, positionProgression);
 
-        // Then
+        // Assert
         assertNotNull(result);
         assertEquals(TileActionType.MOVE_FORWARD, result.actionType());
         assertEquals(3, currentPlayer.getCurrentTilePosition());
@@ -294,7 +294,7 @@ class TileActionResolverTest {
 
     @Test
     void resolveAllActionsRecursively_WhenMoveForwardExceedsLastTile_ShouldCapAtLastTile() {
-        // Given
+        // Arrange
         List<Integer> positionProgression = new ArrayList<>();
         GameTileEntity moveForwardTile = GameTileEntity.builder()
                 .id(1L)
@@ -310,11 +310,11 @@ class TileActionResolverTest {
                 .thenReturn(false);
         when(playerRepository.save(any(GameSessionPlayerEntity.class))).thenReturn(currentPlayer);
 
-        // When
+        // Act
         TileActionResolver.ActionResolutionResult result = tileActionResolver.resolveAllActionsRecursively(
                 testSession, testGameState, 8, positionProgression);
 
-        // Then
+        // Assert
         assertNotNull(result);
         assertEquals(TileActionType.MOVE_FORWARD, result.actionType());
         assertEquals(9, currentPlayer.getCurrentTilePosition()); // Capped at 9
@@ -323,7 +323,7 @@ class TileActionResolverTest {
 
     @Test
     void resolveAllActionsRecursively_WhenMoveForwardWinsGame_ShouldNotResolveRecursively() {
-        // Given
+        // Arrange
         List<Integer> positionProgression = new ArrayList<>();
         GameTileEntity moveForwardTile = GameTileEntity.builder()
                 .id(1L)
@@ -339,11 +339,11 @@ class TileActionResolverTest {
                 .thenReturn(true);
         when(playerRepository.save(any(GameSessionPlayerEntity.class))).thenReturn(currentPlayer);
 
-        // When
+        // Act
         TileActionResolver.ActionResolutionResult result = tileActionResolver.resolveAllActionsRecursively(
                 testSession, testGameState, 8, positionProgression);
 
-        // Then
+        // Assert
         assertNotNull(result);
         assertEquals(TileActionType.MOVE_FORWARD, result.actionType());
         assertEquals(9, currentPlayer.getCurrentTilePosition());
@@ -353,7 +353,7 @@ class TileActionResolverTest {
 
     @Test
     void resolveAllActionsRecursively_WhenMoveBackAction_ShouldMoveBackAndResolveRecursively() {
-        // Given
+        // Arrange
         List<Integer> positionProgression = new ArrayList<>();
         currentPlayer.setCurrentTilePosition(5);
         GameTileEntity moveBackTile = GameTileEntity.builder()
@@ -374,11 +374,11 @@ class TileActionResolverTest {
         when(tileRepository.findByGame_IdAndPosition(1L, 3)).thenReturn(Optional.of(targetTile));
         when(playerRepository.save(any(GameSessionPlayerEntity.class))).thenReturn(currentPlayer);
 
-        // When
+        // Act
         TileActionResolver.ActionResolutionResult result = tileActionResolver.resolveAllActionsRecursively(
                 testSession, testGameState, 5, positionProgression);
 
-        // Then
+        // Assert
         assertNotNull(result);
         assertEquals(TileActionType.MOVE_BACK, result.actionType());
         assertEquals(3, currentPlayer.getCurrentTilePosition());
@@ -390,7 +390,7 @@ class TileActionResolverTest {
 
     @Test
     void resolveAllActionsRecursively_WhenMoveBackActionWithNullValue_ShouldDefaultTo1() {
-        // Given
+        // Arrange
         List<Integer> positionProgression = new ArrayList<>();
         currentPlayer.setCurrentTilePosition(5);
         GameTileEntity moveBackTile = GameTileEntity.builder()
@@ -411,11 +411,11 @@ class TileActionResolverTest {
         when(tileRepository.findByGame_IdAndPosition(1L, 4)).thenReturn(Optional.of(targetTile));
         when(playerRepository.save(any(GameSessionPlayerEntity.class))).thenReturn(currentPlayer);
 
-        // When
+        // Act
         TileActionResolver.ActionResolutionResult result = tileActionResolver.resolveAllActionsRecursively(
                 testSession, testGameState, 5, positionProgression);
 
-        // Then
+        // Assert
         assertNotNull(result);
         assertEquals(TileActionType.MOVE_BACK, result.actionType());
         assertEquals(4, currentPlayer.getCurrentTilePosition());
@@ -424,7 +424,7 @@ class TileActionResolverTest {
 
     @Test
     void resolveAllActionsRecursively_WhenMoveBackBelowZero_ShouldCapAtZero() {
-        // Given
+        // Arrange
         List<Integer> positionProgression = new ArrayList<>();
         currentPlayer.setCurrentTilePosition(1);
         GameTileEntity moveBackTile = GameTileEntity.builder()
@@ -445,11 +445,11 @@ class TileActionResolverTest {
         when(tileRepository.findByGame_IdAndPosition(1L, 0)).thenReturn(Optional.of(targetTile));
         when(playerRepository.save(any(GameSessionPlayerEntity.class))).thenReturn(currentPlayer);
 
-        // When
+        // Act
         TileActionResolver.ActionResolutionResult result = tileActionResolver.resolveAllActionsRecursively(
                 testSession, testGameState, 1, positionProgression);
 
-        // Then
+        // Assert
         assertNotNull(result);
         assertEquals(TileActionType.MOVE_BACK, result.actionType());
         assertEquals(0, currentPlayer.getCurrentTilePosition()); // Capped at 0
@@ -458,7 +458,7 @@ class TileActionResolverTest {
 
     @Test
     void resolveAllActionsRecursively_WhenRollAgainAction_ShouldSetPhaseToRolling() {
-        // Given
+        // Arrange
         List<Integer> positionProgression = new ArrayList<>();
         testGameState.setGamePhase(GamePhase.MOVING);
         testGameState.setCurrentDiceRoll(4);
@@ -471,11 +471,11 @@ class TileActionResolverTest {
 
         when(tileRepository.findByGame_IdAndPosition(1L, 4)).thenReturn(Optional.of(rollAgainTile));
 
-        // When
+        // Act
         TileActionResolver.ActionResolutionResult result = tileActionResolver.resolveAllActionsRecursively(
                 testSession, testGameState, 4, positionProgression);
 
-        // Then
+        // Assert
         assertNotNull(result);
         assertEquals(TileActionType.ROLL_AGAIN, result.actionType());
         assertEquals(GamePhase.ROLLING, testGameState.getGamePhase());
@@ -485,7 +485,7 @@ class TileActionResolverTest {
 
     @Test
     void resolveAllActionsRecursively_WhenDrawCardAction_ShouldDrawCardAndAdvanceTurn() {
-        // Given
+        // Arrange
         List<Integer> positionProgression = new ArrayList<>();
         String cardText = "drink water";
         GameTileEntity drawCardTile = GameTileEntity.builder()
@@ -499,11 +499,11 @@ class TileActionResolverTest {
         when(cardDrawer.drawRandomCard(testSession, testDeck)).thenReturn(cardText);
         doNothing().when(turnAdvancer).advanceTurn(testSession, testGameState);
 
-        // When
+        // Act
         TileActionResolver.ActionResolutionResult result = tileActionResolver.resolveAllActionsRecursively(
                 testSession, testGameState, 5, positionProgression);
 
-        // Then
+        // Assert
         assertNotNull(result);
         assertEquals(TileActionType.DRAW_CARD, result.actionType());
         assertEquals(cardText, result.cardMessage());
@@ -514,7 +514,7 @@ class TileActionResolverTest {
 
     @Test
     void resolveAllActionsRecursively_WhenChainedActions_ShouldResolveAllRecursively() {
-        // Given
+        // Arrange
         List<Integer> positionProgression = new ArrayList<>();
         // Teleport from 3 to 7, then move forward from 7 to 9
         GameTileEntity teleportTile = GameTileEntity.builder()
@@ -546,11 +546,11 @@ class TileActionResolverTest {
                 .thenReturn(false);
         when(playerRepository.save(any(GameSessionPlayerEntity.class))).thenReturn(currentPlayer);
 
-        // When
+        // Act
         TileActionResolver.ActionResolutionResult result = tileActionResolver.resolveAllActionsRecursively(
                 testSession, testGameState, 3, positionProgression);
 
-        // Then
+        // Assert
         assertNotNull(result);
         assertEquals(TileActionType.TELEPORT, result.actionType());
         assertEquals(9, currentPlayer.getCurrentTilePosition());

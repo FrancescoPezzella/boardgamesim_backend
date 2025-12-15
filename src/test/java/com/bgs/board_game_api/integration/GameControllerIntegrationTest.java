@@ -117,15 +117,15 @@ class GameControllerIntegrationTest {
 
     @Test
     void getAllGames_WithNoGames_ShouldReturnEmptyList() {
-        // Given: No games in database
+        // Arrange: No games in database
 
-        // When: Making GET request to /games
+        // Act: Making GET request to /games
         ResponseEntity<GetAllGamesResponse> response = restTemplate.getForEntity(
                 "http://localhost:" + port + "/games",
                 GetAllGamesResponse.class
         );
 
-        // Then: Should return empty list
+        // Assert: Should return empty list
         assertEquals(HttpStatus.OK, response.getStatusCode());
         assertNotNull(response.getBody());
         assertNotNull(response.getBody().getGames());
@@ -135,7 +135,7 @@ class GameControllerIntegrationTest {
 
     @Test
     void getAllGames_WithGames_ShouldReturnAllGames() {
-        // Given: Create a game first
+        // Arrange: Create a game first
         List<GameTileDto> tiles = Arrays.asList(
                 GameTileDto.builder().position(0).actionType(TileActionType.DEFAULT).actionValue(null).build(),
                 GameTileDto.builder().position(1).actionType(TileActionType.DEFAULT).actionValue(null).build(),
@@ -185,13 +185,13 @@ class GameControllerIntegrationTest {
 
         Long gameId2 = createResponse2.getBody().getGameId();
 
-        // When: Getting all games (no auth needed - public endpoint)
+        // Act: Getting all games (no auth needed - public endpoint)
         ResponseEntity<GetAllGamesResponse> response = restTemplate.getForEntity(
                 "http://localhost:" + port + "/games",
                 GetAllGamesResponse.class
         );
 
-        // Then: Should return both games
+        // Assert: Should return both games
         assertEquals(HttpStatus.OK, response.getStatusCode());
         assertNotNull(response.getBody());
         assertNotNull(response.getBody().getGames());
@@ -207,7 +207,7 @@ class GameControllerIntegrationTest {
 
     @Test
     void createGame_WithValidData_ShouldCreateGame() {
-        // Given: Valid game creation request with tiles
+        // Arrange: Valid game creation request with tiles
         List<GameTileDto> tiles = Arrays.asList(
                 GameTileDto.builder().position(0).actionType(TileActionType.DEFAULT).actionValue(null).build(),
                 GameTileDto.builder().position(1).actionType(TileActionType.DEFAULT).actionValue(null).build(),
@@ -225,7 +225,7 @@ class GameControllerIntegrationTest {
                 .tiles(tiles)
                 .build();
 
-        // When: Making authenticated request
+        // Act: Making authenticated request
         HttpHeaders headers = new HttpHeaders();
         headers.setBearerAuth(authToken);  // Add JWT token to headers
         headers.setContentType(MediaType.APPLICATION_JSON);
@@ -237,7 +237,7 @@ class GameControllerIntegrationTest {
                 CreateGameResponse.class
         );
 
-        // Then: Verify response
+        // Assert: Verify response
         assertEquals(HttpStatus.CREATED, response.getStatusCode());
         assertNotNull(response.getBody());
         assertNotNull(response.getBody().getGameId());

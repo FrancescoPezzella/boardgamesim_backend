@@ -39,7 +39,7 @@ class GetUserEmailTest {
 
     @Test
     void getCurrentUserEmail_WithUserDetailsPrincipal_ShouldReturnEmail() {
-        // Given
+        // Arrange
         String expectedEmail = "test@example.com";
         UserDetails userDetails = User.builder()
                 .username(expectedEmail)
@@ -51,35 +51,35 @@ class GetUserEmailTest {
         when(authentication.isAuthenticated()).thenReturn(true);
         when(authentication.getPrincipal()).thenReturn(userDetails);
 
-        // When
+        // Act
         String result = GetUserEmail.getCurrentUserEmail();
 
-        // Then
+        // Assert
         assertEquals(expectedEmail, result);
     }
 
     @Test
     void getCurrentUserEmail_WithStringPrincipal_ShouldReturnString() {
-        // Given
+        // Arrange
         String expectedEmail = "test@example.com";
 
         when(securityContext.getAuthentication()).thenReturn(authentication);
         when(authentication.isAuthenticated()).thenReturn(true);
         when(authentication.getPrincipal()).thenReturn(expectedEmail);
 
-        // When
+        // Act
         String result = GetUserEmail.getCurrentUserEmail();
 
-        // Then
+        // Assert
         assertEquals(expectedEmail, result);
     }
 
     @Test
     void getCurrentUserEmail_WithNullAuthentication_ShouldThrowException() {
-        // Given
+        // Arrange
         when(securityContext.getAuthentication()).thenReturn(null);
 
-        // When & Then
+        // Act & Assert
         AuthenticationFailedException exception = assertThrows(
                 AuthenticationFailedException.class,
                 GetUserEmail::getCurrentUserEmail
@@ -89,11 +89,11 @@ class GetUserEmailTest {
 
     @Test
     void getCurrentUserEmail_WithUnauthenticatedUser_ShouldThrowException() {
-        // Given
+        // Arrange
         when(securityContext.getAuthentication()).thenReturn(authentication);
         when(authentication.isAuthenticated()).thenReturn(false);
 
-        // When & Then
+        // Act & Assert
         AuthenticationFailedException exception = assertThrows(
                 AuthenticationFailedException.class,
                 GetUserEmail::getCurrentUserEmail
@@ -103,7 +103,7 @@ class GetUserEmailTest {
 
     @Test
     void getCurrentUserEmail_WithNonUserDetailsPrincipal_ShouldReturnToString() {
-        // Given
+        // Arrange
         Object customPrincipal = new Object() {
             @Override
             public String toString() {
@@ -115,10 +115,10 @@ class GetUserEmailTest {
         when(authentication.isAuthenticated()).thenReturn(true);
         when(authentication.getPrincipal()).thenReturn(customPrincipal);
 
-        // When
+        // Act
         String result = GetUserEmail.getCurrentUserEmail();
 
-        // Then
+        // Assert
         assertEquals("custom@example.com", result);
     }
 }

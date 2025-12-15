@@ -60,15 +60,15 @@ class CardDrawerTest {
 
     @Test
     void drawRandomCard_ShouldReturnCardText() {
-        // Given
+        // Arrange
         when(cardRepository.findByDeck(testDeck)).thenReturn(testCards);
         when(drawnCardRepository.findDrawnCardIdsBySessionId(1L)).thenReturn(Collections.emptyList());
         when(drawnCardRepository.save(any(DrawnCardEntity.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
-        // When
+        // Act
         String result = cardDrawer.drawRandomCard(testSession, testDeck);
 
-        // Then
+        // Assert
         assertNotNull(result);
         assertTrue(result.equals("drink water") ||
                 result.equals("eat a banana") ||
@@ -80,14 +80,14 @@ class CardDrawerTest {
 
     @Test
     void drawRandomCard_ShouldNotDrawSameCardTwice() {
-        // Given
+        // Arrange
         when(cardRepository.findByDeck(testDeck)).thenReturn(testCards);
         when(drawnCardRepository.findDrawnCardIdsBySessionId(1L)).thenReturn(Collections.emptyList());
 
         ArgumentCaptor<DrawnCardEntity> firstCaptor = ArgumentCaptor.forClass(DrawnCardEntity.class);
         when(drawnCardRepository.save(any(DrawnCardEntity.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
-        // When - draw first card
+        // Act - draw first card
         String firstResult = cardDrawer.drawRandomCard(testSession, testDeck);
         assertNotNull(firstResult);
 
@@ -102,10 +102,10 @@ class CardDrawerTest {
         when(drawnCardRepository.findDrawnCardIdsBySessionId(1L)).thenReturn(Collections.singletonList(firstCardId));
         when(drawnCardRepository.save(any(DrawnCardEntity.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
-        // When - draw second card (should not be the first one)
+        // Act - draw second card (should not be the first one)
         String secondResult = cardDrawer.drawRandomCard(testSession, testDeck);
 
-        // Then
+        // Assert
         assertNotNull(secondResult);
         assertNotEquals(firstResult, secondResult);
 
@@ -117,7 +117,7 @@ class CardDrawerTest {
 
     @Test
     void drawRandomCard_WhenAllCardsDrawn_ShouldResetDeck() {
-        // Given
+        // Arrange
         when(cardRepository.findByDeck(testDeck)).thenReturn(testCards);
 
         // All cards are already drawn
@@ -126,10 +126,10 @@ class CardDrawerTest {
 
         when(drawnCardRepository.save(any(DrawnCardEntity.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
-        // When
+        // Act
         String result = cardDrawer.drawRandomCard(testSession, testDeck);
 
-        // Then
+        // Assert
         assertNotNull(result);
         // Verify that drawn cards were deleted (deck reset)
         verify(drawnCardRepository).deleteBySession_Id(1L);
@@ -139,17 +139,17 @@ class CardDrawerTest {
 
     @Test
     void drawRandomCard_ShouldSaveDrawnCardWithCorrectSession() {
-        // Given
+        // Arrange
         when(cardRepository.findByDeck(testDeck)).thenReturn(testCards);
         when(drawnCardRepository.findDrawnCardIdsBySessionId(1L)).thenReturn(Collections.emptyList());
         when(drawnCardRepository.save(any(DrawnCardEntity.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         ArgumentCaptor<DrawnCardEntity> captor = ArgumentCaptor.forClass(DrawnCardEntity.class);
 
-        // When
+        // Act
         cardDrawer.drawRandomCard(testSession, testDeck);
 
-        // Then
+        // Assert
         verify(drawnCardRepository).save(captor.capture());
         DrawnCardEntity savedCard = captor.getValue();
         assertEquals(testSession.getId(), savedCard.getSession().getId());
@@ -159,7 +159,7 @@ class CardDrawerTest {
 
     @Test
     void drawRandomCard_WithPartialDeckDrawn_ShouldOnlyDrawFromRemaining() {
-        // Given
+        // Arrange
         when(cardRepository.findByDeck(testDeck)).thenReturn(testCards);
 
         // Card 1 is already drawn
@@ -168,10 +168,10 @@ class CardDrawerTest {
 
         when(drawnCardRepository.save(any(DrawnCardEntity.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
-        // When
+        // Act
         String result = cardDrawer.drawRandomCard(testSession, testDeck);
 
-        // Then
+        // Assert
         assertNotNull(result);
         // Should be one of the remaining cards (not "drink water" which is card 1)
         assertTrue(result.equals("eat a banana") || result.equals("jump off a bridge"));

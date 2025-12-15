@@ -90,7 +90,7 @@ class GameStateValidatorTest {
 
     @Test
     void validateAndLoadGameContext_ShouldReturnGameContext() {
-        // Given
+        // Arrange
         SecurityContextHolder.setContext(securityContext);
         when(securityContext.getAuthentication()).thenReturn(authentication);
         when(authentication.isAuthenticated()).thenReturn(true);
@@ -101,10 +101,10 @@ class GameStateValidatorTest {
         when(playerRepository.existsBySession_IdAndUser_Id(1L, 1L)).thenReturn(true);
         when(gameStateRepository.findBySession_Id(1L)).thenReturn(Optional.of(testGameState));
 
-        // When
+        // Act
         GameContext context = gameStateValidator.validateAndLoadGameContext(1L, GamePhase.ROLLING);
 
-        // Then
+        // Assert
         assertNotNull(context);
         assertEquals(testSession, context.session());
         assertEquals(testGameState, context.gameState());
@@ -112,7 +112,7 @@ class GameStateValidatorTest {
 
     @Test
     void validateAndLoadGameContext_WhenUserNotFound_ShouldThrowException() {
-        // Given
+        // Arrange
         SecurityContextHolder.setContext(securityContext);
         when(securityContext.getAuthentication()).thenReturn(authentication);
         when(authentication.isAuthenticated()).thenReturn(true);
@@ -120,7 +120,7 @@ class GameStateValidatorTest {
         when(userDetails.getUsername()).thenReturn("player1@test.com");
         when(userRepository.findByEmail("player1@test.com")).thenReturn(Optional.empty());
 
-        // When & Then
+        // Act & Assert
         AuthenticatedUserNotFoundException exception = assertThrows(AuthenticatedUserNotFoundException.class,
                 () -> gameStateValidator.validateAndLoadGameContext(1L, GamePhase.ROLLING));
         assertEquals("Authenticated user not found in database", exception.getMessage());
@@ -128,7 +128,7 @@ class GameStateValidatorTest {
 
     @Test
     void validateAndLoadGameContext_WhenSessionNotFound_ShouldThrowException() {
-        // Given
+        // Arrange
         SecurityContextHolder.setContext(securityContext);
         when(securityContext.getAuthentication()).thenReturn(authentication);
         when(authentication.isAuthenticated()).thenReturn(true);
@@ -137,7 +137,7 @@ class GameStateValidatorTest {
         when(userRepository.findByEmail("player1@test.com")).thenReturn(Optional.of(currentUser));
         when(sessionRepository.findById(1L)).thenReturn(Optional.empty());
 
-        // When & Then
+        // Act & Assert
         SessionNotFoundException exception = assertThrows(SessionNotFoundException.class,
                 () -> gameStateValidator.validateAndLoadGameContext(1L, GamePhase.ROLLING));
         assertEquals("Session not found with id: 1", exception.getMessage());
@@ -146,7 +146,7 @@ class GameStateValidatorTest {
 
     @Test
     void validateAndLoadGameContext_WhenGameFinished_ShouldThrowException() {
-        // Given
+        // Arrange
         testSession.setStatus(GameStatus.FINISHED);
         SecurityContextHolder.setContext(securityContext);
         when(securityContext.getAuthentication()).thenReturn(authentication);
@@ -156,7 +156,7 @@ class GameStateValidatorTest {
         when(userRepository.findByEmail("player1@test.com")).thenReturn(Optional.of(currentUser));
         when(sessionRepository.findById(1L)).thenReturn(Optional.of(testSession));
 
-        // When & Then
+        // Act & Assert
         IllegalStateException exception = assertThrows(IllegalStateException.class,
                 () -> gameStateValidator.validateAndLoadGameContext(1L, GamePhase.ROLLING));
         assertEquals("Game has already finished", exception.getMessage());
@@ -164,7 +164,7 @@ class GameStateValidatorTest {
 
     @Test
     void validateAndLoadGameContext_WhenNotPartOfGame_ShouldThrowException() {
-        // Given
+        // Arrange
         SecurityContextHolder.setContext(securityContext);
         when(securityContext.getAuthentication()).thenReturn(authentication);
         when(authentication.isAuthenticated()).thenReturn(true);
@@ -174,7 +174,7 @@ class GameStateValidatorTest {
         when(sessionRepository.findById(1L)).thenReturn(Optional.of(testSession));
         when(playerRepository.existsBySession_IdAndUser_Id(1L, 1L)).thenReturn(false);
 
-        // When & Then
+        // Act & Assert
         NotPartOfGameException exception = assertThrows(NotPartOfGameException.class,
                 () -> gameStateValidator.validateAndLoadGameContext(1L, GamePhase.ROLLING));
         assertEquals("You are not part of game session 1", exception.getMessage());
@@ -182,7 +182,7 @@ class GameStateValidatorTest {
 
     @Test
     void validateAndLoadGameContext_WhenNotPlayersTurn_ShouldThrowException() {
-        // Given
+        // Arrange
         UserEntity otherUser = UserEntity.builder()
                 .id(2L)
                 .username("player2")
@@ -205,7 +205,7 @@ class GameStateValidatorTest {
         when(playerRepository.existsBySession_IdAndUser_Id(1L, 1L)).thenReturn(true);
         when(gameStateRepository.findBySession_Id(1L)).thenReturn(Optional.of(testGameState));
 
-        // When & Then
+        // Act & Assert
         NotYourTurnException exception = assertThrows(NotYourTurnException.class,
                 () -> gameStateValidator.validateAndLoadGameContext(1L, GamePhase.ROLLING));
         assertTrue(exception.getMessage().contains("It is not your turn"));
@@ -215,7 +215,7 @@ class GameStateValidatorTest {
 
     @Test
     void validateAndLoadGameContext_WhenWrongPhase_ShouldThrowException() {
-        // Given
+        // Arrange
         testGameState.setGamePhase(GamePhase.MOVING); // Wrong phase
         SecurityContextHolder.setContext(securityContext);
         when(securityContext.getAuthentication()).thenReturn(authentication);
@@ -227,7 +227,7 @@ class GameStateValidatorTest {
         when(playerRepository.existsBySession_IdAndUser_Id(1L, 1L)).thenReturn(true);
         when(gameStateRepository.findBySession_Id(1L)).thenReturn(Optional.of(testGameState));
 
-        // When & Then
+        // Act & Assert
         WrongGamePhaseException exception = assertThrows(WrongGamePhaseException.class,
                 () -> gameStateValidator.validateAndLoadGameContext(1L, GamePhase.ROLLING));
         assertTrue(exception.getMessage().contains("roll"));

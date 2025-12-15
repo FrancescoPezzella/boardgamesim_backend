@@ -18,10 +18,10 @@ class DiceRollerTest {
 
     @Test
     void rollDice_WithD6_ShouldReturnBetween1And6() {
-        // When
+        // Act
         int result = diceRoller.rollDice(DiceType.D6);
 
-        // Then
+        // Assert
         assertTrue(result >= 1 && result <= 6, "D6 should roll between 1 and 6");
     }
 

@@ -115,17 +115,17 @@ class GameplayServiceImplTest {
 
         @Test
         void rollDice_ShouldRollAndUpdateGameState() {
-                // Given
+                // Arrange
                 GameContext context = new GameContext(testSession, testGameState);
                 when(gameStateValidator.validateAndLoadGameContext(1L, GamePhase.ROLLING)).thenReturn(context);
                 when(diceRoller.rollDice(DiceType.D6)).thenReturn(4);
                 when(gameStateRepository.save(any(GameStateEntity.class))).thenReturn(testGameState);
                 doNothing().when(gameStateWebSocketBroadcaster).broadcastGameStateUpdate(eq(1L), any(GameStateEntity.class), anyString());
 
-                // When
+                // Act
                 RollDiceResponse response = gameplayService.rollDice(1L);
 
-                // Then
+                // Assert
                 assertNotNull(response);
                 assertEquals(4, response.getDiceRoll());
                 assertEquals(4, testGameState.getCurrentDiceRoll());
@@ -138,7 +138,7 @@ class GameplayServiceImplTest {
 
         @Test
         void movePlayer_ShouldMovePlayerAndCheckTile() {
-                // Given
+                // Arrange
                 GameContext context = new GameContext(testSession, testGameState);
                 testGameState.setGamePhase(GamePhase.MOVING);
                 testGameState.setCurrentDiceRoll(3);
@@ -155,10 +155,10 @@ class GameplayServiceImplTest {
                                 .thenReturn("Moved to Tile 0 > Moved to Tile 3");
                 doNothing().when(gameStateWebSocketBroadcaster).broadcastGameStateUpdate(eq(1L), any(GameStateEntity.class), anyString());
 
-                // When
+                // Act
                 MovePlayerResponse response = gameplayService.movePlayer(1L);
 
-                // Then
+                // Assert
                 assertNotNull(response);
                 assertEquals(3, response.getNewPosition());
                 assertEquals(3, currentPlayer.getCurrentTilePosition());
@@ -171,13 +171,13 @@ class GameplayServiceImplTest {
 
         @Test
         void movePlayer_WhenDiceNotRolled_ShouldThrowException() {
-                // Given
+                // Arrange
                 GameContext context = new GameContext(testSession, testGameState);
                 testGameState.setGamePhase(GamePhase.MOVING);
                 testGameState.setCurrentDiceRoll(null); // No dice roll
                 when(gameStateValidator.validateAndLoadGameContext(1L, GamePhase.MOVING)).thenReturn(context);
 
-                // When & Then
+                // Act & Assert
                 IllegalStateException exception = assertThrows(IllegalStateException.class,
                                 () -> gameplayService.movePlayer(1L));
                 assertEquals("Must roll dice before moving", exception.getMessage());
@@ -185,7 +185,7 @@ class GameplayServiceImplTest {
 
         @Test
         void movePlayer_WhenWinsGame_ShouldFinishGame() {
-                // Given
+                // Arrange
                 testGameState.setGamePhase(GamePhase.MOVING);
                 testGameState.setCurrentDiceRoll(5);
                 currentPlayer.setCurrentTilePosition(8);
@@ -203,10 +203,10 @@ class GameplayServiceImplTest {
                 when(playerRepository.save(any(GameSessionPlayerEntity.class))).thenReturn(currentPlayer);
                 when(gameStateRepository.save(any(GameStateEntity.class))).thenReturn(testGameState);
 
-                // When
+                // Act
                 MovePlayerResponse response = gameplayService.movePlayer(1L);
 
-                // Then
+                // Assert
                 assertNotNull(response.getGameFinishedDto());
                 assertTrue(response.getGameFinishedDto().getGameFinished());
                 assertEquals(testUser.getId(), response.getGameFinishedDto().getWinnerUserId());
@@ -215,7 +215,7 @@ class GameplayServiceImplTest {
 
         @Test
         void movePlayer_WhenLandingOnTeleportTile_ShouldTeleportPlayer() {
-                // Given
+                // Arrange
                 GameContext context = new GameContext(testSession, testGameState);
                 testGameState.setGamePhase(GamePhase.MOVING);
                 testGameState.setCurrentDiceRoll(3);
@@ -237,10 +237,10 @@ class GameplayServiceImplTest {
                                 .thenReturn("Moved to Tile 0 > Moved to Tile 3 > Moved to Tile 7");
                 doNothing().when(gameStateWebSocketBroadcaster).broadcastGameStateUpdate(eq(1L), any(GameStateEntity.class), anyString());
 
-                // When
+                // Act
                 MovePlayerResponse response = gameplayService.movePlayer(1L);
 
-                // Then
+                // Assert
                 assertNotNull(response);
                 assertEquals(7, currentPlayer.getCurrentTilePosition());
                 assertEquals(7, response.getNewPosition());
@@ -251,7 +251,7 @@ class GameplayServiceImplTest {
 
         @Test
         void movePlayer_WhenLandingOnDrawCardTile_ShouldDrawCardAndAdvanceTurn() {
-                // Given
+                // Arrange
                 GameContext context = new GameContext(testSession, testGameState);
                 testGameState.setGamePhase(GamePhase.MOVING);
                 testGameState.setCurrentDiceRoll(5);
@@ -270,10 +270,10 @@ class GameplayServiceImplTest {
                                 .thenReturn("Moved to Tile 0 > Moved to Tile 5 - Card: drink water");
                 doNothing().when(gameStateWebSocketBroadcaster).broadcastGameStateUpdate(eq(1L), any(GameStateEntity.class), anyString());
 
-                // When
+                // Act
                 MovePlayerResponse response = gameplayService.movePlayer(1L);
 
-                // Then
+                // Assert
                 assertNotNull(response);
                 assertEquals(5, response.getNewPosition());
                 assertEquals(TileActionType.DRAW_CARD, response.getTileActionType());
@@ -284,7 +284,7 @@ class GameplayServiceImplTest {
 
         @Test
         void movePlayer_WhenLandingOnRollAgainTile_ShouldSetPhaseToRolling() {
-                // Given
+                // Arrange
                 GameContext context = new GameContext(testSession, testGameState);
                 testGameState.setGamePhase(GamePhase.MOVING);
                 testGameState.setCurrentDiceRoll(4);
@@ -305,10 +305,10 @@ class GameplayServiceImplTest {
                 when(gameplayMessageBuilder.buildPositionProgressionMessage(anyList(), isNull()))
                                 .thenReturn("Moved to Tile 0 > Moved to Tile 4");
 
-                // When
+                // Act
                 MovePlayerResponse response = gameplayService.movePlayer(1L);
 
-                // Then
+                // Assert
                 assertNotNull(response);
                 assertEquals(4, response.getNewPosition());
                 assertEquals(TileActionType.ROLL_AGAIN, response.getTileActionType());
@@ -320,7 +320,7 @@ class GameplayServiceImplTest {
 
         @Test
         void movePlayer_WhenLandingOnMoveForwardTile_ShouldMoveForward() {
-                // Given
+                // Arrange
                 GameContext context = new GameContext(testSession, testGameState);
                 testGameState.setGamePhase(GamePhase.MOVING);
                 testGameState.setCurrentDiceRoll(2);
@@ -341,10 +341,10 @@ class GameplayServiceImplTest {
                 when(gameplayMessageBuilder.buildPositionProgressionMessage(anyList(), isNull()))
                                 .thenReturn("Moved to Tile 0 > Moved to Tile 2 > Moved to Tile 5");
 
-                // When
+                // Act
                 MovePlayerResponse response = gameplayService.movePlayer(1L);
 
-                // Then
+                // Assert
                 assertNotNull(response);
                 assertEquals(5, currentPlayer.getCurrentTilePosition());
                 assertEquals(5, response.getNewPosition());
@@ -355,7 +355,7 @@ class GameplayServiceImplTest {
 
         @Test
         void movePlayer_WhenLandingOnMoveBackTile_ShouldMoveBack() {
-                // Given
+                // Arrange
                 GameContext context = new GameContext(testSession, testGameState);
                 testGameState.setGamePhase(GamePhase.MOVING);
                 testGameState.setCurrentDiceRoll(5);
@@ -376,10 +376,10 @@ class GameplayServiceImplTest {
                 when(gameplayMessageBuilder.buildPositionProgressionMessage(anyList(), isNull()))
                                 .thenReturn("Moved to Tile 0 > Moved to Tile 5 > Moved to Tile 3");
 
-                // When
+                // Act
                 MovePlayerResponse response = gameplayService.movePlayer(1L);
 
-                // Then
+                // Assert
                 assertNotNull(response);
                 assertEquals(3, currentPlayer.getCurrentTilePosition());
                 assertEquals(3, response.getNewPosition());
@@ -390,7 +390,7 @@ class GameplayServiceImplTest {
 
         @Test
         void movePlayer_WhenLandingOnMoveForwardTileWithNullActionValue_ShouldDefaultTo1() {
-                // Given
+                // Arrange
                 GameContext context = new GameContext(testSession, testGameState);
                 testGameState.setGamePhase(GamePhase.MOVING);
                 testGameState.setCurrentDiceRoll(2);
@@ -411,10 +411,10 @@ class GameplayServiceImplTest {
                 when(gameplayMessageBuilder.buildPositionProgressionMessage(anyList(), isNull()))
                                 .thenReturn("Moved to Tile 0 > Moved to Tile 2 > Moved to Tile 3");
 
-                // When
+                // Act
                 MovePlayerResponse response = gameplayService.movePlayer(1L);
 
-                // Then
+                // Assert
                 assertNotNull(response);
                 assertEquals(3, currentPlayer.getCurrentTilePosition()); // 2 + 1 (default)
                 assertEquals(3, response.getNewPosition());
@@ -425,7 +425,7 @@ class GameplayServiceImplTest {
 
         @Test
         void movePlayer_WhenLandingOnMoveBackTileWithNullActionValue_ShouldDefaultTo1() {
-                // Given
+                // Arrange
                 GameContext context = new GameContext(testSession, testGameState);
                 testGameState.setGamePhase(GamePhase.MOVING);
                 testGameState.setCurrentDiceRoll(5);
@@ -446,10 +446,10 @@ class GameplayServiceImplTest {
                 when(gameplayMessageBuilder.buildPositionProgressionMessage(anyList(), isNull()))
                                 .thenReturn("Moved to Tile 0 > Moved to Tile 5 > Moved to Tile 4");
 
-                // When
+                // Act
                 MovePlayerResponse response = gameplayService.movePlayer(1L);
 
-                // Then
+                // Assert
                 assertNotNull(response);
                 assertEquals(4, currentPlayer.getCurrentTilePosition()); // 5 - 1 (default)
                 assertEquals(4, response.getNewPosition());
@@ -460,7 +460,7 @@ class GameplayServiceImplTest {
 
         @Test
         void movePlayer_WhenLandingOnTeleportTileWithNullActionValue_ShouldDefaultTo1() {
-                // Given
+                // Arrange
                 GameContext context = new GameContext(testSession, testGameState);
                 testGameState.setGamePhase(GamePhase.MOVING);
                 testGameState.setCurrentDiceRoll(3);
@@ -481,10 +481,10 @@ class GameplayServiceImplTest {
                 when(gameplayMessageBuilder.buildPositionProgressionMessage(anyList(), isNull()))
                                 .thenReturn("Moved to Tile 0 > Moved to Tile 3 > Moved to Tile 1");
 
-                // When
+                // Act
                 MovePlayerResponse response = gameplayService.movePlayer(1L);
 
-                // Then
+                // Assert
                 assertNotNull(response);
                 assertEquals(1, currentPlayer.getCurrentTilePosition()); // Default to 1
                 assertEquals(1, response.getNewPosition());
@@ -495,13 +495,13 @@ class GameplayServiceImplTest {
 
         @Test
         void getGameState_ShouldReturnGameState() {
-                // Given
+                // Arrange
                 when(gameStateRepository.findBySession_Id(1L)).thenReturn(Optional.of(testGameState));
 
-                // When
+                // Act
                 GameStateDto result = gameplayService.getGameState(1L);
 
-                // Then
+                // Assert
                 assertNotNull(result);
                 assertEquals(1L, result.getSessionId());
                 assertEquals(1L, result.getCurrentTurnPlayerId());
@@ -509,10 +509,10 @@ class GameplayServiceImplTest {
 
         @Test
         void getGameState_WhenNotFound_ShouldThrowException() {
-                // Given
+                // Arrange
                 when(gameStateRepository.findBySession_Id(1L)).thenReturn(Optional.empty());
 
-                // When & Then
+                // Act & Assert
                 GameStateNotFoundException exception = assertThrows(GameStateNotFoundException.class,
                                 () -> gameplayService.getGameState(1L));
                 assertEquals("Game state not found for session: 1", exception.getMessage());

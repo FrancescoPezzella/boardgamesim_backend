@@ -66,9 +66,10 @@ class AuthControllerIntegrationTest {
 
     @Test
     void registerUser_WithValidData_ShouldCreateUser() {
-        // Given & When
+        // Arrange & Act
+        // In setup
 
-        // Then
+        // Assert
         assertEquals(HttpStatus.CREATED, response.getStatusCode());
         assertNotNull(response.getBody());
         assertNotNull(response.getBody().getUser());
@@ -81,7 +82,7 @@ class AuthControllerIntegrationTest {
 
     @Test
     void registerUser_WithDuplicateUsername_ShouldReturnConflict() {
-        // Given & When: A user already exists
+        // Arrange & Act: A user already exists
         RegisterRequest duplicateRequest = RegisterRequest.builder()
                 .username("TestUser")
                 .email("Test@example.com")
@@ -95,7 +96,7 @@ class AuthControllerIntegrationTest {
                 String.class
         );
 
-        // Then
+        // Assert
         assertEquals(HttpStatus.CONFLICT, responseLocal.getStatusCode());
         assertNotNull(responseLocal.getBody());
         assertTrue(responseLocal.getBody().contains("Username already taken"));
@@ -103,7 +104,7 @@ class AuthControllerIntegrationTest {
 
     @Test
     void registerUser_WithDuplicateEmail_ShouldReturnConflict() {
-        // Given & When: A user already exists
+        // Arrange & Act: A user already exists
         RegisterRequest duplicateRequest = RegisterRequest.builder()
                 .username("TestUser2")
                 .email("Test@example.com")
@@ -117,7 +118,7 @@ class AuthControllerIntegrationTest {
                 String.class
         );
 
-        // Then
+        // Assert
         assertEquals(HttpStatus.CONFLICT, responseLocal.getStatusCode());
         assertNotNull(responseLocal.getBody());
         assertTrue(responseLocal.getBody().contains("Email already registered"));

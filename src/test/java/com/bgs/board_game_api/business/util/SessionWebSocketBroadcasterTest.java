@@ -73,7 +73,7 @@ class SessionWebSocketBroadcasterTest {
 
     @Test
     void broadcastSessionUpdate_ShouldBroadcastSuccessfully() throws JsonProcessingException {
-        // Given
+        // Arrange
         long sessionId = 1L;
         String jsonMessage = "{\"type\":\"SESSION_UPDATE\",\"data\":{}}";
 
@@ -81,10 +81,10 @@ class SessionWebSocketBroadcasterTest {
         when(objectMapper.writeValueAsString(any())).thenReturn(jsonMessage);
         doNothing().when(webSocketSessionManager).broadcastToSession(sessionId, jsonMessage);
 
-        // When
+        // Act
         broadcaster.broadcastSessionUpdate(sessionId);
 
-        // Then
+        // Assert
         verify(sessionRepository).findById(sessionId);
         verify(objectMapper).writeValueAsString(any());
         verify(webSocketSessionManager).broadcastToSession(sessionId, jsonMessage);
@@ -92,11 +92,11 @@ class SessionWebSocketBroadcasterTest {
 
     @Test
     void broadcastSessionUpdate_WhenSessionNotFound_ShouldLogAndNotThrow() {
-        // Given
+        // Arrange
         long sessionId = 999L;
         when(sessionRepository.findById(sessionId)).thenReturn(Optional.empty());
 
-        // When & Then
+        // Act & Assert
         assertDoesNotThrow(() -> broadcaster.broadcastSessionUpdate(sessionId));
         verify(sessionRepository).findById(sessionId);
         verify(webSocketSessionManager, never()).broadcastToSession(anyLong(), anyString());
@@ -104,12 +104,12 @@ class SessionWebSocketBroadcasterTest {
 
     @Test
     void broadcastSessionUpdate_WhenJsonProcessingFails_ShouldLogAndNotThrow() throws JsonProcessingException {
-        // Given
+        // Arrange
         long sessionId = 1L;
         when(sessionRepository.findById(sessionId)).thenReturn(Optional.of(testSession));
         when(objectMapper.writeValueAsString(any())).thenThrow(new JsonProcessingException("JSON error") {});
 
-        // When & Then
+        // Act & Assert
         assertDoesNotThrow(() -> broadcaster.broadcastSessionUpdate(sessionId));
         verify(sessionRepository).findById(sessionId);
         verify(objectMapper).writeValueAsString(any());
@@ -118,7 +118,7 @@ class SessionWebSocketBroadcasterTest {
 
     @Test
     void broadcastSessionUpdate_WhenBroadcastFails_ShouldLogAndNotThrow() throws JsonProcessingException {
-        // Given
+        // Arrange
         long sessionId = 1L;
         String jsonMessage = "{\"type\":\"SESSION_UPDATE\",\"data\":{}}";
 
@@ -126,7 +126,7 @@ class SessionWebSocketBroadcasterTest {
         when(objectMapper.writeValueAsString(any())).thenReturn(jsonMessage);
         doThrow(new RuntimeException("Broadcast failed")).when(webSocketSessionManager).broadcastToSession(sessionId, jsonMessage);
 
-        // When & Then
+        // Act & Assert
         assertDoesNotThrow(() -> broadcaster.broadcastSessionUpdate(sessionId));
         verify(sessionRepository).findById(sessionId);
         verify(objectMapper).writeValueAsString(any());

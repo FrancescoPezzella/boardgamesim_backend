@@ -95,13 +95,13 @@ class TurnAdvancerTest {
 
     @Test
     void advanceTurn_ShouldMoveToNextPlayer() {
-        // Given
+        // Arrange
         when(playerRepository.findBySession_IdOrderByPlayerOrderAsc(1L)).thenReturn(allPlayers);
 
-        // When
+        // Act
         turnAdvancer.advanceTurn(testSession, testGameState);
 
-        // Then
+        // Assert
         assertEquals(player2.getId(), testGameState.getCurrentTurnPlayer().getId());
         assertEquals(2, testGameState.getCurrentTurnNumber());
         assertEquals(GamePhase.ROLLING, testGameState.getGamePhase());
@@ -111,25 +111,25 @@ class TurnAdvancerTest {
 
     @Test
     void advanceTurn_WhenLastPlayer_ShouldWrapToFirstPlayer() {
-        // Given
+        // Arrange
         testGameState.setCurrentTurnPlayer(player3);
         testGameState.setCurrentTurnNumber(3);
         when(playerRepository.findBySession_IdOrderByPlayerOrderAsc(1L)).thenReturn(allPlayers);
 
-        // When
+        // Act
         turnAdvancer.advanceTurn(testSession, testGameState);
 
-        // Then
+        // Assert
         assertEquals(player1.getId(), testGameState.getCurrentTurnPlayer().getId());
         assertEquals(4, testGameState.getCurrentTurnNumber());
     }
 
     @Test
     void advanceTurn_WithNoPlayers_ShouldThrowException() {
-        // Given
+        // Arrange
         when(playerRepository.findBySession_IdOrderByPlayerOrderAsc(1L)).thenReturn(List.of());
 
-        // When & Then
+        // Act & Assert
         IllegalStateException exception = assertThrows(IllegalStateException.class,
                 () -> turnAdvancer.advanceTurn(testSession, testGameState));
         assertEquals("No players in session", exception.getMessage());

@@ -48,13 +48,13 @@ class GameBoardHelperTest {
 
     @Test
     void getLastTilePosition_ShouldReturnLastTileIndex() {
-        // Given
+        // Arrange
         when(tileRepository.findByGameIdOrderByPosition(1L)).thenReturn(testTiles);
 
-        // When
+        // Act
         int lastPosition = gameBoardHelper.getLastTilePosition(1L);
 
-        // Then
+        // Assert
         assertEquals(9, lastPosition); // Last tile index is 9 (0-based)
         verify(tileRepository).findByGameIdOrderByPosition(1L);
     }

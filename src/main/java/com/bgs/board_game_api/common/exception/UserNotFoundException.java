@@ -11,4 +11,9 @@ public class UserNotFoundException extends RuntimeException {
         super(String.format(MESSAGE_TEMPLATE, userId));
         this.userId = userId;
     }
+
+    public UserNotFoundException(String message) {
+        super(message);
+        this.userId = null;
+    }
 }

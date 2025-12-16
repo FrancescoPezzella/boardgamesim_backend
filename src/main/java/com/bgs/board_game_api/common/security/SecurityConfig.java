@@ -30,11 +30,10 @@ public class SecurityConfig {
                 .cors(cors -> cors.configurationSource(corsConfigurationSource))
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/auth/register", "/auth/login").permitAll()
-                        .requestMatchers("/v3/api-docs/**", "/swagger-resources/**", "/webjars/**", "/swagger-ui.html","/swagger-ui/**", "/actuator/health").permitAll()
-                        .requestMatchers("/api/v1/metadata/**").permitAll()
+                        .requestMatchers("/auth/register", "/auth/login").permitAll() // Authentication
+                        .requestMatchers("/actuator/health", "/api/v1/metadata/**", // Misc
+                                "/v3/api-docs/**", "/ws/**", "/swagger-resources/**", "/swagger-ui.html","/swagger-ui/**").permitAll() // Swagger
                         .requestMatchers(HttpMethod.GET, "/games", "/games/{id}", "/sessions", "/sessions/{id}").permitAll() // Only GET requests are public
-                        .requestMatchers("/ws/**").permitAll() // WebSocket handshakes - authentication handled by interceptor
                         .anyRequest().authenticated());
 
         http.addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
@@ -52,4 +51,5 @@ public class SecurityConfig {
     public PasswordEncoder passwordEncoder() {
         return new BCryptPasswordEncoder();
     }
+
 }

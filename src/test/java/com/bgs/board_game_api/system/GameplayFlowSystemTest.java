@@ -107,6 +107,10 @@ class GameplayFlowSystemTest {
         registry.add("spring.datasource.username", () -> finalUsername);
         String finalPassword = password;
         registry.add("spring.datasource.password", () -> finalPassword);
+        
+        // JWT Configuration for tests
+        registry.add("jwt.secret.key", () -> "test-secret-key-for-integration-tests-must-be-at-least-64-characters-long-for-hmac-sha512-algorithm");
+        registry.add("jwt.token-expiration", () -> "604800");
     }
     
     private static Map<String, String> loadEnvFile() {

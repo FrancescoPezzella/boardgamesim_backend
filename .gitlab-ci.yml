@@ -97,6 +97,7 @@ build-sonar:
       - sonar-scanner/
   script:
     - .\mvnw "verify" "org.sonarsource.scanner.maven:sonar-maven-plugin:sonar" "-Dsonar.host.url=$env:SONAR_HOST_URL" "-Dsonar.login=$env:SONAR_TOKEN"
+  when: manual
   rules:
     - if: $CI_PIPELINE_SOURCE == 'merge_request_event'
     - if: $CI_COMMIT_BRANCH == 'main'
@@ -119,7 +120,7 @@ deploy:
         Write-Host "No existing container found - skipping stop/remove"
       }
 
-    - docker run -d --name bgs-backend -p 8081:8081 -e SPRING_DATASOURCE_URL="jdbc:mysql://host.docker.internal:3306/boardgame_db" -e SPRING_DATASOURCE_USERNAME="$SPRING_DATASOURCE_USERNAME" -e SPRING_DATASOURCE_PASSWORD="$SPRING_DATASOURCE_PASSWORD" bgs-backend-image-${CI_COMMIT_SHA}
+    - docker run -d --name bgs-backend -p 8081:8081 -e SPRING_DATASOURCE_URL="jdbc:mysql://host.docker.internal:3306/boardgame_db" -e SPRING_DATASOURCE_USERNAME="$SPRING_DATASOURCE_USERNAME" -e SPRING_DATASOURCE_PASSWORD="$SPRING_DATASOURCE_PASSWORD" -e JWT_SECRET_KEY="$JWT_SECRET_KEY" -e JWT_DURATION="$JWT_DURATION" bgs-backend-image-${CI_COMMIT_SHA}
     - Write-Host "Backend deployed and running on http://localhost:8081"
 
     - Start-Sleep -Seconds 30

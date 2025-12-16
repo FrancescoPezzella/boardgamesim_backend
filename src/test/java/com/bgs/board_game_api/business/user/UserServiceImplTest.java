@@ -257,7 +257,7 @@ class UserServiceImplTest {
     }
 
     @Test
-    void updateUsername_ShouldUpdateUsername() {
+    void updateUsername_ShouldUpdateUsername_WhenUserIsAuthenticated() {
         // Arrange
         UpdateUsernameRequest request = UpdateUsernameRequest.builder()
                 .id(1L)

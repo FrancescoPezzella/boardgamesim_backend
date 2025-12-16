@@ -25,7 +25,9 @@ import static org.junit.jupiter.api.Assertions.*;
         "spring.datasource.password=",
         "spring.jpa.database-platform=org.hibernate.dialect.H2Dialect",
         "spring.jpa.hibernate.ddl-auto=create-drop",
-        "spring.flyway.enabled=false"
+        "spring.flyway.enabled=false",
+        "jwt.secret.key=test-secret-key-for-integration-tests-must-be-at-least-64-characters-long-for-hmac-sha512-algorithm",
+        "jwt.token-expiration=604800"
 })
 class AuthControllerIntegrationTest {
 

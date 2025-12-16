@@ -142,7 +142,7 @@ public class UserServiceImpl implements UserService {
     public void updateUsername(UpdateUsernameRequest request) {
         String currentUserEmail = GetUserEmail.getCurrentUserEmail();
         UserEntity existingUser = userRepository.findByEmail(currentUserEmail)
-                .orElseThrow(() -> new AuthenticationFailedException(USER_NOT_FOUND));
+                .orElseThrow(() -> new UserNotFoundException(USER_NOT_FOUND));
 
         // Update only the username
         UserEntity updatedUser = UserEntity.builder()
@@ -161,7 +161,7 @@ public class UserServiceImpl implements UserService {
     public void updateUserEmail(UpdateUserEmailRequest request) {
         String currentUserEmail = GetUserEmail.getCurrentUserEmail();
         UserEntity existingUser = userRepository.findByEmail(currentUserEmail)
-                .orElseThrow(() -> new AuthenticationFailedException(USER_NOT_FOUND));
+                .orElseThrow(() -> new UserNotFoundException(USER_NOT_FOUND));
 
         // Check if the new email is already in use by another user
         if (userRepository.existsByEmail(request.getEmail()) &&

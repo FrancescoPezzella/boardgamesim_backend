@@ -1,6 +1,5 @@
 package com.bgs.board_game_api.integration;
 
-
 import com.bgs.board_game_api.common.enums.DeckType;
 import com.bgs.board_game_api.common.enums.DiceType;
 import com.bgs.board_game_api.common.enums.TileActionType;
@@ -42,7 +41,9 @@ import static org.junit.jupiter.api.Assertions.*;
         "spring.datasource.password=",
         "spring.jpa.database-platform=org.hibernate.dialect.H2Dialect",
         "spring.jpa.hibernate.ddl-auto=create-drop",
-        "spring.flyway.enabled=false"
+        "spring.flyway.enabled=false",
+        "jwt.secret.key=test-secret-key-for-integration-tests-must-be-at-least-64-characters-long-for-hmac-sha512-algorithm",
+        "jwt.token-expiration=604800"
 })
 class GameControllerIntegrationTest {
 
@@ -70,37 +71,35 @@ class GameControllerIntegrationTest {
     void setUp() {
         // Step 1: Register and login a user to get JWT token
         RegisterRequest registerRequest = RegisterRequest.builder()
-                .username("TestUser")
-                .email("Test@example.com")
-                .password("Password123")
-                .build();
+                        .username("TestUser")
+                        .email("Test@example.com")
+                        .password("Password123")
+                        .build();
 
         HttpEntity<RegisterRequest> registerEntity = new HttpEntity<>(registerRequest);
         restTemplate.postForEntity(
-                "http://localhost:" + port + "/auth/register",
-                registerEntity,
-                RegisterResponse.class
-        );
+                        "http://localhost:" + port + "/auth/register",
+                        registerEntity,
+                        RegisterResponse.class);
 
         // Step 2: Login to get JWT token
         LogInRequest loginRequest = LogInRequest.builder()
-                .email("Test@example.com")
-                .password("Password123")
-                .build();
+                        .email("Test@example.com")
+                        .password("Password123")
+                        .build();
 
         HttpEntity<LogInRequest> loginEntity = new HttpEntity<>(loginRequest);
         ResponseEntity<LogInResponse> loginResponse = restTemplate.postForEntity(
-                "http://localhost:" + port + "/auth/login",
-                loginEntity,
-                LogInResponse.class
-        );
+                        "http://localhost:" + port + "/auth/login",
+                        loginEntity,
+                        LogInResponse.class);
 
         // Step 3: Create a deck in the database
         DeckEntity deck = DeckEntity.builder()
-                .deckType(DeckType.GAME_OF_LIFE_DECK)
-                .displayName("Game of Life Deck")
-                .creator(null)  // System deck
-                .build();
+                        .deckType(DeckType.GAME_OF_LIFE_DECK)
+                        .displayName("Game of Life Deck")
+                        .creator(null) // System deck
+                        .build();
         deckRepository.save(deck);
 
         // Extract JWT token
@@ -121,9 +120,8 @@ class GameControllerIntegrationTest {
 
         // Act: Making GET request to /games
         ResponseEntity<GetAllGamesResponse> response = restTemplate.getForEntity(
-                "http://localhost:" + port + "/games",
-                GetAllGamesResponse.class
-        );
+                        "http://localhost:" + port + "/games",
+                        GetAllGamesResponse.class);
 
         // Assert: Should return empty list
         assertEquals(HttpStatus.OK, response.getStatusCode());
@@ -137,21 +135,25 @@ class GameControllerIntegrationTest {
     void getAllGames_WithGames_ShouldReturnAllGames() {
         // Arrange: Create a game first
         List<GameTileDto> tiles = Arrays.asList(
-                GameTileDto.builder().position(0).actionType(TileActionType.DEFAULT).actionValue(null).build(),
-                GameTileDto.builder().position(1).actionType(TileActionType.DEFAULT).actionValue(null).build(),
-                GameTileDto.builder().position(2).actionType(TileActionType.DEFAULT).actionValue(null).build(),
-                GameTileDto.builder().position(3).actionType(TileActionType.DEFAULT).actionValue(null).build(),
-                GameTileDto.builder().position(4).actionType(TileActionType.DEFAULT).actionValue(null).build()
-        );
+                        GameTileDto.builder().position(0).actionType(TileActionType.DEFAULT).actionValue(null)
+                                        .build(),
+                        GameTileDto.builder().position(1).actionType(TileActionType.DEFAULT).actionValue(null)
+                                        .build(),
+                        GameTileDto.builder().position(2).actionType(TileActionType.DEFAULT).actionValue(null)
+                                        .build(),
+                        GameTileDto.builder().position(3).actionType(TileActionType.DEFAULT).actionValue(null)
+                                        .build(),
+                        GameTileDto.builder().position(4).actionType(TileActionType.DEFAULT).actionValue(null)
+                                        .build());
 
         CreateGameRequest request = CreateGameRequest.builder()
-                .gameName("TestGame1")
-                .gameDescription("TestDescription1")
-                .diceType(DiceType.D6)
-                .deckType(DeckType.GAME_OF_LIFE_DECK)
-                .winConditionType(WinConditionType.REACH_END)
-                .tiles(tiles)
-                .build();
+                        .gameName("TestGame1")
+                        .gameDescription("TestDescription1")
+                        .diceType(DiceType.D6)
+                        .deckType(DeckType.GAME_OF_LIFE_DECK)
+                        .winConditionType(WinConditionType.REACH_END)
+                        .tiles(tiles)
+                        .build();
 
         HttpHeaders headers = new HttpHeaders();
         headers.setBearerAuth(authToken);
@@ -159,37 +161,34 @@ class GameControllerIntegrationTest {
         HttpEntity<CreateGameRequest> requestEntity = new HttpEntity<>(request, headers);
 
         ResponseEntity<CreateGameResponse> createResponse = restTemplate.postForEntity(
-                "http://localhost:" + port + "/games",
-                requestEntity,
-                CreateGameResponse.class
-        );
+                        "http://localhost:" + port + "/games",
+                        requestEntity,
+                        CreateGameResponse.class);
 
         Long gameId1 = createResponse.getBody().getGameId();
 
         // Create second game
         CreateGameRequest request2 = CreateGameRequest.builder()
-                .gameName("TestGame2")
-                .gameDescription("TestDescription2")
-                .diceType(DiceType.D20)
-                .deckType(null)
-                .winConditionType(WinConditionType.REACH_END)
-                .tiles(tiles)
-                .build();
+                        .gameName("TestGame2")
+                        .gameDescription("TestDescription2")
+                        .diceType(DiceType.D20)
+                        .deckType(null)
+                        .winConditionType(WinConditionType.REACH_END)
+                        .tiles(tiles)
+                        .build();
 
         HttpEntity<CreateGameRequest> requestEntity2 = new HttpEntity<>(request2, headers);
         ResponseEntity<CreateGameResponse> createResponse2 = restTemplate.postForEntity(
-                "http://localhost:" + port + "/games",
-                requestEntity2,
-                CreateGameResponse.class
-        );
+                        "http://localhost:" + port + "/games",
+                        requestEntity2,
+                        CreateGameResponse.class);
 
         Long gameId2 = createResponse2.getBody().getGameId();
 
         // Act: Getting all games (no auth needed - public endpoint)
         ResponseEntity<GetAllGamesResponse> response = restTemplate.getForEntity(
-                "http://localhost:" + port + "/games",
-                GetAllGamesResponse.class
-        );
+                        "http://localhost:" + port + "/games",
+                        GetAllGamesResponse.class);
 
         // Assert: Should return both games
         assertEquals(HttpStatus.OK, response.getStatusCode());
@@ -200,42 +199,47 @@ class GameControllerIntegrationTest {
 
         // Verify games are in the response
         assertTrue(response.getBody().getGames().stream()
-                .anyMatch(game -> game.getGameId().equals(gameId1) && game.getGameName().equals("TestGame1")));
+                        .anyMatch(game -> game.getGameId().equals(gameId1)
+                                        && game.getGameName().equals("TestGame1")));
         assertTrue(response.getBody().getGames().stream()
-                .anyMatch(game -> game.getGameId().equals(gameId2) && game.getGameName().equals("TestGame2")));
+                        .anyMatch(game -> game.getGameId().equals(gameId2)
+                                        && game.getGameName().equals("TestGame2")));
     }
 
     @Test
     void createGame_WithValidData_ShouldCreateGame() {
         // Arrange: Valid game creation request with tiles
         List<GameTileDto> tiles = Arrays.asList(
-                GameTileDto.builder().position(0).actionType(TileActionType.DEFAULT).actionValue(null).build(),
-                GameTileDto.builder().position(1).actionType(TileActionType.DEFAULT).actionValue(null).build(),
-                GameTileDto.builder().position(2).actionType(TileActionType.DEFAULT).actionValue(null).build(),
-                GameTileDto.builder().position(3).actionType(TileActionType.DEFAULT).actionValue(null).build(),
-                GameTileDto.builder().position(4).actionType(TileActionType.DEFAULT).actionValue(null).build()
-        );
+                        GameTileDto.builder().position(0).actionType(TileActionType.DEFAULT).actionValue(null)
+                                        .build(),
+                        GameTileDto.builder().position(1).actionType(TileActionType.DEFAULT).actionValue(null)
+                                        .build(),
+                        GameTileDto.builder().position(2).actionType(TileActionType.DEFAULT).actionValue(null)
+                                        .build(),
+                        GameTileDto.builder().position(3).actionType(TileActionType.DEFAULT).actionValue(null)
+                                        .build(),
+                        GameTileDto.builder().position(4).actionType(TileActionType.DEFAULT).actionValue(null)
+                                        .build());
 
         CreateGameRequest request = CreateGameRequest.builder()
-                .gameName("TestGame")
-                .gameDescription("TestDescription")
-                .diceType(DiceType.D6)
-                .deckType(DeckType.GAME_OF_LIFE_DECK)
-                .winConditionType(WinConditionType.REACH_END)
-                .tiles(tiles)
-                .build();
+                        .gameName("TestGame")
+                        .gameDescription("TestDescription")
+                        .diceType(DiceType.D6)
+                        .deckType(DeckType.GAME_OF_LIFE_DECK)
+                        .winConditionType(WinConditionType.REACH_END)
+                        .tiles(tiles)
+                        .build();
 
         // Act: Making authenticated request
         HttpHeaders headers = new HttpHeaders();
-        headers.setBearerAuth(authToken);  // Add JWT token to headers
+        headers.setBearerAuth(authToken); // Add JWT token to headers
         headers.setContentType(MediaType.APPLICATION_JSON);
         HttpEntity<CreateGameRequest> requestEntity = new HttpEntity<>(request, headers);
 
         ResponseEntity<CreateGameResponse> response = restTemplate.postForEntity(
-                "http://localhost:" + port + "/games",
-                requestEntity,
-                CreateGameResponse.class
-        );
+                        "http://localhost:" + port + "/games",
+                        requestEntity,
+                        CreateGameResponse.class);
 
         // Assert: Verify response
         assertEquals(HttpStatus.CREATED, response.getStatusCode());
@@ -247,7 +251,8 @@ class GameControllerIntegrationTest {
         assertTrue(gameRepository.findById(response.getBody().getGameId()).isPresent());
 
         // Verify tiles were saved
-        List<GameTileEntity> savedTiles = gameTileRepository.findByGameIdOrderByPosition(response.getBody().getGameId());
+        List<GameTileEntity> savedTiles = gameTileRepository
+                        .findByGameIdOrderByPosition(response.getBody().getGameId());
         assertEquals(5, savedTiles.size());
     }
 

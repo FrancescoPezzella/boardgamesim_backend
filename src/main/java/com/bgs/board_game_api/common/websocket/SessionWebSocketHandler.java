@@ -25,7 +25,7 @@ public class SessionWebSocketHandler extends TextWebSocketHandler {
     private final ObjectMapper objectMapper;
 
     private static final String USERNAME = "username";
-    private static final String USER_ID = "user_Id";
+    private static final String USER_ID = "userId";
 
     @Override
     public void afterConnectionEstablished(@NonNull WebSocketSession session) {

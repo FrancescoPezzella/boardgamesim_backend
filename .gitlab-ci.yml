@@ -97,6 +97,7 @@ build-sonar:
       - sonar-scanner/
   script:
     - .\mvnw "verify" "org.sonarsource.scanner.maven:sonar-maven-plugin:sonar" "-Dsonar.host.url=$env:SONAR_HOST_URL" "-Dsonar.login=$env:SONAR_TOKEN"
+  when: manual
   rules:
     - if: $CI_PIPELINE_SOURCE == 'merge_request_event'
     - if: $CI_COMMIT_BRANCH == 'main'

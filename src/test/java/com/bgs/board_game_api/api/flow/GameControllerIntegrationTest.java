@@ -1,4 +1,4 @@
-package com.bgs.board_game_api.integration;
+package com.bgs.board_game_api.api.flow;
 
 import com.bgs.board_game_api.common.enums.DeckType;
 import com.bgs.board_game_api.common.enums.DiceType;

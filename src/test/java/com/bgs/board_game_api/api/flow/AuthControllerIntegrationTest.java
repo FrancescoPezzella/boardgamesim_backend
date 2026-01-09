@@ -1,4 +1,4 @@
-package com.bgs.board_game_api.integration;
+package com.bgs.board_game_api.api.flow;
 
 import com.bgs.board_game_api.dto.user.RegisterRequest;
 import com.bgs.board_game_api.dto.user.RegisterResponse;

@@ -100,7 +100,7 @@ public class MetadataServiceImpl implements MetadataService {
         return switch (deckType) {
             case CUSTOM_DECK -> "Custom deck with special cards";
             case MONOPOLY_DECK -> "Monopoly deck with monopoly cards";
-            case GAME_OF_LIFE_DECK -> "A deck based on cards from the Game of Life";
+            case GAME_OF_LIFE_DECK -> "Game of Life based cards";
             default -> "No description added...";
         };
     }
